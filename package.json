@@ -24,6 +24,7 @@
     "test:sql:portable": "node tests/release/portable-sql.mjs",
     "test:cleanup": "node tests/maintenance/attendance-cleanup.mjs",
     "test:attendance": "node tests/attendance/register.mjs && node tests/attendance/metadata.mjs && node tests/attendance/feedback.mjs && node tests/attendance/swapneel-review.mjs",
+    "test:morarji:browser": "node tests/morarji/browser.mjs",
     "test:attendance:browser": "node tests/attendance/browser.mjs",
     "test:centre-events": "node tests/centre-events/register.mjs",
     "test:staff-access": "node tests/attendance/staff-access.mjs",

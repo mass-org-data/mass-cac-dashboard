@@ -8,6 +8,7 @@ This file is the reusable working context for coding agents. Read it before chan
 - Preserve the approved permission architecture, role and centre authorization, audit/concurrency/idempotency boundaries, and the existing Morarji programme rules and data model. Do not mutate a hosted database, change Vercel/Supabase control-plane settings, merge, promote, or act on Production without separate explicit approval.
 - Treat Vercel comment threads as owner-managed. Agents may fetch, reconcile, report, and verify Vercel comments, and may update the Google Sheet when requested, but must never mark a Vercel comment resolved or reopen a Vercel thread. The owner will manage Vercel comment status manually.
 - Follow the existing branch workflow: propose the finished pull request against `staging`, not `main`, unless the owner explicitly directs otherwise.
+- Confirm non-CAC intake and Morarji training attendance with the client before scheduling either feature.
 
 ## Current Vercel feedback work (24 November 2026)
 

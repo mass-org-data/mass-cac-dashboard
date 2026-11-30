@@ -90,7 +90,7 @@ function Shell({backend, inviteSaved}: {backend: LiveBackend; inviteSaved: boole
           : route === 'donors'
           ? <AnnualDonor backend={backend} context={pageContext} role={state.role} key={`d-${state.role}`} />
           : route === 'morarji'
-          ? <Morarji backend={backend} context={pageContext} role={state.role} key={`m-${state.role}`} />
+          ? <Morarji backend={backend} context={pageContext} key={`m-${state.role}`} />
           : route === 'visits'
           ? <Visits backend={backend} context={pageContext} role={state.role} key={`v-${state.role}`} />
           : route === 'assessments'

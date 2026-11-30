@@ -19,6 +19,7 @@ export function useServerTable<T>(options: {
   const [debounced, setDebounced] = useState('');
   const [result, setResult] = useState<Slice<T>>({status: 'loading'});
   const [busy, setBusy] = useState(false);
+  const [retryCount, setRetryCount] = useState(0);
 
   useEffect(() => { const timer = window.setTimeout(() => setDebounced(query.trim()), 300); return () => window.clearTimeout(timer); }, [query]);
   useEffect(() => {
@@ -33,7 +34,7 @@ export function useServerTable<T>(options: {
     load({...request, query: debounced, limit: PAGE_SIZE}).then(value => { if (live) { setResult({status: 'ready', value}); setBusy(false); } })
       .catch(error => { if (live) { setResult({status: 'error', message: messageOf(error)}); setBusy(false); } });
     return () => { live = false; };
-  }, [load, request.offset, request.sort, request.reverse, debounced, refreshKey]);
+  }, [load, request.offset, request.sort, request.reverse, debounced, refreshKey, retryCount]);
 
   const exportRows = useCallback(async () => {
     const rows: T[] = [];
@@ -57,5 +58,5 @@ export function useServerTable<T>(options: {
     exportRows,
   } : undefined, [result, request, query, searchable, exportRows]);
 
-  return {result, rows: result.status === 'ready' ? result.value.rows : [], busy, server, retry: () => setRequest(r => ({...r})), error: result.status === 'error' ? result.message : undefined};
+  return {result, rows: result.status === 'ready' ? result.value.rows : [], busy, server, retry: () => setRetryCount(count => count + 1), error: result.status === 'error' ? result.message : undefined};
 }

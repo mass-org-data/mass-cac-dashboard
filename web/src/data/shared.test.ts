@@ -1,9 +1,8 @@
 import {describe, expect, it, vi} from 'vitest';
 import {CACHE_TTL_MS, memoise} from '../session/backend';
 import {createOverviewService, toMonthlyReports, type Environment, type Selection} from './overview';
-import {createMorarjiService} from '../morarji/service';
 import {createProfilesService} from '../profiles/service';
-import {sharedOverview} from './shared';
+import {sharedMorarji, sharedOverview} from './shared';
 import {legacy} from '../test/legacy';
 
 const selection: Selection = {month: '2026-11', centres: ['c1'], shift: null, grade: null, gender: null};
@@ -46,15 +45,13 @@ describe('shared services', () => {
     const store = new Map<string, unknown>();
     const backend = {rpc: vi.fn() as never, shared: <T,>(key: string, create: () => T) => { if (!store.has(key)) store.set(key, create()); return store.get(key) as T; }};
     expect(sharedOverview(backend)).toBe(sharedOverview(backend));
+    expect(sharedMorarji(backend)).toBe(sharedMorarji(backend));
     store.clear();
     expect(sharedOverview(backend)).toBeDefined();
   });
   it('runs per-centre reads at most six at a time', async () => {
     let running = 0; let peak = 0;
     const rpc = legacy(async () => { running++; peak = Math.max(peak, running); await new Promise(r => setTimeout(r, 5)); running--; return []; });
-    await createMorarjiService(rpc as never).memberships(Array.from({length: 20}, (_, i) => `c${i}`));
-    expect(peak).toBeLessThanOrEqual(6); expect(rpc.mock.calls.filter(c => c[0] === 'read_morarji')).toHaveLength(20);
-    peak = 0;
     await createProfilesService(rpc as never).students(Array.from({length: 20}, (_, i) => `p${i}`), []);
     expect(peak).toBeLessThanOrEqual(6);
   });

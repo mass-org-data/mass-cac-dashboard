@@ -17,10 +17,11 @@ const phase8Compatibility='20261121183000_permission_context_compatibility.sql';
 const phase8ContextRetirement='20261121190000_permission_context_retirement.sql';
 // Replaces record_visit, which the Phase 8 file recreates, so a fresh replay applies it after Phase 8 (hosted databases already apply by timestamp).
 const adminMigrations=['20261127120000_admin_catalog.sql','20261127121000_admin_credentials.sql','20261127122000_morarji_academic_year_membership.sql'];
+const morarjiRoster='20261130110000_morarji_grade_five_roster.sql';
 const visitConductedBy='20261122180000_visit_conducted_by.sql';
 try {
  await db.exec(read('tests/core/bootstrap.sql'));
- for(const name of fs.readdirSync(path.join(root,'supabase/migrations')).filter(n=>n.endsWith('.sql')&&![phase7,phase8,phase8Compatibility,phase8ContextRetirement,visitConductedBy,...adminMigrations].includes(n)).sort())await db.exec(read('supabase/migrations/'+name));
+ for(const name of fs.readdirSync(path.join(root,'supabase/migrations')).filter(n=>n.endsWith('.sql')&&![phase7,phase8,phase8Compatibility,phase8ContextRetirement,visitConductedBy,morarjiRoster,...adminMigrations].includes(n)).sort())await db.exec(read('supabase/migrations/'+name));
  await db.exec(read('supabase/proposals/202611030024_reviewed_chart_metrics.sql'));
  // The efficiency migration upgrades the installed function only, so a fresh database applies it again after the reviewed proposal.
  await db.exec(read('supabase/migrations/20261114130000_reviewed_chart_metrics_efficiency.sql'));
@@ -140,4 +141,12 @@ try {
  await db.exec('BEGIN;'+read('supabase/activation/seal.sql')+'COMMIT;');
  await runSqlScript(db,read('tests/security/admin-catalog-credentials.sql'));
  console.log('PASS Admin catalog, credential lifecycle, Morarji conversion and retained history');
+ const rosterMigration=read('supabase/migrations/'+morarjiRoster);
+ await assert.rejects(db.exec(rosterMigration.replace(/COMMIT;\s*$/,'SELECT 1/0; COMMIT;')),error=>error.code==='22012');
+ await db.exec('ROLLBACK');
+ assert.equal((await db.query("SELECT to_regclass('mass_core.morarji_save_receipts') AS receipts")).rows[0].receipts,null);
+ await db.exec(rosterMigration);
+ await db.exec('BEGIN;'+read('supabase/activation/seal.sql')+'COMMIT;');
+ await runSqlScript(db,read('tests/security/morarji-roster.sql'));
+ console.log('PASS Morarji Grade 5 migration, scoped roster, atomic saves and confirmation');
 } finally {await db.close();fs.rmSync(out,{recursive:true,force:true});}

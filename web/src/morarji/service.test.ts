@@ -1,29 +1,22 @@
-import {describe, expect, it, vi} from 'vitest';
-import {createMorarjiService, resultOf, yesNo} from './service';
-import {legacy} from '../test/legacy';
+import {expect, it, vi} from 'vitest';
+import {createMorarjiService, type RosterRow} from './service';
+import type {Rpc} from '../session/backend';
 
-describe('morarji service', () => {
-  it('reads every cohort of each centre and tags rows with their centre; unknown stays null', async () => {
-    const rpc = legacy(async (_n: string, args: {p_centre: string}) => [{membership_id: `m-${args.p_centre}`, academic_year_id: 'k1', child_id: 'c', enrolment_id: 'e', shift_code: 'Evening', outcome_id: null, applied: null, attended: undefined, passed: null, row_version: null}]);
-    const rows = await createMorarjiService(rpc as never).memberships(['c1', 'c2']);
-    expect(rows.map(r => r.centre)).toEqual(['c1', 'c2']);
-    expect(rows[0]).toEqual(expect.objectContaining({applied: null, attended: null, passed: null}));
-    expect(rpc).toHaveBeenCalledWith('read_morarji', {p_centre: 'c1', p_year: null, p_limit: 100, p_offset: 0});
-  });
-  it('pages a centre of more than 100 memberships', async () => {
-    const row = (i: number) => ({membership_id: `m${i}`, academic_year_id: 'k', child_id: 'c', enrolment_id: 'e', shift_code: 'Evening', applied: true, attended: true, passed: true});
-    const rpc = legacy(async (_n: string, args: {p_offset: number}) => args.p_offset === 0 ? Array.from({length: 100}, (_, i) => row(i)) : [row(100)]);
-    expect(await createMorarjiService(rpc as never).memberships(['c1'])).toHaveLength(101);
-  });
-  it('reads the members, students and results of many centres in one batched call', async () => {
-    const rpc = vi.fn(async () => [{membership_id: 'm1', academic_year_id: 'k', child_id: 'c', enrolment_id: 'e', centre_id: 'c2', shift_code: 'Evening', applied: true, attended: null, passed: null, student_id: 'ST1', full_name: 'Asha'}]);
-    const rows = await createMorarjiService(rpc as never).memberships(['c1', 'c2']);
-    expect(rpc).toHaveBeenCalledTimes(1);
-    expect(rpc).toHaveBeenCalledWith('morarji_followup', {p_centres: ['c1', 'c2'], p_year: null, p_limit: 500, p_offset: 0});
-    expect(rows[0]).toEqual(expect.objectContaining({centre: 'c2', detailed: true, student_id: 'ST1', full_name: 'Asha', attended: null}));
-  });
-  it('labels results without turning unknown into a failure', () => {
-    expect([resultOf({passed: true}), resultOf({passed: false}), resultOf({passed: null})]).toEqual(['Passed', 'Not passed', 'Pending']);
-    expect([yesNo(true), yesNo(false), yesNo(null)]).toEqual(['Yes', 'No', 'Not recorded']);
-  });
+it('sends only the requested year, scoped centres, search, sort and page to the roster RPC', async () => {
+  const rpc = vi.fn(async () => ({rows: [], total: 0}));
+  const service = createMorarjiService(rpc as unknown as Rpc);
+  expect(await service.page('year-id', ['centre-a'], true, {query:'ST_2',sort:'student',reverse:true,offset:10,limit:10})).toEqual({rows:[],total:0});
+  expect(rpc).toHaveBeenCalledWith('morarji_roster_page', {p_year:'year-id',p_centres:['centre-a'],p_training_only:true,p_query:'ST_2',p_sort:'student',p_reverse:true,p_offset:10,p_limit:10});
+  await service.page('year-id', [], false, {query:'',sort:'student',reverse:false,offset:0,limit:10});
+  expect(rpc).toHaveBeenCalledTimes(1);
+});
+
+it('uses the stable child and enrolment IDs, both versions and the request UUID in one write', async () => {
+  const row: RosterRow = {id:'child-uuid',student_id:'display-id',name:'Synthetic Learner',centre:'centre-a',centre_label:'Centre A',enrolment:'episode-uuid',
+    enrolment_version:2,membership:'membership-uuid',version:4,editable:true,applied:true,appeared:true,passed:false};
+  const rpc = vi.fn(async () => undefined);
+  const service = createMorarjiService(rpc as unknown as Rpc);
+  await service.save('year-id', row, {applied:false,appeared:null,passed:null}, 'request-uuid', true);
+  expect(rpc).toHaveBeenCalledExactlyOnceWith('save_morarji_outcome', {p_request:'request-uuid',p_year:'year-id',p_child:'child-uuid',
+    p_enrolment:'episode-uuid',p_enrolment_version:2,p_membership:'membership-uuid',p_expected:4,p_applied:false,p_appeared:null,p_passed:null,p_confirm_clear:true});
 });
