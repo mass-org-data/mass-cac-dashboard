@@ -1,6 +1,6 @@
 # Admin catalogue, credentials and Morarji membership
 
-Branch `feature/admin-morarji-ui`. Intended pull request base `staging`. Implementation and validation are local. Hosted work was limited to read-only Preview checks.
+Branch `feature/admin-morarji-ui`. Intended pull request base `staging`. Implementation commit `7ac7880`. The database migrations, Edge Function and React frontend are deployed on the branch Preview.
 
 ## Migration order
 
@@ -12,7 +12,13 @@ Apply each migration in its own reviewed transaction and run the activation seal
 
 ## Verification and rollback
 
-The read-only Preview check on 27 November found one configured current academic year, zero cohorts without a year, and zero duplicate Morarji memberships by child and year. It used the Preview project `nilzfsahxoxibvrwsqkd`. Fresh Preview approval is required before migration rehearsal, application or Edge deployment. Managed Auth and the signed-in three-role Preview checks are pending.
+The read-only Preview check on 27 November found one configured current academic year, zero cohorts without a year, and zero duplicate Morarji memberships by child and year. It used the Preview project `nilzfsahxoxibvrwsqkd`. The approved transaction rehearsal passed and rolled back. A read-only postflight matched the preflight ledger, schema, feature gates and retained record counts.
+
+The owner subsequently approved installation on Preview Supabase `nilzfsahxoxibvrwsqkd`. All three migrations committed in order, each with the activation seal and its canonical ledger entry in the same transaction. Postflight verified one active academic year, complete donor backfill, all 150 Morarji memberships and 150 outcomes with matching retained values, and the existing governed staff accounts, assignments and feature gates. The cohort table and live school-name column are absent. The ledger has 21 entries and stores the exact reviewed migration and seal text for all three versions.
+
+The owner separately approved deployment of `leadership-admin` from `7ac7880` on Preview. Version 4 is active. The allowed Preview origin received HTTP 204, the unsigned catalogue request received HTTP 401, and an unrelated origin received HTTP 403. Managed Auth lifecycle and signed-in three-role Preview checks are pending.
+
+On 30 November, the owner approved publishing the reviewed source through the GitHub app. Remote commit `67e5c1e` has the exact tree of local commit `7ac7880` and the same parent. Vercel reported Ready and the protected [branch Preview](https://mass-cac-dashboard-fsc8r0kmi-mass-data-dashboard.vercel.app/) returned HTTP 200 for the app and release metadata. The metadata identifies the exact remote commit and Preview Supabase. The deployed origin passed the Edge Function preflight. Build metadata flagged `vercel.json` as modified during the build. The served Content Security Policy matched the reviewed Preview policy.
 
 The portable suite rehearses collision rejection, data conversion, inactive-year write and correction behavior, role and assignment boundaries, credential request replay and reset session admission. Local code checks cover the React UI, caller payloads and the Edge Function's TypeScript. Docker-backed suites require a local Docker runtime. The multi-role attendance browser fixture currently stops at its existing legacy `user_scope_grants` permission failure.
 

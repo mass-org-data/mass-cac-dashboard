@@ -2,6 +2,15 @@
 
 This file is the reusable working context for coding agents. Read it before changing the repository. Treat dated deployment and PR details as a snapshot: fetch the remotes and inspect GitHub, Vercel, and Supabase before acting on them.
 
+## Current handover (30 November 2026)
+
+- Work is on `feature/admin-morarji-ui`. Admin management and year-based Morarji membership are on Preview, installed against synthetic Supabase `nilzfsahxoxibvrwsqkd`. `leadership-admin` v4 is active. Release evidence is in `docs/releases/2026-11-27/ADMIN-CATALOG-AND-CREDENTIALS.md`.
+- Phase 3 adds a Grade 5 Morarji roster by academic year, server paging and search, Applied-only default, three-state inline outcome controls, downstream-clear confirmation, atomic versioned writes, and Teacher centre scope. The relationship key is `children.id`. Cohorts and stored school values were removed in the earlier Preview migration. Non-CAC intake and Morarji training attendance await client confirmation.
+- Local phase commit `fcaeb7c`; published Phase 3 commit `11dcb833809c6c4d0136fb1144a31e8ad5badb32`. PR #35 targets `staging`, but GitHub reported a dirty merge against `staging`. The feature work and staging currently derive from different commits with tree-identical baseline `e421afc` / `37ad113`. Reconcile that history, resolve conflicts, rerun CI, and update the PR without merging.
+- Vercel reports the feature Preview Ready at `https://mass-cac-dashboard-p10eraeav-mass-data-dashboard.vercel.app/`. The Phase 3 migration `20261130110000_morarji_grade_five_roster.sql` has not been installed on Preview. The new roster needs it before signed-in Preview acceptance. Obtain explicit approval before any Preview database mutation. Do not touch Production or resolve/reopen Vercel comments.
+- Verified locally: lint, checks, frontend tests, web typecheck, build, staff access, portable SQL, attendance and activation; React suite 238/238; synthetic Chromium roster flow for Leadership, Cluster Officer and Teacher. npm audit passed the high severity threshold with three moderate findings. Directory, imports, students, API and release browser suites require unavailable Docker. Existing multi-role attendance browser setup fails on `user_scope_grants` with PostgreSQL `42501`, reproduced at the pre-Phase 3 baseline.
+- First tasks: inspect PR #35 and the exact current branch heads; rebase or recreate the feature branch on the tree-equivalent staging commit to clear conflicts, preserving all approved work; run CI and update the ready PR; request Preview migration approval, then apply the reviewed migration and run signed-in role acceptance. Keep `.env.local`, `.env.preview-test-account`, and Vercel project files ignored and out of Git.
+
 ## Admin and Morarji UI work (26 November 2026)
 
 - Continue the next UI round on `feature/admin-morarji-ui`, created from `fix/vercel-feedback-round-3` at `e421afc`. Scope this branch to the Administration page UI and Morarji scholarship page UI unless the owner explicitly expands it.
