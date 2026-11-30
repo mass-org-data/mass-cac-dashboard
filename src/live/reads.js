@@ -33,7 +33,7 @@ export function createReadApi(client) {
         includeAssessments&&needs('assessments')?rows('read_assessments',{p_centre:centre,p_from:yearFrom,p_until:yearUntil,p_child:null},signal):Promise.resolve([]),
         needs('activities')?rows('read_activities',window,signal):Promise.resolve([]),
         needs('participation')?rows('read_participation',{...window,p_event:null,p_child:null},signal):Promise.resolve([]),
-        needs('morarji')?rows('read_morarji',{p_centre:centre,p_cohort:null},signal):Promise.resolve([]),
+        needs('morarji')?rows('read_morarji',{p_centre:centre},signal):Promise.resolve([]),
       ]);
       return {centre,students,attendance,calendar,assessments,activities,participation,morarji};
     },

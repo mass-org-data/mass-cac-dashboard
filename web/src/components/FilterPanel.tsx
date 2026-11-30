@@ -2,8 +2,10 @@ import type {ReactNode} from 'react';
 import {X} from 'lucide-react';
 import {Button} from './ui/button';
 import {cn} from '../lib/utils';
+import type {RecordYear} from '../lib/dates';
 import {useI18n} from '../i18n/I18n';
 import {en, type MessageKey} from '../i18n/en';
+import {CentreCombobox, type CentreOption} from './CentreCombobox';
 
 /** Dropdown option text is always English, even when the interface language is Kannada, so a value reads the same everywhere. */
 export const english = (key: MessageKey): string => en[key];
@@ -35,4 +37,22 @@ export function FilterSelect({label, value, options, onChange, allLabel, active:
       </select>
     </label>
   );
+}
+
+/** Searchable centre filter. Centre ids remain the controlled values. */
+export function CentreFilter({label, value, options, onChange, allLabel}: {label: string; value: string; options: Array<CentreOption & {status?: 'Active' | 'Inactive'}>; onChange: (value: string) => void; allLabel: string}) {
+  const {t} = useI18n();
+  const labelled = options.map(option => option.status === 'Inactive' ? {...option, label: option.label + ' (' + t('admin.inactive') + ')'} : option);
+  return <CentreCombobox label={label} value={value} options={labelled} onChange={onChange} allLabel={allLabel} active={value !== ''} />;
+}
+
+export function AcademicYearFilter({years, value, active, onChange}: {
+  years: Array<RecordYear & {id: string}>; value: string; active: boolean; onChange: (year: string) => void;
+}) {
+  const {t} = useI18n();
+  return <FilterSelect active={active} label={t('donor.academicYear')} value={value}
+    options={years.map(year => [
+      year.id,
+      year.starts_on.slice(0, 4) + '–' + year.ends_before.slice(0, 4) + (year.status === 'Inactive' ? ' (' + t('admin.inactive') + ')' : ''),
+    ])} onChange={onChange} />;
 }

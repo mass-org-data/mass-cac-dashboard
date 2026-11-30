@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 // Isolated PostgreSQL 17 WASM tests. No network, hosted project or real records.
 import {PGlite} from '@electric-sql/pglite';
 import fs from 'node:fs';
@@ -15,10 +16,12 @@ const phase8='20261121180000_permission_legacy_retirement.sql';
 const phase8Compatibility='20261121183000_permission_context_compatibility.sql';
 const phase8ContextRetirement='20261121190000_permission_context_retirement.sql';
 // Replaces record_visit, which the Phase 8 file recreates, so a fresh replay applies it after Phase 8 (hosted databases already apply by timestamp).
+const adminMigrations=['20261127120000_admin_catalog.sql','20261127121000_admin_credentials.sql','20261127122000_morarji_academic_year_membership.sql'];
+const morarjiRoster='20261130110000_morarji_grade_five_roster.sql';
 const visitConductedBy='20261122180000_visit_conducted_by.sql';
 try {
  await db.exec(read('tests/core/bootstrap.sql'));
- for(const name of fs.readdirSync(path.join(root,'supabase/migrations')).filter(n=>n.endsWith('.sql')&&![phase7,phase8,phase8Compatibility,phase8ContextRetirement,visitConductedBy].includes(n)).sort())await db.exec(read('supabase/migrations/'+name));
+ for(const name of fs.readdirSync(path.join(root,'supabase/migrations')).filter(n=>n.endsWith('.sql')&&![phase7,phase8,phase8Compatibility,phase8ContextRetirement,visitConductedBy,morarjiRoster,...adminMigrations].includes(n)).sort())await db.exec(read('supabase/migrations/'+name));
  await db.exec(read('supabase/proposals/202611030024_reviewed_chart_metrics.sql'));
  // The efficiency migration upgrades the installed function only, so a fresh database applies it again after the reviewed proposal.
  await db.exec(read('supabase/migrations/20261114130000_reviewed_chart_metrics_efficiency.sql'));
@@ -28,7 +31,7 @@ try {
  {const def=(await db.query("SELECT pg_get_functiondef('mass_api.reviewed_chart_metrics(uuid[],date,date,date,uuid,text,text,text,integer,integer)'::regprocedure) d")).rows[0].d;
   if(def.split("e.event_kind='Activity'").length!==2||def.split("e.shift_code='Both shifts'").length!==3||!def.includes("(p.shift_code=e.shift_code OR e.shift_code='Both shifts') AND e.activity_date")||!def.includes("code IN ('WO','MM','H')"))throw new Error('reviewed_chart_metrics must hold the centre-event patch exactly once and keep the Holiday exclusion');
   console.log('PASS reviewed_chart_metrics keeps the centre-event patch after the efficiency migration, applied twice');}
- let core=read('tests/core/synthetic.sql').replace('count(*)=17 AND bool_and(relrowsecurity AND relforcerowsecurity)','count(*)=34 AND bool_and(relrowsecurity AND relforcerowsecurity)')
+ let core=read('tests/core/synthetic.sql').replace('count(*)=17 AND bool_and(relrowsecurity AND relforcerowsecurity)','count(*)=37 AND bool_and(relrowsecurity AND relforcerowsecurity)')
   .replace('bool_and(student_id=upper(id::text))',()=>"bool_and(student_id ~ '^ST_[A-Z]{2}_(10|[1-9])_[0-9]{2,}$')")
   .replace("'428C9','generated permanent student ID cannot be overwritten'","'55000','generated permanent student ID cannot be overwritten'");
  await runSqlScript(db,core);console.log('PASS existing core SQL assertions');
@@ -43,6 +46,7 @@ try {
  await runSqlScript(db,read('tests/reviewed-calculations/attendance-series.sql'));console.log('PASS batched monthly attendance series equals reviewed_chart_metrics for 63 month and filter cases');
  await runSqlScript(db,read('tests/security/definer-matrix.sql'));console.log('PASS existing definer security matrix');
  await db.exec('RESET ROLE; BEGIN;'+read('supabase/activation/control.sql')+read('supabase/activation/seal.sql')+'COMMIT;');
+ await runSqlScript(db,read('tests/attendance/session-conversion.sql'));console.log('PASS audited attendance session conversion and all-session register page');
  await runSqlScript(db,read('tests/security/permission-destructive-workflows.sql'));console.log('PASS reviewed destructive workflows, atomic cascades, private receipts and cross-role denial');
  await db.exec("SET ROLE mass_core_owner; UPDATE mass_activation.features SET enabled=true,approval_reference='isolated calculation check' WHERE feature='reviewed_reads'; RESET ROLE;");
  const exported=(await db.query(read('tests/reviewed-calculations/export.sql'))).rows[0];
@@ -67,7 +71,7 @@ try {
  await db.exec("SET ROLE authenticated; SELECT set_config('request.jwt.claims','{\"sub\":\"00000000-0000-4000-8000-000000000001\"}',false);");
  const pageContext="jsonb_build_object('on',y.starts_on,'from',y.starts_on,'until',y.starts_on+30,'year',y.id,'earlier',1,'later',2,'quarter',2)";
  await db.query(`WITH y AS(SELECT * FROM mass_core.academic_years ORDER BY starts_on LIMIT 1),c AS(SELECT array_agg(id) ids FROM(SELECT id FROM mass_core.centres WHERE mass_core.can_read(id) ORDER BY id LIMIT 2)s) SELECT mass_api.dashboard_table_page('reviewed_centres',c.ids,${pageContext},'','centre',false,0,10) FROM y,c`);
- await db.query("WITH y AS(SELECT * FROM mass_core.academic_years ORDER BY starts_on LIMIT 1),c AS(SELECT array_agg(id) ids FROM(SELECT id FROM mass_core.centres WHERE mass_core.can_read(id) ORDER BY id LIMIT 2)s) SELECT mass_api.dashboard_table_page('assessment_register',c.ids,jsonb_build_object('year',y.id),'','date',true,0,10),mass_api.dashboard_table_page('annual_centres',c.ids,jsonb_build_object('year',y.id,'today',least(y.ends_before-1,y.starts_on+180)),'','name',false,0,10),mass_api.attendance_register_page_v2(c.ids,y.starts_on,y.starts_on+30,NULL,NULL,NULL,0,10,'date',true,'') FROM y,c");
+ await db.query("WITH y AS(SELECT * FROM mass_core.academic_years ORDER BY starts_on LIMIT 1),c AS(SELECT array_agg(id) ids FROM(SELECT id FROM mass_core.centres WHERE mass_core.can_read(id) ORDER BY id LIMIT 2)s) SELECT mass_api.dashboard_table_page('assessment_register',c.ids,jsonb_build_object('year',y.id),'','date',true,0,10),mass_api.dashboard_table_page('annual_centres',c.ids,jsonb_build_object('year',y.id,'today',least(y.ends_before-1,y.starts_on+180)),'','name',false,0,10),mass_api.attendance_register_page_v2(c.ids,y.starts_on,y.starts_on+30,NULL,NULL,NULL,0,10,'date',true,''),mass_api.attendance_register_page_v3(c.ids,y.starts_on,y.starts_on+30,NULL,NULL,NULL,0,10,'session',false,'') FROM y,c");
  await db.exec("SELECT set_config('request.jwt.claims','{\"sub\":\"00000000-0000-4000-8000-000000000003\"}',false);");
  await db.query("WITH c AS(SELECT array_agg(id) ids FROM(SELECT id FROM mass_core.centres WHERE mass_core.can_read(id) ORDER BY id LIMIT 2)s) SELECT mass_api.dashboard_table_page('visit_centres',c.ids,jsonb_build_object('from','2025-01-01','until','2025-02-01'),'','centre',false,0,10),mass_api.dashboard_table_page('visit_officers',c.ids,jsonb_build_object('from','2025-01-01','until','2025-02-01'),'','label',false,0,10),mass_api.dashboard_table_page('morarji_cohorts',c.ids,'{}','','cohort',false,0,10) FROM c");
  // Regression: the follow-up page sorts by a column named result, which used to clash with the function's own variable (42702).
@@ -112,4 +116,37 @@ try {
  {const r=(await db.query("SELECT (SELECT count(*) FROM pg_proc WHERE pronamespace='mass_api'::regnamespace AND proname='record_visit') versions,(SELECT pronargs FROM pg_proc WHERE pronamespace='mass_api'::regnamespace AND proname='record_visit') args,(SELECT prosrc LIKE '%MASS_ACTIVATION_GUARD_V1%' FROM pg_proc WHERE pronamespace='mass_api'::regnamespace AND proname='record_visit') guarded,(SELECT count(*) FROM information_schema.columns WHERE table_schema='mass_core' AND table_name='cluster_officer_visits' AND column_name='conducted_by') col,has_function_privilege('anon','mass_api.visit_conductors(uuid[])','execute') anon,has_function_privilege('authenticated','mass_api.visit_conductors(uuid[])','execute') auth")).rows[0];
   if(Number(r.versions)!==1||Number(r.args)!==10||r.guarded!==true||Number(r.col)!==1||r.anon!==false||r.auth!==true)throw new Error('visit conducted-by migration shape is wrong: '+JSON.stringify(r));
   console.log('PASS visit conducted-by column, single guarded record_visit and scoped conductor read');}
+ for(const migration of adminMigrations.slice(0,2)) {
+  await db.exec(read('supabase/migrations/'+migration));
+  console.log('PASS isolated replay '+migration);
+ }
+ const morarjiMigration=read('supabase/migrations/'+adminMigrations[2]);
+ await assert.rejects(db.exec(morarjiMigration), error=>error.code==='23514'&&error.message.includes('without an academic year'));
+ await db.exec("ROLLBACK; BEGIN; SET LOCAL ROLE mass_core_owner; ALTER TABLE mass_core.programme_cohorts DISABLE TRIGGER guard_write; UPDATE mass_core.programme_cohorts SET academic_year_id=(SELECT id FROM mass_core.academic_years ORDER BY starts_on LIMIT 1) WHERE academic_year_id IS NULL; ALTER TABLE mass_core.programme_cohorts ENABLE TRIGGER guard_write; COMMIT;");
+ const membershipBefore=(await db.query('SELECT m.id,m.child_id,m.row_version,c.academic_year_id FROM mass_core.cohort_memberships m JOIN mass_core.programme_cohorts c ON c.id=m.cohort_id ORDER BY m.id')).rows;
+ assert.ok(membershipBefore.length>0,'use a fixture with retained membership');
+ const duplicate='ac000000-0000-4000-8000-000000000001';
+ await db.exec(`BEGIN;
+  SET LOCAL ROLE mass_core_owner;
+  ALTER TABLE mass_core.cohort_memberships NO FORCE ROW LEVEL SECURITY;
+  INSERT INTO mass_core.programme_cohorts(id,label,academic_year_id)
+    SELECT '${duplicate}','Synthetic collision',c.academic_year_id FROM mass_core.cohort_memberships m JOIN mass_core.programme_cohorts c ON c.id=m.cohort_id LIMIT 1;
+  INSERT INTO mass_core.cohort_memberships(cohort_id,child_id,centre_id,shift_code,enrolment_id)
+    SELECT '${duplicate}',child_id,centre_id,shift_code,enrolment_id FROM mass_core.cohort_memberships LIMIT 1;`);
+ const body=morarjiMigration.replace(/^BEGIN;/,'').replace(/COMMIT;\s*$/,'');
+ await assert.rejects(db.exec(body), error=>error.code==='23514'&&error.message.includes('duplicate child/year'));
+ await db.exec('ROLLBACK');
+ await db.exec(morarjiMigration);
+ assert.deepEqual((await db.query('SELECT id,child_id,row_version,academic_year_id FROM mass_core.cohort_memberships ORDER BY id')).rows,membershipBefore);
+ await db.exec('BEGIN;'+read('supabase/activation/seal.sql')+'COMMIT;');
+ await runSqlScript(db,read('tests/security/admin-catalog-credentials.sql'));
+ console.log('PASS Admin catalog, credential lifecycle, Morarji conversion and retained history');
+ const rosterMigration=read('supabase/migrations/'+morarjiRoster);
+ await assert.rejects(db.exec(rosterMigration.replace(/COMMIT;\s*$/,'SELECT 1/0; COMMIT;')),error=>error.code==='22012');
+ await db.exec('ROLLBACK');
+ assert.equal((await db.query("SELECT to_regclass('mass_core.morarji_save_receipts') AS receipts")).rows[0].receipts,null);
+ await db.exec(rosterMigration);
+ await db.exec('BEGIN;'+read('supabase/activation/seal.sql')+'COMMIT;');
+ await runSqlScript(db,read('tests/security/morarji-roster.sql'));
+ console.log('PASS Morarji Grade 5 migration, scoped roster, atomic saves and confirmation');
 } finally {await db.close();fs.rmSync(out,{recursive:true,force:true});}

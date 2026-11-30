@@ -6,7 +6,7 @@
 import type {Language} from '../i18n/I18n';
 import type {MessageKey} from '../i18n/en';
 
-export interface CentreScope {id: string; label: string; can_write?: boolean}
+export interface CentreScope {id: string; label: string; can_write?: boolean; status?: 'Active' | 'Inactive'}
 export interface ProgrammeCapabilities {read_operational?: boolean; write_operational?: boolean; read_profiles?: boolean; read_visits?: boolean; export?: boolean; manage_users?: boolean}
 export interface ProgrammeContext {user_id: string; role: string; capabilities?: ProgrammeCapabilities; centres: CentreScope[]}
 
@@ -35,9 +35,14 @@ export interface Timers {
 const defaultTimers: Timers = {setInterval: (callback, ms) => globalThis.setInterval(callback, ms), clearInterval: id => globalThis.clearInterval(id as number)};
 const isAuthorizationFailure = (error: {status?: number} | null | undefined) => error?.status === 401 || error?.status === 403;
 
+function permissionFingerprint(context: ProgrammeContext): string {
+  if (context.role !== 'Leadership' || !Array.isArray(context.centres)) return JSON.stringify(context);
+  // Leadership has global centre scope. The server still enforces each operation's centre status rules.
+  return JSON.stringify({...context, centres: context.centres.map(centre => ({...centre, status: undefined}))});
+}
+
 export function createSessionController(backend: Backend, timers: Timers = defaultTimers) {
   let state: SessionState = {status: 'loading'};
-  let fingerprint = '';
   let timer: unknown = null;
   let verifying = false;
   const listeners = new Set<() => void>();
@@ -52,12 +57,16 @@ export function createSessionController(backend: Backend, timers: Timers = defau
 
   async function verify() {
     if (state.status !== 'ready' || verifying) return;
+    const userId = state.userId;
     verifying = true;
     try {
       const [auth, current] = await Promise.all([backend.getUser(), backend.readContext()]);
+      if (state.status !== 'ready' || state.userId !== userId) return;
       if (auth.error) { if (isAuthorizationFailure(auth.error)) { await endSession('session.ended'); return; } throw auth.error; }
-      if (auth.data.user?.id !== state.userId || current.user_id !== state.userId || JSON.stringify(current) !== fingerprint) {
+      if (auth.data.user?.id !== userId || current.user_id !== userId || permissionFingerprint(current) !== permissionFingerprint(state.context)) {
         await endSession('session.scopeChanged');
+      } else if (JSON.stringify(current) !== JSON.stringify(state.context)) {
+        set({...state, context: current});
       }
     } catch (error) {
       // A transport failure is not a permission change: keep the session but never show stale data silently.
@@ -74,7 +83,6 @@ export function createSessionController(backend: Backend, timers: Timers = defau
     if (context.user_id !== identity.data.user.id || !context.centres?.length) { await endSession('session.noScope'); return; }
     const role = typeof context.role === 'string' ? context.role : null;
     if (!role) { await endSession('session.noRole'); return; }
-    fingerprint = JSON.stringify(context);
     set({status: 'ready', userId: identity.data.user.id, email: identity.data.user.email ?? '', defaultLanguage, context, role});
     stopVerifying();
     timer = timers.setInterval(() => { void verify(); }, 30_000);

@@ -1,10 +1,13 @@
 import {useEffect, useRef, useState} from 'react';
 import {Check, ChevronDown, UserRound} from 'lucide-react';
+import {ChangePasswordDialog} from '../admin/PasswordControls';
+import type {AdministrationCall} from '../admin/contracts';
 import {Button} from '../components/ui/button';
 import {useI18n, type Language} from '../i18n/I18n';
 
-export function UserMenu({email, defaultLanguage, onSaveLanguage, onSignOut}: {email: string; defaultLanguage: Language; onSaveLanguage: (language: Language) => Promise<boolean>; onSignOut: () => Promise<void>}) {
+export function UserMenu({email, defaultLanguage, onSaveLanguage, onSignOut, administration}: {email: string; defaultLanguage: Language; onSaveLanguage: (language: Language) => Promise<boolean>; onSignOut: () => Promise<void>; administration?: AdministrationCall}) {
   const {setLanguage, t} = useI18n();
+  const [changingPassword, setChangingPassword] = useState(false);
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<'saved' | 'error' | null>(null);
@@ -39,8 +42,10 @@ export function UserMenu({email, defaultLanguage, onSaveLanguage, onSignOut}: {e
           </select>
         </label>
         {notice ? <p role={notice === 'error' ? 'alert' : 'status'} className={`flex items-center gap-1 text-xs ${notice === 'error' ? 'text-bad' : 'text-ok'}`}>{notice === 'saved' ? <Check aria-hidden="true" className="size-4" /> : null}{t(notice === 'saved' ? 'language.saved' : 'language.saveFailed')}</p> : null}
+        {administration && <Button role="menuitem" variant="outline" className="w-full" onClick={() => { setOpen(false); setChangingPassword(true); }}>{t('admin.changePassword')}</Button>}
         <Button role="menuitem" variant="outline" className="w-full" onClick={() => void onSignOut()}>{t('account.signOut')}</Button>
       </div> : null}
+      {administration && changingPassword && <ChangePasswordDialog call={administration} onClose={() => setChangingPassword(false)} />}
     </div>
   );
 }
