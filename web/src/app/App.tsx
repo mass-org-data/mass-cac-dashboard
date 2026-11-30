@@ -18,7 +18,7 @@ import {itemsFor, SideMenu, unavailableReasonKey} from './SideMenu';
 import {I18nProvider, LanguageToggle, useI18n, type Language} from '../i18n/I18n';
 import {UserMenu} from './UserMenu';
 import {isSampleCentre, selectCentreScope} from './centreScope';
-import {UserAdministration} from '../admin/UserAdministration';
+import {AdminPage} from '../admin/AdminPage';
 import {InviteAcceptance} from '../admin/InviteAcceptance';
 
 const MENU_KEY = 'mass-menu-collapsed';
@@ -66,7 +66,7 @@ function Shell({backend, inviteSaved}: {backend: LiveBackend; inviteSaved: boole
             </select>
           </label> : null}
           <LanguageToggle compact />
-          <UserMenu email={state.email} defaultLanguage={state.defaultLanguage} onSaveLanguage={controller.setDefaultLanguage} onSignOut={controller.signOut} />
+          <UserMenu email={state.email} defaultLanguage={state.defaultLanguage} onSaveLanguage={controller.setDefaultLanguage} onSignOut={controller.signOut} administration={backend.administration} />
         </div>
       </header>
       <div className="flex min-h-0 flex-1">
@@ -79,7 +79,7 @@ function Shell({backend, inviteSaved}: {backend: LiveBackend; inviteSaved: boole
           ? <p role="alert" className="rounded-md bg-warn-soft p-4 text-sm text-warn">{t(unavailableReasonKey(state.role, route, state.context.capabilities)!)}</p>
           : route === 'admin'
           ? state.role === 'Leadership'
-            ? <UserAdministration call={backend.administration} actor={state.userId} centres={state.context.centres} />
+            ? <AdminPage call={backend.administration} actor={state.userId} centres={state.context.centres} />
             : <p role="alert">{t('admin.forbidden')}</p>
           : route === 'attendance'
           ? <Attendance backend={backend} context={pageContext} role={state.role} key={`a-${state.role}`} />
@@ -90,7 +90,7 @@ function Shell({backend, inviteSaved}: {backend: LiveBackend; inviteSaved: boole
           : route === 'donors'
           ? <AnnualDonor backend={backend} context={pageContext} role={state.role} key={`d-${state.role}`} />
           : route === 'morarji'
-          ? <Morarji backend={backend} context={pageContext} role={state.role} key={`m-${state.role}`} />
+          ? <Morarji backend={backend} context={pageContext} key={`m-${state.role}`} />
           : route === 'visits'
           ? <Visits backend={backend} context={pageContext} role={state.role} key={`v-${state.role}`} />
           : route === 'assessments'

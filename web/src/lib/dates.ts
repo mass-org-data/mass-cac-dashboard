@@ -18,3 +18,7 @@ export function academicMonths(startsOn: string): string[] {
     return date.toISOString().slice(0, 7);
   });
 }
+
+export type RecordYear = {starts_on: string; ends_before: string; status?: 'Active' | 'Inactive'};
+export const isInRecordYear = (date: string, year?: RecordYear) => !year || (date >= year.starts_on && date < year.ends_before);
+export const lastYearDay = (year: RecordYear) => new Date(Date.parse(year.ends_before) - 86400000).toISOString().slice(0, 10);

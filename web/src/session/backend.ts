@@ -14,10 +14,9 @@ export interface RuntimeConfig {mode: string; url?: string; publishableKey?: str
 export type Rpc = <T = unknown>(name: string, args?: Record<string, unknown>, signal?: AbortSignal) => Promise<T>;
 
 export interface References {
-  academic_years: Array<{id: string; starts_on: string; ends_before: string}>;
+  academic_years: Array<{id: string; starts_on: string; ends_before: string; status?: 'Active' | 'Inactive'}>;
   assessment_periods: Array<{id: string; academic_year_id: string; quarter: number}>;
   assessment_definitions: Array<{id: string; period_id: string; max_score?: number | string}>;
-  programme_cohorts?: Array<{id: string; label: string; academic_year_id: string}>;
 }
 
 export interface Capabilities {reviewedCharts: boolean; reviewedAttendanceSeries: boolean; /** Operational write gates from the server's activation control; anything missing means off. */ writes?: Record<string, boolean>}
@@ -100,6 +99,9 @@ export function createLiveBackend(config: RuntimeConfig): LiveBackend {
         throw new AdministrationError('administration_unavailable');
       }
       if (data === null) throw new AdministrationError('administration_unavailable');
+      if (body.action !== 'catalog' && body.action !== 'directory') {
+        memo.clear(); readCache.clear(); clearServices();
+      }
       return data;
     },
     shared<T>(key: string, create: () => T): T {

@@ -10,7 +10,6 @@ const directory: AdministrationDirectory = {
   },{
     id:'two',email:'second@example.invalid',emailConfirmed:true,role:'Leadership',status:'Active',version:3,pending:null,assignments:[],
   }],
-  pendingInvites: [],
   more: false,
 };
 
@@ -18,11 +17,11 @@ it('hides self changes and gives another Leadership account a confirmed deactiva
   const user = userEvent.setup();
   const call = vi.fn(async ({action}: Record<string, string | number>) => action === 'directory' ? directory : {state:'complete'});
   render(<UserAdministration call={call as unknown as AdministrationCall} actor="one" centres={[]} />);
-  const manage = await screen.findAllByRole('button', {name:'Manage account'});
-  await user.click(manage[0]);
+  const own = await screen.findByRole('row', {name: /first@example/});
+  await user.click(within(own).getByRole('button', {name: 'Manage account'}));
   expect(screen.queryByRole('button', {name:'Deactivate account'})).not.toBeInTheDocument();
   expect(screen.queryByRole('button', {name:'Change role'})).not.toBeInTheDocument();
-  await user.click(manage[1]);
+  await user.click(within(screen.getByRole('row', {name: /second@example/})).getByRole('button', {name: 'Manage account'}));
   await user.click(screen.getByRole('button', {name:'Deactivate account'}));
   const dialog = screen.getByRole('dialog');
   expect(dialog).toHaveTextContent('end active assignments');
@@ -42,4 +41,24 @@ it('offers an Auth retry for an incomplete change and preserves its stored reque
   await user.click(screen.getByRole('button',{name:'Retry Auth action'}));
   await user.click(within(screen.getByRole('dialog')).getByRole('button',{name:'Confirm change'}));
   expect(call).toHaveBeenCalledWith({action:'retry',id:'saved-request'});
+});
+
+it('creates a direct account and clears the one-time credential receipt when dismissed', async () => {
+  const user = userEvent.setup();
+  const call = vi.fn(async ({action}: Record<string, string | number>) => action === 'directory' ? directory : {state:'complete'});
+  render(<UserAdministration call={call as AdministrationCall} actor="one" centres={[]} />);
+  await screen.findByRole('table', {name:'User Management'});
+  expect(screen.queryByRole('button', {name:/invite|link existing/i})).not.toBeInTheDocument();
+  await user.click(screen.getByRole('button', {name:'Create account'}));
+  await user.type(screen.getByLabelText('Display Name'), 'Synthetic Teacher');
+  await user.type(screen.getByLabelText('Login ID'), 'synthetic@example.invalid');
+  await user.type(screen.getByLabelText('New password'), 'one-time-test-only');
+  await user.click(screen.getByLabelText('New password').closest('form')!.querySelector('button[type=submit]')!);
+  await user.click(within(screen.getByRole('dialog')).getByRole('button', {name:'Confirm change'}));
+  const receipt = await screen.findByRole('dialog', {name:'Account credentials'});
+  expect(receipt).toHaveTextContent('one-time-test-only');
+  expect(call).toHaveBeenCalledWith(expect.objectContaining({action:'create',displayName:'Synthetic Teacher',email:'synthetic@example.invalid',role:'Teacher'}));
+  await user.click(within(receipt).getByRole('button', {name:'Done'}));
+  expect(screen.queryByText('one-time-test-only')).not.toBeInTheDocument();
+  expect(screen.queryByLabelText('New password')).not.toBeInTheDocument();
 });

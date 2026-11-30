@@ -19,7 +19,7 @@ import {createTableService, type TableRequest, type TableService} from '../table
 import {useServerTable} from '../tables/useServerTable';
 import {useI18n} from '../i18n/I18n';
 import type {MessageKey} from '../i18n/en';
-import {CentreFilter, FilterPanel, FilterSelect as Select, english} from '../components/FilterPanel';
+import {AcademicYearFilter, CentreFilter, FilterPanel, FilterSelect as Select, english} from '../components/FilterPanel';
 
 type Slice<T> = {status: 'loading'} | {status: 'ready'; value: T} | {status: 'error'; message: string};
 const messageOf = (error: unknown) => (error instanceof Error && error.message ? error.message : 'This could not be loaded.');
@@ -31,7 +31,7 @@ const LOW_ATTENDANCE_DAYS = 10;
 const BANDS: Array<[MessageKey, (days: number) => boolean]> = [['attendance.below15', d => d < 15], ['attendance.15days', d => d === 15], ['attendance.16to20', d => d >= 16 && d <= 20], ['attendance.21plus', d => d > 20]];
 
 
-const INITIAL_FILTERS = {month: '', centre: '', shift: '', grade: '', gender: ''};
+const INITIAL_FILTERS = {year: '', month: '', centre: '', shift: '', grade: '', gender: ''};
 
 export function Attendance({backend, context, service: injected, overview: injectedOverview, tables: injectedTables}: {backend: LiveBackend; context: ProgrammeContext; role: string; service?: AttendanceService; overview?: OverviewService; tables?: TableService}) {
   const {t} = useI18n();
@@ -65,9 +65,12 @@ export function Attendance({backend, context, service: injected, overview: injec
   const scope = context.centres;
   // Write access is per centre and comes from the server (`can_write`). Leadership inherits operational writes for every centre; the server still enforces it.
   const writable = useMemo(() => scope.filter(c => c.can_write), [scope]);
+  const entryCentres = writable.filter(c => c.status !== 'Inactive');
   const nameOf = useMemo(() => new Map(context.centres.map(c => [c.id, c.label])), [context]);
 
-  const year = boot.status === 'ready' ? (boot.value.refs.academic_years.find(y => y.starts_on <= today && today < y.ends_before) ?? [...boot.value.refs.academic_years].sort((a, b) => b.starts_on.localeCompare(a.starts_on))[0]) : null;
+  const years = boot.status === 'ready' ? boot.value.refs.academic_years : undefined;
+  const year = years?.find(y => y.id === filters.year) ?? years?.find(y => y.starts_on <= today && today < y.ends_before) ?? [...(years ?? [])].sort((a, b) => b.starts_on.localeCompare(a.starts_on))[0];
+  const entryYear = boot.status === 'ready' ? boot.value.refs.academic_years.find(y => y.status === 'Active') : undefined;
   const months = useMemo(() => (year ? academicMonths(year.starts_on) : []), [year]);
   const month = filters.month || (year && year.starts_on <= today && today < year.ends_before ? today.slice(0, 7) : months[0] ?? '');
   const selected = useMemo(() => scope.filter(c => !filters.centre || c.id === filters.centre), [scope, filters.centre]);
@@ -112,10 +115,12 @@ export function Attendance({backend, context, service: injected, overview: injec
   }, [overview]);
 
   const openEditor = (selection?: Selection) => {
-    const allowedIds = new Set(writable.map(c => c.id));
-    const centre = selection?.centre ?? (allowedIds.has(filters.centre) ? filters.centre : writable[0]?.id);
+    const allowedIds = new Set(entryCentres.map(c => c.id));
+    const centre = selection?.centre ?? (allowedIds.has(filters.centre) ? filters.centre : entryCentres[0]?.id);
     if (!centre) return;
-    const date = selection?.date ?? (month === today.slice(0, 7) ? today : `${month}-01`);
+    const proposedDate = month === today.slice(0, 7) ? today : `${month}-01`;
+    const date = selection?.date ?? (entryYear && (proposedDate < entryYear.starts_on || proposedDate >= entryYear.ends_before)
+      ? entryYear.starts_on : proposedDate);
     setNotice('');
     setEditor({centre, shift: selection?.shift ?? (filters.shift || 'Morning'), date, sessionType: selection?.sessionType, activitySubtype: selection?.activitySubtype});
   };
@@ -175,6 +180,8 @@ export function Attendance({backend, context, service: injected, overview: injec
       <p role="status" aria-live="polite" className={notice ? 'rounded-md bg-ok-soft p-3 text-sm text-ok' : 'sr-only'}>{notice}</p>
 
       <FilterPanel label={t('attendance.filters')} active={JSON.stringify(filters) !== JSON.stringify(INITIAL_FILTERS)} onClear={() => setFilters(INITIAL_FILTERS)}>
+        {years?.some(item => item.status) && <AcademicYearFilter years={years.filter(item => item.starts_on <= today)} value={year?.id ?? ''} active={filters.year !== ''}
+          onChange={value => setFilters(current => ({ ...current, year: value, month: '' }))} />}
         <Select active={filters.month !== ''} label={t('overview.reportingMonth')} value={month} options={months.map(m => [m, monthLabel(m)])} onChange={value => setFilters(f => ({...f, month: value}))} />
         {scope.length > 1 ? <CentreFilter label={t('common.centre')} value={filters.centre} options={scope} allLabel={english('common.allCentres')} onChange={value => setFilters(f => ({...f, centre: value}))} /> : null}
         <Select label={t('common.shift')} value={filters.shift} options={[['Morning', english('common.morning')], ['Evening', english('common.evening')]]} allLabel={english('common.bothShifts')} onChange={value => setFilters(f => ({...f, shift: value}))} />
@@ -207,13 +214,13 @@ export function Attendance({backend, context, service: injected, overview: injec
         <DataTable<RegisterRow>
           reference="3.6" caption={t('attendance.register')} columns={columns} data={register.status === 'ready' ? register.value.rows : []} getRowId={r => `${r.centre_id}|${r.shift_code}|${r.attendance_date}|${r.session_type}|${r.session_subtype ?? ''}`}
           exportName={context.capabilities?.export === true ? `MASS-attendance-register-${month}` : undefined} state={register.status === 'ready' ? 'ready' : 'loading'} emptyMessage={t('attendance.noSaved')} server={server}
-          headerActions={canWrite ? <Button size="sm" onClick={() => openEditor()}>{t('attendance.add')}</Button> : null}
+          headerActions={canWrite && entryCentres.length > 0 && (!entryYear || entryYear.starts_on <= today) ? <Button size="sm" onClick={() => openEditor()}>{t('attendance.add')}</Button> : null}
         />
         </div>
       )}
       <p className="text-xs text-muted">{t('attendance.registerFootnote')}</p>
 
-      {editor && caps ? <RegisterDialog service={service} capabilities={caps} centres={writable.map(c => ({id: c.id, label: c.label}))} initial={editor} today={today} onSaved={afterSave} onClose={() => setEditor(null)} /> : null}
+      {editor && caps ? <RegisterDialog service={service} capabilities={caps} centres={entryCentres.filter(c => c.id !== editor.centre).concat(writable.filter(c => c.id === editor.centre)).map(c => ({id: c.id, label: c.label}))} initial={editor} today={today} recordYear={entryYear} onSaved={afterSave} onClose={() => setEditor(null)} /> : null}
     </div>
   );
 }

@@ -1,136 +1,136 @@
 import {render, screen, waitFor, within} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import {describe, expect, it, vi} from 'vitest';
+import {expect, it, vi} from 'vitest';
 import {Morarji} from './Morarji';
-import type {MorarjiService} from '../morarji/service';
-import type {ProfilesService} from '../profiles/service';
+import type {MorarjiService, Outcome, RosterRow} from '../morarji/service';
 import type {OverviewService, Report} from '../data/overview';
 import type {LiveBackend} from '../session/backend';
 import type {ProgrammeContext} from '../session/controller';
+import type {TableRequest} from '../tables/service';
 import {violations} from '../test/axe';
 import {testTableService} from '../test/tableService';
 
 vi.mock('../lib/dates', async importOriginal => ({...(await importOriginal<typeof import('../lib/dates')>()), todayIst: () => '2026-11-14'}));
+const years = [{id:'old',starts_on:'2025-04-01',ends_before:'2026-04-01',status:'Inactive'}, {id:'current',starts_on:'2026-04-01',ends_before:'2027-04-01',status:'Active'}];
+const report: Report = {children:4,grades:{},genders:{},attendance:{p:0,a:0,l:0,excluded:0,percentage:null},quarters:[],centres:[],
+  morarji:[
+    {academicYear:'current',cohortId:'current',cohort:'reviewed report label',members:2,passed:1,knownPassed:1,applied:1,attended:1},
+    {academicYear:'old',cohortId:'old',cohort:'historical report label',members:1,passed:null,knownPassed:0,applied:null,attended:null},
+  ],morarjiYears:[{academicYear:'current',members:2,passed:1,knownPassed:1},{academicYear:'old',members:1,passed:null,knownPassed:0}]};
+const learner = (id: string, name: string, result: Partial<RosterRow> = {}): RosterRow => ({
+  id, name, student_id:`ST_${id}`, centre:'one', centre_label:'Centre One', enrolment:`episode-${id}`,
+  enrolment_version:1, membership:null, version:0, applied:null, appeared:null, passed:null, editable:true, ...result,
+});
 
-const ctx = (roles: string[]): ProgrammeContext => ({user_id: 'u1', role: roles[0], centres: [{id: 'c1', label: 'Centre 01', can_write: true}, {id: 'c2', label: 'Centre 02', can_write: true}]});
-const cohorts = [{id: 'k1', label: '2024–25', academic_year_id: 'y0'}, {id: 'k2', label: '2025–26', academic_year_id: 'y1'}];
-const refs = {academic_years: [{id: 'y0', starts_on: '2025-04-01', ends_before: '2026-04-01'}, {id: 'y1', starts_on: '2026-04-01', ends_before: '2027-04-01'}], assessment_periods: [], assessment_definitions: [], programme_cohorts: cohorts};
-const base: Report = {children: 40, grades: {}, genders: {}, attendance: {p: 0, a: 0, l: 0, excluded: 0, percentage: null}, quarters: [], centres: []};
-const withData: Report = {...base,
-  morarji: [{cohort: '2025–26', cohortId: 'k2', academicYear: 'y1', members: 12, passed: 5, knownPassed: 9, applied: 11, attended: 10}, {cohort: '2024–25', cohortId: 'k1', academicYear: 'y0', members: 10, passed: null, knownPassed: 0, applied: null, attended: null}],
-  morarjiYears: [{academicYear: 'y1', members: 12, passed: 5, knownPassed: 9}, {academicYear: 'y0', members: 10, passed: null, knownPassed: 0}]};
-const members = [
-  {membership_id: 'm1', cohort_id: 'k2', child_id: 'a', enrolment_id: 'e1', shift_code: 'Evening', applied: true, attended: true, passed: true, school_name: 'Morarji School', centre: 'c1'},
-  {membership_id: 'm2', cohort_id: 'k2', child_id: 'b', enrolment_id: 'e2', shift_code: 'Evening', applied: true, attended: null, passed: null, school_name: null, centre: 'c1'},
-  {membership_id: 'm3', cohort_id: 'k1', child_id: 'c', enrolment_id: 'e3', shift_code: 'Evening', applied: null, attended: null, passed: null, school_name: null, centre: 'c2'},
-];
-
-function setup(options: {role?: string; report?: Report; memberships?: typeof members; fail?: boolean; noCohorts?: boolean; writes?: Record<string, boolean>} = {}) {
-  const service = {memberships: vi.fn(async () => options.memberships ?? members), grade5: vi.fn(async () => [{enrolment: 'e9', studentId: 'S-9', name: 'Meena', shift: 'Evening'}]), outcomeVersion: vi.fn(async () => 2), addMember: vi.fn(async () => 'm9'), recordOutcome: vi.fn(async () => 'o1')} as unknown as MorarjiService;
-  const profiles = {students: vi.fn(async (_c: string[], ids: string[]) => ids.map(id => ({enrolment: id, child: id, studentId: `S-${id}`, name: id === 'e2' ? null : `Student ${id}`, centre: 'c1', grade: '5', shift: 'Evening', gender: null, enrolled: '2026-06-01', status: 'Active', board: null, version: 1})))} as unknown as ProfilesService;
-  const overview = {report: vi.fn(async () => { if (options.fail) throw new Error('statement timeout'); return options.report ?? withData; }), clear: vi.fn()} as unknown as OverviewService;
-  const backend = {rpc: vi.fn(), readReferences: vi.fn(async () => (options.noCohorts ? {...refs, programme_cohorts: []} : refs)), readCapabilities: vi.fn(async () => ({reviewedCharts: true, reviewedAttendanceSeries: true, writes: options.writes ?? {}}))} as unknown as LiveBackend;
-  const role = options.role ?? 'Teacher';
-  const active = options.memberships ?? members;
-  const follow = active.map(m => ({id: m.membership_id, cohort: m.cohort_id, name: m.enrolment_id === 'e2' ? null : `Student ${m.enrolment_id}`, studentId: `S-${m.enrolment_id}`, centre: m.centre, applied: m.applied, attended: m.attended, result: m.passed === true ? 'Passed' : m.passed === false ? 'Not passed' : 'Pending', school: m.school_name}));
-  const cohortRows = options.report?.morarji ?? withData.morarji ?? [];
-  const tables = testTableService({morarji_cohorts: cohortRows, morarji_followup: context => follow.filter(row => row.cohort === context.cohort), morarji_centres: context => {
-    const rs = follow.filter(row => row.cohort === context.cohort);
-    return ['c1', 'c2'].map((id, i) => { const own = rs.filter(row => row.centre === id); return {id, name: `Centre 0${i + 1}`, members: own.length, applied: own.filter(row => row.applied).length, attended: own.filter(row => row.attended).length, passed: own.filter(row => row.result === 'Passed').length}; }).filter(row => row.members);
-  }});
-  const view = render(<Morarji backend={backend} context={ctx([role])} role={role} service={service} profiles={profiles} overview={overview} tables={tables} />);
-  return {service, profiles, overview, ...view};
+function setup(role = 'Teacher', failure?: {code: string}, writes = true) {
+  let rows = [learner('1','Anu',{membership:'record-1',version:3,applied:true,appeared:true,passed:false}),
+    learner('2','Bina'),learner('3','Chinmay',{membership:'record-3',version:1,applied:false,editable:false})];
+  const context: ProgrammeContext = {user_id:'user',role,capabilities:{export:role==='Leadership'},
+    centres:[{id:'one',label:'Centre One',can_write:true}, ...(role==='Leadership' ? [{id:'two',label:'Centre Two',can_write:true}] : [])]};
+  const backend = {rpc:vi.fn(),readReferences:vi.fn(async () => ({academic_years:years,assessment_periods:[],assessment_definitions:[]})),
+    readCapabilities:vi.fn(async () => ({reviewedCharts:true,writes:{morarji:writes}}))} as unknown as LiveBackend;
+  const overview = {report:vi.fn(async () => report),clear:vi.fn()} as unknown as OverviewService;
+  const page = vi.fn(async (year: string, _centres: string[], training: boolean, request: TableRequest) => {
+    const found = (year==='current'?rows:[learner('past','Historical learner',{membership:'record-past',applied:true})])
+      .filter(row => (!training || row.applied===true) && (!request.query || row.student_id?.includes(request.query)));
+    return {rows:found.slice(request.offset,request.offset+request.limit),total:found.length};
+  });
+  const save = vi.fn(async (_year: string,row: RosterRow,value: Outcome,_request: string,_confirm: boolean) => {
+    if (failure) throw failure;
+    rows=rows.map(item => item.id===row.id?{...item,...value,membership:item.membership??`record-${item.id}`,version:item.version+1}:item);
+  });
+  const service: MorarjiService = {page,save};
+  const view = render(<Morarji context={context} backend={backend} overview={overview} service={service} tables={testTableService({morarji_centres:[{id:'one',name:'Centre One',members:2,applied:1,attended:1,passed:1}]})} />);
+  return {page,save,...view};
 }
+const table = () => screen.findByRole('table',{name:'Grade 5 Morarji roster'});
+const stage = (scope: HTMLElement,name: string) => within(scope).getByRole('button',{name});
 
-const ready = async () => { await screen.findByRole('img', {name: /Cohort sizes compared/}); await waitFor(() => expect(screen.getAllByText('12').length).toBeGreaterThan(0)); };
+it('defaults to Applied-only, searches on the server and uses the selected year UUID', async () => {
+  const user = userEvent.setup();
+  const {page} = setup();
+  const loaded = await table();
+  expect(within(loaded).getByText('Anu')).toBeVisible();
+  expect(within(loaded).queryByText('Bina')).not.toBeInTheDocument();
+  expect(within(loaded).queryByRole('columnheader',{name:/centre|school/i})).not.toBeInTheDocument();
+  expect(screen.getByRole('checkbox',{name:'Training students only'})).toBeChecked();
+  await user.click(screen.getByRole('checkbox',{name:'Training students only'}));
+  expect(await screen.findByText('Bina')).toBeVisible();
+  expect(screen.getByText('Chinmay')).toBeVisible();
+  await user.type(screen.getByLabelText('Search student name or ID'),'ST_2');
+  await waitFor(() => expect(page).toHaveBeenLastCalledWith('current',['one'],false,expect.objectContaining({query:'ST_2',limit:10})));
+  await user.selectOptions(screen.getByLabelText('Academic year'),'old');
+  expect(await screen.findByText('Historical learner')).toBeVisible();
+  expect(screen.queryByText('Bina')).not.toBeInTheDocument();
+});
 
-describe('Morarji page', () => {
-  it('shows the selected cohort totals, leaving unrecorded values unknown', async () => {
-    setup();
-    for (const [label, total] of [
-      ['Children in the training cohort', '12'], ['Took the exam', '10'],
-      ['Children passed', '5'], ['Results pending', '3'],
-    ]) {
-      expect(await within(await screen.findByRole('group', {name: label})).findByText(total)).toBeVisible();
-    }
-  });
-  it('switches cohort and shows unknown rather than zero for an unrecorded cohort', async () => {
-    const user = userEvent.setup();
-    setup();
-    await ready();
-    await user.selectOptions(screen.getByLabelText('Cohort year'), '2024–25');
-    await waitFor(() => expect(screen.getAllByText('Not recorded').length).toBeGreaterThanOrEqual(3)); // took the exam, passed, pending are unknown, not 0
-    expect(screen.getAllByText('10').length).toBeGreaterThan(0);                                        // the cohort still has 10 members
-  });
-  it('compares cohorts and charts passed children per year, with a dash for an unrecorded year', async () => {
-    setup();
-    // 6.6 is a grouped vertical bar chart: one group per cohort, four bars (in training, applied, took the exam, passed).
-    const chart = await screen.findByRole('img', {name: /Cohort sizes compared/});
-    expect(chart).toHaveAccessibleName(/In training 12.*Cohort applied.*Took the exam.*Passed/s);
-    expect(screen.getByRole('img', {name: /Children who passed by cohort year/})).toBeInTheDocument();
-  });
-  it('lists the follow-up for the selected cohort with names, ids and unknown results as Pending', async () => {
-    setup();
-    const follow = await screen.findByRole('table', {name: 'Cohort follow-up'});
-    await waitFor(() => expect(within(follow).getAllByRole('row')).toHaveLength(3)); // header + 2 members of 2025–26
-    expect(within(follow).getByText('Student e1')).toBeInTheDocument();
-    expect(within(follow).getByText('Name not recorded')).toBeInTheDocument();
-    expect(within(follow).getByText('Passed')).toBeInTheDocument();
-    expect(within(follow).getByText('Pending')).toBeInTheDocument();
-    expect(within(follow).getByText('Morarji School')).toBeInTheDocument();
-  });
-  it('shows by-centre counts from the records', async () => {
-    setup();
-    const t = await screen.findByRole('table', {name: 'Morarji results by centre'});
-    await waitFor(() => expect(within(t).getAllByRole('row')).toHaveLength(2));
-    expect(within(t).getByText('Centre 01')).toBeInTheDocument();
-  });
-  it('gives Leadership inherited individual Morarji follow-up', async () => {
-    setup({role: 'Leadership'});
-    await ready();
-    expect(screen.getByRole('table', {name: 'Cohort follow-up'})).toBeInTheDocument();
-    expect(screen.getByText('Student e1')).toBeInTheDocument();
-  });
-  it('says plainly when no verified cohorts exist and invents nothing', async () => {
-    setup({report: base, memberships: [], noCohorts: true});
-    expect(await screen.findByText(/Verified cohort outcomes have not been imported/)).toBeInTheDocument();
-  });
-  it('shows an error when the report fails', async () => {
-    setup({fail: true});
-    expect((await screen.findAllByText(/statement timeout/)).length).toBeGreaterThan(0);
-  });
-  it('offers no editing to a Teacher', async () => {
-    setup();
-    await ready();
-    expect(screen.queryByRole('button', {name: /Add Record/})).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', {name: 'Edit'})).not.toBeInTheDocument();
-  });
-  it('adds a Grade 5 student to the selected cohort, then records the first outcome', async () => {
-    const user = userEvent.setup();
-    const {service} = setup({role: 'Cluster Officer', writes: {morarji: true}});
-    await ready();
-    await user.click(screen.getByRole('button', {name: 'Add Record'}));
-    const dialog = within(await screen.findByRole('dialog'));
-    await user.selectOptions(await dialog.findByLabelText('Student'), 'e9');
-    await user.selectOptions(dialog.getByLabelText('Application'), 'yes');
-    await user.click(dialog.getByRole('button', {name: 'Add to cohort'}));
-    await waitFor(() => expect(service.addMember).toHaveBeenCalledWith('e9', 'k2'));
-    await waitFor(() => expect(service.recordOutcome).toHaveBeenCalledWith({member: 'm9', applied: true, attended: null, passed: null, school: '', expected: 0}));
-  });
-  it('saves a changed outcome with the version read from the server', async () => {
-    const user = userEvent.setup();
-    const {service} = setup({role: 'Leadership', writes: {morarji: true}});
-    await ready();
-    await user.click((await screen.findAllByRole('button', {name: 'Edit'}))[0]!);
-    const dialog = within(await screen.findByRole('dialog'));
-    await waitFor(() => expect(service.outcomeVersion).toHaveBeenCalled());
-    await user.selectOptions(dialog.getByLabelText('Took the exam'), 'no');
-    await user.click(dialog.getByRole('button', {name: 'Save outcome'}));
-    await waitFor(() => expect(service.recordOutcome).toHaveBeenCalledWith(expect.objectContaining({expected: 2, attended: false})));
-  });
-  it('has no automatic accessibility violations', async () => {
-    const {container} = setup();
-    await ready();
-    expect(await violations(container)).toEqual([]);
-  });
+it('cycles through three states and atomically applies an unregistered Grade 5 student as Teacher', async () => {
+  const user = userEvent.setup();
+  const {save} = setup();
+  await table();
+  await user.click(screen.getByRole('checkbox',{name:'Training students only'}));
+  const row = (await screen.findByText('Bina')).closest('tr')!;
+  expect(within(row).queryByRole('button',{name:/Appeared|Passed/})).not.toBeInTheDocument();
+  await user.click(stage(row,'Applied for Bina: Not recorded'));
+  expect(stage(row,'Appeared for Bina: Not recorded')).toBeVisible();
+  await user.click(stage(row,'Applied for Bina: Yes'));
+  await user.click(stage(row,'Applied for Bina: No'));
+  expect(stage(row,'Applied for Bina: Not recorded')).toBeVisible();
+  await user.click(stage(row,'Applied for Bina: Not recorded'));
+  await user.click(stage(row,'Appeared for Bina: Not recorded'));
+  await user.click(stage(row,'Passed for Bina: Not recorded'));
+  expect(save).not.toHaveBeenCalled();
+  await user.click(stage(row,'Save outcomes for Bina'));
+  await waitFor(() => expect(save).toHaveBeenCalledExactlyOnceWith('current',expect.objectContaining({id:'2',membership:null,version:0}),
+    {applied:true,appeared:true,passed:true},expect.any(String),false));
+  expect(await screen.findByText('Outcome saved.')).toBeVisible();
+});
+
+it('requires confirmation before clearing a saved No as well as a saved Yes', async () => {
+  const user = userEvent.setup();
+  const {save} = setup('Cluster Officer');
+  const row = within(await table()).getByText('Anu').closest('tr')!;
+  await user.click(stage(row,'Applied for Anu: Yes'));
+  expect(within(row).queryByRole('button',{name:/Appeared|Passed/})).not.toBeInTheDocument();
+  await user.click(stage(row,'Save outcomes for Anu'));
+  const alert = screen.getByRole('alertdialog',{name:'Clear saved outcomes?'});
+  expect(alert).toHaveTextContent('Appeared, Passed');
+  await user.click(within(alert).getByRole('button',{name:'Cancel'}));
+  expect(save).not.toHaveBeenCalled();
+  await user.click(stage(row,'Save outcomes for Anu'));
+  await user.click(screen.getByRole('button',{name:'Clear and save'}));
+  expect(save).toHaveBeenCalledExactlyOnceWith('current',expect.objectContaining({membership:'record-1',version:3}),
+    {applied:false,appeared:null,passed:null},expect.any(String),true);
+});
+
+it('refreshes a conflicting row, retains leadership export and has no automated accessibility violations', async () => {
+  const user = userEvent.setup();
+  const {container,page} = setup('Leadership',{code:'PT409'});
+  const row = within(await table()).getByText('Anu').closest('tr')!;
+  expect(within(screen.getByRole('region',{name:/Grade 5 Morarji roster/})).getByRole('button',{name:'Export CSV'})).toBeVisible();
+  expect(within(await table()).getByRole('columnheader',{name:/centre/i})).toBeVisible();
+  await user.click(stage(row,'Passed for Anu: No'));
+  await user.click(stage(row,'Save outcomes for Anu'));
+  expect(await screen.findByRole('alert')).toHaveTextContent('This record changed');
+  await waitFor(() => expect(page.mock.calls.length).toBeGreaterThan(1));
+  expect(await violations(container)).toEqual([]);
+});
+
+it('keeps the year-on-year chart, the selected-year totals and unrecorded results', async () => {
+  const user = userEvent.setup();
+  setup();
+  expect(await screen.findByRole('img',{name:/Children who passed by academic year/})).toBeVisible();
+  expect(await screen.findByRole('img',{name:/Morarji participation by academic year/})).toBeVisible();
+  expect(await screen.findByRole('table',{name:'Morarji results by centre'})).toHaveTextContent('Centre One');
+  expect(screen.getByRole('group',{name:'Children in Morarji training'})).toHaveTextContent('2');
+  await user.selectOptions(screen.getByLabelText('Academic year'),'old');
+  expect(await screen.findByText('Historical learner')).toBeVisible();
+  expect(screen.getByRole('group',{name:'Children passed'})).toHaveTextContent('Not recorded');
+  expect(screen.queryByText(/reviewed report label|Cohort/i)).not.toBeInTheDocument();
+});
+
+it('renders results without editing when the Morarji gate is disabled', async () => {
+  setup('Teacher',undefined,false);
+  expect(await table()).toHaveTextContent('Anu');
+  expect(screen.queryByRole('button',{name:/Applied for|Save outcomes for/})).not.toBeInTheDocument();
 });

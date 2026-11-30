@@ -2,6 +2,25 @@
 
 This file is the reusable working context for coding agents. Read it before changing the repository. Treat dated deployment and PR details as a snapshot: fetch the remotes and inspect GitHub, Vercel, and Supabase before acting on them.
 
+## Current handover (30 November 2026)
+
+- Work is on `feature/admin-morarji-ui`. Admin management and year-based Morarji membership are on Preview, installed against synthetic Supabase `nilzfsahxoxibvrwsqkd`. `leadership-admin` v4 is active. Release evidence is in `docs/releases/2026-11-27/ADMIN-CATALOG-AND-CREDENTIALS.md`.
+- Phase 3 adds a Grade 5 Morarji roster by academic year, server paging and search, Applied-only default, three-state inline outcome controls, downstream-clear confirmation, atomic versioned writes, and Teacher centre scope. The relationship key is `children.id`. Cohorts and stored school values were removed in the earlier Preview migration. Non-CAC intake and Morarji training attendance await client confirmation.
+- Phase 3 was originally published as `11dcb833809c6c4d0136fb1144a31e8ad5badb32` from local commit `fcaeb7c`. The original feature baseline `e421afc` and the `staging` baseline `37ad113` had identical trees despite their different histories.
+- PR #35 was rebased onto `staging` at `37ad113`. The published tip `83b44af` retained the previous feature tree and passed `frontend`, `portable-sql` and the Vercel deployment check. GitHub reported the PR mergeable and open.
+- With owner approval on 30 November, Preview Supabase `nilzfsahxoxibvrwsqkd` received `20261130110000_morarji_grade_five_roster.sql` with the activation seal and its canonical ledger entry in the same transaction. The postflight matched the reviewed SQL and preserved existing gates. All three roles passed signed-in API and Chromium checks against live Preview, including direct browser acceptance on the protected Vercel deployment at `83b44af`. The Teacher fixture exercised the empty state in Chromium and foreign-centre denial through the signed-in API. Obtain explicit approval before any further Preview database mutation. Do not touch Production or resolve/reopen Vercel comments.
+- PR #35 commit `178135c` fixes Leadership sign-out after centre deactivation or reactivation. Session re-verification refreshes the centre status and continues to require sign-in again when identity, role, or access changes. CI passed. On protected Preview, Leadership deactivated and reactivated one approved synthetic centre in the same session. The audit confirmed both changes, the restored Active status and zero active staff assignments. See `docs/releases/2026-11-30/MORARJI-GRADE-FIVE-ROSTER.md` for the acceptance record.
+- Verified locally: lint, checks, frontend tests, web typecheck, build, staff access, portable SQL, attendance and activation; React suite 238/238; synthetic Chromium roster flow for Leadership, Cluster Officer and Teacher. npm audit passed the high severity threshold with three moderate findings. Directory, imports, students, API and release browser suites require unavailable Docker. Existing multi-role attendance browser setup fails on `user_scope_grants` with PostgreSQL `42501`, reproduced at the pre-Phase 3 baseline.
+- Keep `.env.local`, `.env.preview-test-account`, and Vercel project files ignored and out of Git. Confirm non-CAC intake and Morarji training attendance with the client before scheduling either feature.
+
+## Admin and Morarji UI work (26 November 2026)
+
+- Continue the next UI round on `feature/admin-morarji-ui`, created from `fix/vercel-feedback-round-3` at `e421afc`. Scope this branch to the Administration page UI and Morarji scholarship page UI unless the owner explicitly expands it.
+- Preserve the approved permission architecture, role and centre authorization, audit/concurrency/idempotency boundaries, and the existing Morarji programme rules and data model. Do not mutate a hosted database, change Vercel/Supabase control-plane settings, merge, promote, or act on Production without separate explicit approval.
+- Treat Vercel comment threads as owner-managed. Agents may fetch, reconcile, report, and verify Vercel comments, and may update the Google Sheet when requested, but must never mark a Vercel comment resolved or reopen a Vercel thread. The owner will manage Vercel comment status manually.
+- Follow the existing branch workflow: propose the finished pull request against `staging`, not `main`, unless the owner explicitly directs otherwise.
+- Confirm non-CAC intake and Morarji training attendance with the client before scheduling either feature.
+
 ## Current Vercel feedback work (24 November 2026)
 
 - Implement the approved feedback on `fix/vercel-feedback-round-3`, created directly from `origin/main` at `c0ec88b`. Keep the work within four implementation phases and open the finished PR against `staging` only. Immediately before that PR, bring remote `staging` up to `main` only when it is a safe fast-forward.
@@ -427,3 +446,8 @@ Plan and release evidence:
 ## CI on pull requests (23 November 2026)
 
 Every pull request runs `frontend` (lint, check, tests, build, web typecheck and tests, audit) and `portable-sql` (portable SQL, attendance, staff-access), plus the Vercel deployment check. The real-browser `browser-acceptance` job (it fails on a legacy `user_scope_grants` fixture since Phase 8) and `test:centre-events` (fails on `Missing expected rejection` at the pre-Phase-7 baseline) moved to the manual workflow `.github/workflows/extended-tests.yml` (Actions tab, Run workflow). Fix those suites before returning them to every pull request. The `Vercel Preview Comments` check is Vercel's own: it reports unresolved comment threads and goes green when they are resolved. It is not a required check (staging has no branch protection) and cannot be changed to a warning from this repository.
+
+## Reminders (23 November 2026)
+
+- **Set up a GitHub Actions workflow to apply future Supabase migrations to Production.** Keep the Supabase "Deploy to production" GitHub integration OFF (checked 23 November). The workflow must sit behind a GitHub Environment approval and run: backup, dry run in a rolled-back transaction, one migration per transaction with `supabase/activation/seal.sql` and a ledger row, then postflight.
+- Production release of the 20 migrations `20261117180000` to `20261123120000` is planned after the owner's 2 pm call on 23 November. A `pg_dump` backup exists on Google Drive. Draft PR #29 (`staging` into `main`) is merged only after the database release. Do not touch Production until the owner asks.

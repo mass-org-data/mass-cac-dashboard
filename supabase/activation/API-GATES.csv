@@ -18,8 +18,9 @@ record_activity_detail,activities,disabled,prohibited; constrained hard-off,assi
 record_participation,activities,disabled,prohibited; constrained hard-off,assigned centre/enrolment write scope; immutable original context
 record_participation_batch,activities,disabled,prohibited; constrained hard-off,assigned centre/enrolment write scope; immutable original context
 record_cac_delivery,activities,disabled,prohibited; constrained hard-off,assigned centre/enrolment write scope; immutable original context
-add_morarji_member,morarji,disabled,prohibited; constrained hard-off,writable enrolment/cohort context
-record_morarji,morarji,disabled,prohibited; constrained hard-off,existing member enrolment write scope
+add_morarji_member,morarji,internal after Grade 5 cutover,none,writable Grade 5 enrolment and active academic year
+record_morarji,morarji,internal after Grade 5 cutover,version-checked,existing membership and centre write scope
+save_morarji_outcome,morarji,disabled,version-checked corrections to existing records,active centre write scope plus Grade 5 enrolment and selected academic year; active year required for creation
 reviewed_chart_metrics,reviewed_reads,disabled,not applicable (read-only),all requested centres readable; bounded month/year/filters
 reviewed_attendance_series,reviewed_reads,disabled,not applicable (read-only),all requested centres readable; academic year and filters validated; one month per row up to the reporting day
 reviewed_attendance_by_centre_month,reviewed_reads,disabled,not applicable (read-only),all requested centres readable; academic year and filters validated; one row per centre and month up to the reporting day

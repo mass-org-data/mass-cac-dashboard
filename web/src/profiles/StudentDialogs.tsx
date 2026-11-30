@@ -1,6 +1,7 @@
 import {useEffect, useRef, useState} from 'react';
 import {Button} from '../components/ui/button';
 import {Dialog, DialogContent, DialogDescription, DialogTitle} from '../components/ui/dialog';
+import {isInRecordYear, lastYearDay, type RecordYear} from '../lib/dates';
 import {Input} from '../components/ui/input';
 import {AsyncState} from '../components/AsyncState';
 import {boardValue, buildNewStudent, emptyStudent, newRequest, STATUSES, validateEdit, validateNewStudent, type EditForm, type NewStudentForm} from './editor';
@@ -15,7 +16,7 @@ const labelClass = 'flex flex-col gap-1 text-xs font-semibold text-muted';
 
 interface CommonProps {service: ProfilesService; onSaved: (message: string) => Promise<void> | void; onClose: () => void; enabled: boolean}
 
-export function AddStudentDialog({service, centres, initialCentre, today, enabled, onSaved, onClose}: CommonProps & {centres: Array<{id: string; label: string}>; initialCentre: string; today: string}) {
+export function AddStudentDialog({service, centres, initialCentre, today, recordYear, enabled, onSaved, onClose}: CommonProps & {centres: Array<{id: string; label: string}>; initialCentre: string; today: string; recordYear?: RecordYear}) {
   const {t} = useI18n();
   const [form, setForm] = useState<NewStudentForm>(() => emptyStudent(initialCentre));
   const [error, setError] = useState('');
@@ -26,6 +27,7 @@ export function AddStudentDialog({service, centres, initialCentre, today, enable
 
   const submit = async () => {
     if (status !== 'ready') return;
+    if (form.start && !isInRecordYear(form.start, recordYear)) { setError(t('admin.activeRecordYear')); return; }
     const problem = validateNewStudent(form, today, centres.map(c => c.id));
     if (problem) { setError(problem); return; }
     setError(''); setStatus('saving');
@@ -57,7 +59,7 @@ export function AddStudentDialog({service, centres, initialCentre, today, enable
           <label className={labelClass}>{t('common.gender')}
             <select value={form.gender} disabled={busy} onChange={event => set('gender', event.target.value)} className={selectClass}><option value="">{english('common.unknown')}</option><option value="Girl">{english('common.girls')}</option><option value="Boy">{english('common.boys')}</option></select>
           </label>
-          <label className={labelClass}>{t('profile.startDate')}<Input type="date" value={form.start} max={today} disabled={busy} onChange={event => set('start', event.target.value)} /></label>
+          <label className={labelClass}>{t('profile.startDate')}<Input type="date" value={form.start} min={recordYear?.starts_on} max={recordYear ? [today, lastYearDay(recordYear)].sort()[0] : today} disabled={busy} onChange={event => set('start', event.target.value)} /></label>
         </div>
         <p role="alert" aria-live="polite" className="min-h-5 text-sm text-bad">{error}</p>
         <div className="flex flex-wrap justify-end gap-2">
@@ -70,7 +72,7 @@ export function AddStudentDialog({service, centres, initialCentre, today, enable
   );
 }
 
-export function EditStudentDialog({service, student, centreLabel, today, enabled, enrolEnabled, onSaved, onClose, onDelete}: CommonProps & {student: StudentRow; centreLabel: string; today: string; /** Shows Add enrollment when the server's enrolments switch is on. */ enrolEnabled?: boolean; /** When given, a Delete button appears inside this dialog (never in the table row). */ onDelete?: () => void}) {
+export function EditStudentDialog({service, student, centreLabel, today, enabled, enrolEnabled, recordYear, onSaved, onClose, onDelete}: CommonProps & {student: StudentRow; centreLabel: string; today: string; /** Shows Add enrollment when the server's enrolments switch is on. */ enrolEnabled?: boolean; recordYear?: RecordYear; /** When given, a Delete button appears inside this dialog (never in the table row). */ onDelete?: () => void}) {
   const {t} = useI18n();
   const [load, setLoad] = useState<'loading' | 'ready' | 'error'>('loading');
   const [loadError, setLoadError] = useState('');
@@ -97,6 +99,7 @@ export function EditStudentDialog({service, student, centreLabel, today, enabled
     return () => { live = false; };
   }, [service, student.child, attempt]);
 
+  const enrolmentStarts = recordYear ? [recordYear.starts_on] : actualYearStarts(today);
   const current = years.find(y => y.editable);
   const set = (field: keyof EditForm, value: string) => setForm(f => ({...f, [field]: value}));
   const submit = async () => {
@@ -147,11 +150,11 @@ export function EditStudentDialog({service, student, centreLabel, today, enabled
                 {years.map(y => <tr key={y.academic_year_id}><td className="border-b border-line px-3 py-1">{y.label} · {t(y.editable ? 'profile.current' : 'profile.readOnly')}</td><td className="border-b border-line px-3 py-1">{y.editable ? form.grade : y.grade}</td><td className="border-b border-line px-3 py-1">{y.status ?? t('common.notRecorded')}</td><td className="border-b border-line px-3 py-1">—</td></tr>)}
                 {enrolling ? <>
                   <tr className={enrolError ? 'bg-bad-soft' : 'bg-brand-soft'}>
-                    <td className="border-b border-line px-3 py-2"><select aria-label={t('profile.newYearStart')} value={enrolling.start} disabled={enrolSaving} onChange={event => setEnrolling(value => value && ({...value, start: event.target.value}))} className={selectClass}>{actualYearStarts(today).map(date => <option key={date}>{date}</option>)}</select></td>
+                    <td className="border-b border-line px-3 py-2"><select aria-label={t('profile.newYearStart')} value={enrolling.start} disabled={enrolSaving} onChange={event => setEnrolling(value => value && ({...value, start: event.target.value}))} className={selectClass}>{enrolmentStarts.map(date => <option key={date}>{date}</option>)}</select></td>
                     <td className="border-b border-line px-3 py-2"><select aria-label={t('common.grade')} value={enrolling.grade} disabled={enrolSaving} onChange={event => setEnrolling(value => value && ({...value, grade: event.target.value}))} className={selectClass}>{Array.from({length: 10}, (_, i) => String(i + 1)).map(grade => <option key={grade}>{grade}</option>)}</select></td>
                     <td className="border-b border-line px-3 py-2">Active · <select aria-label={t('common.shift')} value={enrolling.shift} disabled={enrolSaving} onChange={event => setEnrolling(value => value && ({...value, shift: event.target.value}))} className={selectClass}><option value="Morning">{english('common.morning')}</option><option value="Evening">{english('common.evening')}</option></select></td>
                     <td className="border-b border-line px-3 py-2"><div className="flex gap-2"><Button size="sm" disabled={enrolSaving} onClick={() => {
-                      if (!actualYearStarts(today).includes(enrolling.start) || enrolling.start <= student.enrolled) { setEnrolError(t('profile.enrolmentStartInvalid')); return; }
+                      if (!enrolmentStarts.includes(enrolling.start) || enrolling.start <= student.enrolled) { setEnrolError(t('profile.enrolmentStartInvalid')); return; }
                       setEnrolError(''); setEnrolSaving(true);
                       service.promote({enrolment: student.enrolment, version: student.version, grade: enrolling.grade, start: enrolling.start, shift: enrolling.shift}).then(async () => { await onSaved(t('profile.enrolmentSaved')); onClose(); }).catch(error => { setEnrolError(messageOf(error)); setEnrolSaving(false); });
                     }}>{t(enrolSaving ? 'common.saving' : 'profile.saveEnrolment')}</Button><Button size="sm" variant="outline" disabled={enrolSaving} onClick={() => { setEnrolling(null); setEnrolError(''); }}>{t('common.cancel')}</Button></div></td>
@@ -161,7 +164,7 @@ export function EditStudentDialog({service, student, centreLabel, today, enabled
               </tbody>
             </table>
           ) : <p className="text-sm text-muted">{t('profile.noHistory')}</p>}
-          {enrolEnabled && !enrolling ? <div><Button variant="outline" onClick={() => { const starts = actualYearStarts(today); const start = starts.find(date => date > student.enrolled) ?? starts[1]!; setEnrolling({start, grade: String(Math.min(10, Number(form.grade) + 1)), shift: student.shift}); }} disabled={busy}>{t('profile.addEnrolment')}</Button></div> : null}
+          {enrolEnabled && enrolmentStarts.some(date => date > student.enrolled) && !enrolling ? <div><Button variant="outline" onClick={() => { const start = enrolmentStarts.find(date => date > student.enrolled)!; setEnrolling({start, grade: String(Math.min(10, Number(form.grade) + 1)), shift: student.shift}); }} disabled={busy}>{t('profile.addEnrolment')}</Button></div> : null}
         </AsyncState>
         <p role="alert" aria-live="polite" className="min-h-5 text-sm text-bad">{error}</p>
         <div className="flex flex-wrap items-center justify-end gap-2">

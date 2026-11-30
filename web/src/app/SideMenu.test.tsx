@@ -43,7 +43,7 @@ describe('side menu', () => {
     view.unmount();
     render(<Harness role="Leadership" />);
     expect(screen.getByRole('link', {name: '2. Student profiles'})).toBeInTheDocument();
-    expect(screen.getByRole('link', {name: '8. User administration'})).toBeInTheDocument();
+    expect(screen.getByRole('link', {name: '8. Admin'})).toBeInTheDocument();
   });
   it('navigates without leaving the page and reports the screen', async () => {
     const user = userEvent.setup();

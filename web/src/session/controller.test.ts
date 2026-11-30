@@ -73,6 +73,33 @@ describe('session controller', () => {
     expect(backend.signOut).toHaveBeenCalled();
   });
 
+  const centreContext = (role: string, status: 'Active' | 'Inactive', canWrite = true): ProgrammeContext => ({
+    ...context(role), centres: [{id: 'c0', label: 'Centre 0', status, can_write: canWrite}],
+  });
+
+  it('refreshes centre status through deactivation and reactivation without ending a Leadership session', async () => {
+    const active = centreContext('Leadership', 'Active');
+    const inactive = centreContext('Leadership', 'Inactive');
+    const {backend, controller, tick} = setup({readContext: vi.fn<Backend['readContext']>()
+      .mockResolvedValueOnce(active).mockResolvedValueOnce(inactive).mockResolvedValueOnce(active)});
+    await controller.start();
+    tick();
+    await vi.waitFor(() => expect(controller.getState()).toMatchObject({status: 'ready', context: inactive}));
+    await controller.verify();
+    expect(controller.getState()).toMatchObject({status: 'ready', context: active});
+    expect(backend.signOut).not.toHaveBeenCalled();
+  });
+
+  it('still ends a Leadership session when centre write access changes alongside its status', async () => {
+    const {backend, controller} = setup({readContext: vi.fn<Backend['readContext']>()
+      .mockResolvedValueOnce(centreContext('Leadership', 'Active'))
+      .mockResolvedValueOnce(centreContext('Leadership', 'Inactive', false))});
+    await controller.start();
+    await controller.verify();
+    expect(controller.getState()).toMatchObject({status: 'signed-out', messageKey: 'session.scopeChanged'});
+    expect(backend.signOut).toHaveBeenCalledOnce();
+  });
+
   it('keeps the session through a transport failure but ends it on an authorization failure', async () => {
     let mode: 'network' | 'denied' = 'network';
     const {controller, tick} = setup({getUser: vi.fn(async () => { if (controller_started) { if (mode === 'network') throw new Error('offline'); return {data: {user: null}, error: {status: 401}}; } return {data: {user: {id: 'u1'}}, error: null}; })});

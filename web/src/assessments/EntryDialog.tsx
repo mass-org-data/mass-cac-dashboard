@@ -1,6 +1,7 @@
 import {useEffect, useMemo, useRef, useState} from 'react';
 import {Button} from '../components/ui/button';
 import {Dialog, DialogContent, DialogDescription, DialogTitle} from '../components/ui/dialog';
+import {lastYearDay} from '../lib/dates';
 import {Input} from '../components/ui/input';
 import {AsyncState} from '../components/AsyncState';
 import {buildScores, definitionForQuarter, initialEntries, mapRound, MAX_SCORE, validateStart, type Entered, type Mapped} from './editor';
@@ -94,7 +95,7 @@ export function EntryDialog({service, refs, year, centres, initialCentre, today,
               <label className="flex flex-col gap-1 text-xs font-semibold text-muted">{t('common.shift')}
                 <select value={shift} onChange={event => setShift(event.target.value)} className="min-h-11 rounded-md border border-line bg-white px-2 text-sm font-normal text-ink"><option value="Morning">{english('common.morning')}</option><option value="Evening">{english('common.evening')}</option></select>
               </label>
-              <label className="flex flex-col gap-1 text-xs font-semibold text-muted">{t('assessment.date')}<Input type="date" value={date} min={year.starts_on} max={today} required onChange={event => setDate(event.target.value)} /></label>
+              <label className="flex flex-col gap-1 text-xs font-semibold text-muted">{t('assessment.date')}<Input type="date" value={date} min={year.starts_on} max={[today, lastYearDay(year)].sort()[0]} required onChange={event => setDate(event.target.value)} /></label>
             </div>
             <p role="status" aria-live="polite" className="text-sm">{preview.round ? t('assessment.roundStatus', {round: preview.round}) : preview.problem}</p>
             <p className="text-xs text-muted">{t('assessment.retestHelp')}</p>
@@ -118,7 +119,7 @@ export function EntryDialog({service, refs, year, centres, initialCentre, today,
                           <td className="border-b border-line px-3 py-1">{s.grade}</td>
                           <td className="border-b border-line px-3 py-1">{s.name || t('common.nameMissing')}</td>
                           <td className="border-b border-line px-3 py-1">{s.gender ?? t('common.unknown')}</td>
-                          <td className="border-b border-line px-3 py-1"><Input type="number" inputMode="decimal" min={0} max={MAX_SCORE} step="any" aria-invalid={invalidEnrolment === s.enrolment || undefined} aria-label={t('assessment.marksFor', {student: s.name || s.studentId})} value={entered[s.enrolment] ?? ''} disabled={busy} onChange={event => { setInvalidEnrolment(current => current === s.enrolment ? null : current); setEntered(v => ({...v, [s.enrolment]: event.target.value})); }} /></td>
+                          <td className="border-b border-line px-3 py-1"><Input type="number" inputMode="decimal" min={0} max={MAX_SCORE} step="any" aria-invalid={invalidEnrolment === s.enrolment || undefined} aria-label={t('assessment.marksFor', {student: s.name || s.studentId})} value={entered[s.enrolment] ?? ''} disabled={busy || (year.status === 'Inactive' && !saved.has(s.enrolment))} onChange={event => { setInvalidEnrolment(current => current === s.enrolment ? null : current); setEntered(v => ({...v, [s.enrolment]: event.target.value})); }} /></td>
                         </tr>
                       ))}
                     </tbody>

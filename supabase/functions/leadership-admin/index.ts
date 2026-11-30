@@ -23,7 +23,7 @@ const authRequest = (url: URL, init: RequestInit) => fetch(url, {
   ...init, redirect: 'error', signal: AbortSignal.timeout(8000),
 });
 const authAdminHeaders = {apikey: serviceKey, authorization: 'Bearer ' + serviceKey, 'content-type': 'application/json'};
-interface AuthAccount {id: string; email?: string; email_confirmed_at?: string; banned_until?: string | null}
+interface AuthAccount {id: string; email?: string; email_confirmed_at?: string; banned_until?: string | null; app_metadata?: {mass_provisioning_request?: string}}
 const isBanned = (account: AuthAccount) => account.banned_until != null && Date.parse(account.banned_until) > Date.now();
 async function getAccounts(search: string, page: number, perPage: number) {
   const url = new URL('admin/users', authUrl);
@@ -53,7 +53,7 @@ Deno.serve(administrationHandler({
     if (!response.ok) throw new Error('Auth unavailable.');
     const user = await response.json();
     const session = verifiedTokenSession(authorization, user.id);
-    return session ? {id: user.id, session} : null;
+    return session ? {id: user.id, session, email: user.email} : null;
   },
   async listAccounts(search: string, offset: number) {
     const users = await getAccounts(search, offset / 20 + 1, 20);
@@ -61,11 +61,6 @@ Deno.serve(administrationHandler({
     const accounts = users.filter(user => !filter || user.email?.toLowerCase().includes(filter))
       .map(user => ({id: user.id, email: user.email ?? null, confirmed: Boolean(user.email_confirmed_at)}));
     return {accounts, more: users.length === 20};
-  },
-  async resolveAccount(email: string) {
-    const users = (await getAccounts(email, 1, 100)).filter(account => account.email?.toLowerCase() === email);
-    if (users.length !== 1 || !users[0].email_confirmed_at || isBanned(users[0])) return null;
-    return users[0].id;
   },
   async withDatabase(session: string, run: (database: unknown) => Promise<unknown>) {
     // A dedicated connection (direct or Supavisor session mode) holds the
@@ -81,6 +76,25 @@ Deno.serve(administrationHandler({
         async directory(actor: string, accounts: Array<{id:string;email:string | null;confirmed:boolean}>) {
           const [row] = await sql`SELECT mass_core.administration_directory(${actor}::uuid,${sql.json(accounts)}::jsonb) AS result`;
           return row.result;
+        },
+        async catalog(actor: string) {
+          const [row] = await sql`SELECT mass_core.administration_catalog(${actor}::uuid) AS result`;
+          return row.result;
+        },
+        async catalogWrite(actor: string, id: string, input: Record<string, string>) {
+          const [row] = await sql`SELECT mass_core.administration_catalog_write(${actor}::uuid,${id}::uuid,${sql.json(input)}::jsonb) AS result`;
+          return row.result;
+        },
+        async credentialPrepare(actor: string, id: string, action: string, input: Record<string, string>) {
+          const [row] = await sql`SELECT mass_core.administration_credential_prepare(${actor}::uuid,${id}::uuid,${action}::text,${sql.json(input)}::jsonb) AS result`;
+          return row.result;
+        },
+        async credentialFinish(actor: string, id: string, subject: string | null, failure: string | null) {
+          const [row] = await sql`SELECT mass_core.administration_credential_finish(${actor}::uuid,${id}::uuid,${subject}::uuid,${failure}::text) AS result`;
+          return row.result;
+        },
+        async authorizeSelf(actor: string) {
+          await sql`SELECT mass_core.authorize_self_password_change(${actor}::uuid)`;
         },
         async lock(id: string, operation: () => Promise<unknown>) {
           const [row] = await sql`SELECT pg_try_advisory_lock(hashtextextended('mass-user-admin:' || ${id}::text,0)) AS locked`;
@@ -103,26 +117,79 @@ Deno.serve(administrationHandler({
       });
     } finally { await sql.end({timeout: 1}); }
   },
-  async administer(action: string, input: {email: string}, subject: string) {
-    const inviting = action === 'invite';
-    const url = new URL(inviting ? 'invite' : 'admin/users/' + encodeURIComponent(subject), authUrl);
-    if (inviting) {
-      const accounts = await getAccounts(input.email, 1, 100);
-      if (accounts.some(account => account.email?.toLowerCase() === input.email)) throw new Error('Review existing Auth account.');
-      url.searchParams.set('redirect_to', inviteUrl.href);
-    }
-    const response = await authRequest(url, {
-      method: inviting ? 'POST' : 'PUT',
+  async administer(action: string, _input: unknown, subject: string) {
+    const response = await authRequest(new URL('admin/users/' + encodeURIComponent(subject), authUrl), {
+      method: 'PUT',
       headers: authAdminHeaders,
-      body: JSON.stringify(inviting ? {email: input.email} : {ban_duration: action === 'deactivate' ? '876000h' : 'none'}),
+      body: JSON.stringify({ban_duration: action === 'deactivate' ? '876000h' : 'none'}),
     });
     if (!response.ok) throw new Error('Auth action failed.');
     const user = await response.json() as AuthAccount;
-    if (typeof user.id !== 'string' || (inviting ? user.email?.toLowerCase() !== input.email : user.id !== subject)) {
-      throw new Error('Auth subject mismatch.');
-    }
-    if (!inviting && (user.banned_until != null && !Number.isFinite(Date.parse(user.banned_until))
-        || isBanned(user) !== (action === 'deactivate'))) throw new Error('Auth status mismatch.');
+    if (user.id !== subject || (user.banned_until != null && !Number.isFinite(Date.parse(user.banned_until)))
+        || isBanned(user) !== (action === 'deactivate')) throw new Error('Auth status mismatch.');
     return user.id;
+  },
+  async provision(action: string, input: {email?: string}, subject: string | null, password: string | undefined, requestId: string) {
+    if (action === 'editLogin') {
+      if (!subject || !input.email) throw new Error('Auth subject missing.');
+      const existing = (await getAccounts(input.email, 1, 100)).find(account => account.email?.toLowerCase() === input.email);
+      if (existing && existing.id !== subject) throw Object.assign(new Error('Login ID in use.'), {code: 'PT409'});
+      if (existing?.email_confirmed_at) return subject;
+      const response = await authRequest(new URL('admin/users/' + encodeURIComponent(subject), authUrl), {
+        method: 'PUT', headers: authAdminHeaders, body: JSON.stringify({email: input.email, email_confirm: true}),
+      });
+      if (!response.ok) throw new Error('Auth Login ID change failed.');
+      const user = await response.json() as AuthAccount;
+      if (user.id !== subject || user.email?.toLowerCase() !== input.email || !user.email_confirmed_at) throw new Error('Auth subject mismatch.');
+      return subject;
+    }
+    if (!password) throw new Error('Password missing.');
+    if (action === 'create') {
+      const email = input.email!;
+      const existing = (await getAccounts(email, 1, 100)).find(account => account.email?.toLowerCase() === email);
+      if (existing && existing.app_metadata?.mass_provisioning_request !== requestId) {
+        throw Object.assign(new Error('Login ID in use.'), {code: 'PT409'});
+      }
+      if (!existing) {
+        const response = await authRequest(new URL('admin/users', authUrl), {
+          method: 'POST', headers: authAdminHeaders,
+          body: JSON.stringify({email, password, email_confirm: true, app_metadata: {mass_provisioning_request: requestId}}),
+        });
+        if (!response.ok) throw new Error('Auth account creation failed.');
+        const user = await response.json() as AuthAccount;
+        if (!user.id || user.email?.toLowerCase() !== email || !user.email_confirmed_at) throw new Error('Auth subject mismatch.');
+        return user.id;
+      }
+      if (!existing.email_confirmed_at || isBanned(existing)) throw new Error('Auth account unavailable.');
+      subject = existing.id;
+    }
+    if (!subject) throw new Error('Auth subject missing.');
+    const response = await authRequest(new URL('admin/users/' + encodeURIComponent(subject), authUrl), {
+      method: 'PUT', headers: authAdminHeaders, body: JSON.stringify({password}),
+    });
+    if (!response.ok || (await response.json() as AuthAccount).id !== subject) throw new Error('Auth password change failed.');
+    return subject;
+  },
+  async changePassword(identity: {id: string; email: string}, currentPassword: string, password: string) {
+    if (!identity.email) throw Object.assign(new Error('Login ID missing.'), {code: 'invalid_current_password'});
+    const response = await authRequest(new URL('token?grant_type=password', authUrl), {
+      method: 'POST', headers: {apikey: publicKey, 'content-type': 'application/json'},
+      body: JSON.stringify({email: identity.email, password: currentPassword}),
+    });
+    if (response.status === 400 || response.status === 401 || response.status === 403) {
+      throw Object.assign(new Error('Current password rejected.'), {code: 'invalid_current_password'});
+    }
+    if (!response.ok) throw new Error('Auth reauthentication unavailable.');
+    const session = await response.json();
+    if (session.user?.id !== identity.id || typeof session.access_token !== 'string') throw new Error('Auth subject mismatch.');
+    const headers = {apikey: publicKey, authorization: 'Bearer ' + session.access_token, 'content-type': 'application/json'};
+    try {
+      const update = await authRequest(new URL('user', authUrl), {
+        method: 'PUT', headers, body: JSON.stringify({password}),
+      });
+      if (!update.ok || (await update.json() as AuthAccount).id !== identity.id) throw new Error('Auth password change failed.');
+    } finally {
+      await authRequest(new URL('logout?scope=local', authUrl), {method: 'POST', headers}).catch(() => undefined);
+    }
   },
 }));
