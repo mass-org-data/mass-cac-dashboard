@@ -10,7 +10,7 @@ import {Input} from '../components/ui/input';
 import {EntryDialog, type EditTarget} from '../assessments/EntryDialog';
 import {createAssessmentsService, type AssessmentsService, type RegisterRow} from '../assessments/service';
 import {type OverviewService, type Report} from '../data/overview';
-import {academicMonths, todayIst} from '../lib/dates';
+import {academicMonths, lastYearDay, todayIst} from '../lib/dates';
 import {formatCount, formatPercent} from '../lib/format';
 import {sharedOverview} from '../data/shared';
 import type {Capabilities, LiveBackend, References} from '../session/backend';
@@ -18,7 +18,7 @@ import type {ProgrammeContext} from '../session/controller';
 import {createTableService, type TableRequest, type TableService} from '../tables/service';
 import {useServerTable} from '../tables/useServerTable';
 import {useI18n} from '../i18n/I18n';
-import {CentreFilter, FilterPanel, FilterSelect as Select, english} from '../components/FilterPanel';
+import {AcademicYearFilter, CentreFilter, FilterPanel, FilterSelect as Select, english} from '../components/FilterPanel';
 
 type Slice<T> = {status: 'loading'} | {status: 'ready'; value: T} | {status: 'error'; message: string};
 const messageOf = (error: unknown) => (error instanceof Error && error.message ? error.message : 'This could not be loaded.');
@@ -31,7 +31,7 @@ const one = (value: number | null | undefined) => (value === null || value === u
 interface Boot {refs: References; capabilities: Capabilities}
 interface CentreRow {centre_id: string; centre_label: string; score_n: number | string | null; score_mean: number | string | null}
 
-const INITIAL_FILTERS = {round: '2', centre: '', shift: '', grade: '', gender: ''};
+const INITIAL_FILTERS = {year: '', round: '2', centre: '', shift: '', grade: '', gender: ''};
 
 export function Assessments({backend, context, service: injected, overview: injectedOverview, tables: injectedTables}: {backend: LiveBackend; context: ProgrammeContext; role: string; service?: AssessmentsService; overview?: OverviewService; tables?: TableService}) {
   const {t} = useI18n();
@@ -65,14 +65,17 @@ export function Assessments({backend, context, service: injected, overview: inje
 
   const scope = context.centres;
   const writable = useMemo(() => scope.filter(c => c.can_write), [scope]);
+  const entryCentres = writable.filter(c => c.status !== 'Inactive');
   const nameOf = useMemo(() => new Map(context.centres.map(c => [c.id, c.label])), [context]);
   const refs = boot.status === 'ready' ? boot.value.refs : null;
-  const year = refs ? (refs.academic_years.find(y => y.starts_on <= today && today < y.ends_before) ?? [...refs.academic_years].sort((a, b) => b.starts_on.localeCompare(a.starts_on))[0]) : undefined;
+  const years = refs?.academic_years;
+  const year = years?.find(y => y.id === filters.year) ?? years?.find(y => y.starts_on <= today && today < y.ends_before) ?? [...(years ?? [])].sort((a, b) => b.starts_on.localeCompare(a.starts_on))[0];
+  const entryYear = refs?.academic_years.find(y => y.status === 'Active') ?? year;
   const months = useMemo(() => (year ? academicMonths(year.starts_on) : []), [year]);
   const selected = useMemo(() => scope.filter(c => !filters.centre || c.id === filters.centre), [scope, filters.centre]);
   const [fromQuarter, toQuarter] = [1, 2] as const;
-  const selection = {month: today.slice(0, 7), centres: selected.map(c => c.id), shift: filters.shift || null, grade: filters.grade || null, gender: filters.gender || null};
-  const key = JSON.stringify([selection, fromQuarter, toQuarter]);
+  const selection = {month: (year && today >= year.ends_before ? lastYearDay(year) : today).slice(0, 7), centres: selected.map(c => c.id), shift: filters.shift || null, grade: filters.grade || null, gender: filters.gender || null};
+  const key = JSON.stringify([year?.id, selection, fromQuarter, toQuarter]);
 
   useEffect(() => {
     if (!year || boot.status !== 'ready') return;
@@ -126,7 +129,7 @@ export function Assessments({backend, context, service: injected, overview: inje
   ], [nameOf, writable, t]);
 
   if (boot.status !== 'ready') return <AsyncState state={boot.status === 'error' ? 'error' : 'loading'} errorMessage={boot.status === 'error' ? boot.message : undefined} onRetry={() => setBootAttempt(n => n + 1)} loadingLabel={t('assessment.preparing')} rows={5} />;
-  const canEnter = writable.length > 0 && Boolean(year);
+  const canEnter = entryCentres.length > 0 && Boolean(entryYear && entryYear.starts_on <= today);
   const entryEnabled = boot.value.capabilities.writes?.assessment_entry === true;
   const reportMessage = report.status === 'error' ? report.message : undefined;
   const round_label = `F${round}`;
@@ -137,6 +140,8 @@ export function Assessments({backend, context, service: injected, overview: inje
       <p role="status" aria-live="polite" className={notice ? 'rounded-md bg-ok-soft p-3 text-sm text-ok' : 'sr-only'}>{notice}</p>
 
       <FilterPanel label={t('assessment.filters')} active={JSON.stringify(filters) !== JSON.stringify(INITIAL_FILTERS)} onClear={() => setFilters(INITIAL_FILTERS)}>
+        {years?.some(item => item.status) && <AcademicYearFilter years={years.filter(item => item.starts_on <= today)} value={year?.id ?? ''} active={filters.year !== ''}
+          onChange={value => setFilters(current => ({ ...current, year: value }))} />}
         <Select active={filters.round !== INITIAL_FILTERS.round} label={t('assessment.examRound')} value={filters.round} options={ROUNDS} onChange={value => setFilters(f => ({...f, round: value}))} />
         {scope.length > 1 ? <CentreFilter label={t('common.centre')} value={filters.centre} options={scope} allLabel={english('common.allCentres')} onChange={value => setFilters(f => ({...f, centre: value}))} /> : null}
         <Select label={t('common.shift')} value={filters.shift} options={[['Morning', english('common.morning')], ['Evening', english('common.evening')]]} allLabel={english('common.bothShifts')} onChange={value => setFilters(f => ({...f, shift: value}))} />
@@ -168,7 +173,7 @@ export function Assessments({backend, context, service: injected, overview: inje
         headerActions={canEnter ? <Button size="sm" onClick={() => { setNotice(''); setEntering(true); }}>{t('assessment.enter')}</Button> : null} />
       <p className="text-xs text-muted">{t('assessment.registerFootnote')}</p>
 
-      {entering && year && refs ? <EntryDialog service={service} refs={refs} year={year} centres={writable.map(c => ({id: c.id, label: c.label}))} initialCentre={writable.some(c => c.id === filters.centre) ? filters.centre : writable[0]!.id} today={today} enabled={entryEnabled} onSaved={afterSave} onClose={() => setEntering(false)} /> : null}
+      {entering && entryYear && refs && entryCentres.length ? <EntryDialog service={service} refs={refs} year={entryYear} centres={entryCentres.map(c => ({id: c.id, label: c.label}))} initialCentre={entryCentres.some(c => c.id === filters.centre) ? filters.centre : entryCentres[0]!.id} today={today} enabled={entryEnabled} onSaved={afterSave} onClose={() => setEntering(false)} /> : null}
       {editing && year && refs ? <EntryDialog service={service} refs={refs} year={year} centres={writable.map(c => ({id: c.id, label: c.label}))} initialCentre={editing.centre} today={today} enabled={entryEnabled} edit={editing} onDelete={() => { const row = registerTable.rows.find(r => r.centre_id === editing.centre && r.shift_code === editing.shift && r.quarter === editing.quarter); if (row) { setEditing(null); void openRegisterDeletion(row); } }} onSaved={afterSave} onClose={() => setEditing(null)} /> : null}
       {deletingRegister ? <Dialog open onOpenChange={open => { if (!open && !deleteBusy) setDeletingRegister(null); }}><DialogContent role="alertdialog" aria-describedby="delete-assessment-register-help" onInteractOutside={event => event.preventDefault()}><div><DialogTitle>{t('assessment.deleteRegisterTitle')}</DialogTitle><DialogDescription id="delete-assessment-register-help">{t('assessment.deleteRegisterHelp', {count: deletingRegister.targets.reduce((n, x) => n + x.count, 0), round: `F${deletingRegister.row.quarter}`, date: deletingRegister.targets.map(x => x.date ?? t('common.unknown')).join(', ')})}</DialogDescription></div><label className="flex flex-col gap-1 text-xs font-semibold text-muted">{t('assessment.deleteReason')}<Input value={deleteReason} maxLength={300} disabled={deleteBusy} onChange={event => setDeleteReason(event.target.value)} /></label><p role="alert" className="min-h-5 text-sm text-bad">{deleteError}</p><div className="flex justify-end gap-2"><Button variant="outline" disabled={deleteBusy} onClick={() => setDeletingRegister(null)}>{t('common.cancel')}</Button><Button className="bg-bad hover:bg-bad" disabled={deleteBusy || !entryEnabled || !deleteReason.trim()} onClick={() => { setDeleteBusy(true); const d = deletingRegister; setDeleteError(''); (async () => { for (const target of d.targets) await service.deleteRegister(target.request, d.row.centre_id, d.row.shift_code, d.definition, target.date, target.token, deleteReason); })().then(() => { setDeletingRegister(null); setDeleteBusy(false); void afterSave(t('assessment.deleteRegisterSuccess')); }).catch(error => { setDeleteError(messageOf(error)); setDeleteBusy(false); }); }}>{t(deleteBusy ? 'common.deleting' : 'common.delete')}</Button></div>{entryEnabled ? null : <p className="text-xs text-muted">{t('common.activationPending')}</p>}</DialogContent></Dialog> : null}
     </div>

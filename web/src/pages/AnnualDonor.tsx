@@ -54,17 +54,32 @@ export function AnnualDonor({backend, context, role, overview: injected, tables:
   }, [backend, bootAttempt, leadership, t]);
 
   const refs = boot.status === 'ready' ? boot.value.refs : null;
-  const donors = boot.status === 'ready' ? boot.value.donors : EMPTY_DONORS;
+  const legacyDonors = boot.status === 'ready' ? boot.value.donors : EMPTY_DONORS;
   const scope = context.centres;
   const years = useMemo(() => [...(refs?.academic_years ?? [])].sort((a, b) => b.starts_on.localeCompare(a.starts_on)), [refs]);
-  const year = years.find(y => y.id === filters.year) ?? years.find(y => y.starts_on <= today && today < y.ends_before) ?? years[0];
+  const year = years.find(y => y.id === filters.year) ?? years.find(y => y.status === 'Active') ?? years.find(y => y.starts_on <= today && today < y.ends_before) ?? years[0];
+  const datedAssignments = Boolean(year?.status);
+  const yearId = year?.id;
+  const [assignments, setAssignments] = useState<{year: string; donors?: Record<string, string | null>; error?: string}>();
+  useEffect(() => {
+    if (!yearId || !datedAssignments) return;
+    let current = true;
+    backend.rpc<Array<{centre_id: string; donor_label: string}>>('annual_donor_assignments', {p_year: yearId})
+      .then(rows => {
+        if (current) setAssignments({year: yearId, donors: Object.fromEntries(rows.map(row => [row.centre_id, row.donor_label]))});
+      })
+      .catch(error => { if (current) setAssignments({year: yearId, error: messageOf(error)}); });
+    return () => { current = false; };
+  }, [backend, yearId, datedAssignments, refreshKey]);
+  const assignmentsReady = !datedAssignments || (assignments?.year === yearId && assignments.donors !== undefined);
+  const donors = datedAssignments ? assignmentsReady ? assignments?.donors ?? EMPTY_DONORS : EMPTY_DONORS : legacyDonors;
   const donorNames = useMemo(() => [...new Set(scope.map(c => donors[c.id]).filter((d): d is string => Boolean(d)))].sort(), [scope, donors]);
-  const selected = useMemo(() => scope.filter(c => !filters.donor || donors[c.id] === filters.donor), [scope, filters.donor, donors]);
+  const selected = useMemo(() => scope.filter(c => assignmentsReady && (!filters.donor || donors[c.id] === filters.donor)), [scope, filters.donor, donors, assignmentsReady]);
   const centreIds = useMemo(() => selected.map(c => c.id), [selected]);
   const key = JSON.stringify([year?.id, selected.map(c => c.id)]);
 
   useEffect(() => {
-    if (!year || boot.status !== 'ready') return;
+    if (!year || boot.status !== 'ready' || !assignmentsReady) return;
     if (!centreIds.length) { setLearning({status: 'ready', value: {engagement_present: 0, engagement_expected: 0, engagement_rate: null, score_n: 0, score_mean: null, centres: []}}); return; }
     let live = true;
     setLearning({status: 'loading'});
@@ -76,7 +91,7 @@ export function AnnualDonor({backend, context, role, overview: injected, tables:
   }, [backend, boot.status, centreIds, year]);
 
   useEffect(() => {
-    if (!year || boot.status !== 'ready') return;
+    if (!year || boot.status !== 'ready' || !assignmentsReady) return;
     let live = true;
     setData({status: 'loading'});
     const all = academicMonths(year.starts_on);
@@ -138,12 +153,16 @@ export function AnnualDonor({backend, context, role, overview: injected, tables:
   if (!leadership) return <p role="note" className="rounded-md bg-brand-soft p-4 text-sm">{t('donor.leadershipOnly')}</p>;
   if (boot.status !== 'ready') return <AsyncState state={boot.status === 'error' ? 'error' : 'loading'} errorMessage={boot.status === 'error' ? boot.message : undefined} onRetry={() => setBootAttempt(n => n + 1)} loadingLabel={t('donor.preparing')} rows={5} />;
   const msg = data.status === 'error' ? data.message : undefined;
-  const donorLabel = filters.donor || t('donor.allCurrent');
+  if (!assignmentsReady) {
+    const error = assignments?.year === yearId ? assignments?.error : undefined;
+    return <AsyncState state={error ? 'error' : 'loading'} errorMessage={error} onRetry={() => setRefreshKey(k => k + 1)} />;
+  }
+  const donorLabel = filters.donor || t(datedAssignments ? 'donor.allAssignedYear' : 'donor.allCurrent');
 
   return (
     <div className="space-y-6">
       <FilterPanel label={t('donor.filters')} active={JSON.stringify(filters) !== JSON.stringify(INITIAL_FILTERS)} onClear={() => setFilters(INITIAL_FILTERS)}>
-        <Select active={filters.year !== ''} label={t('donor.academicYear')} value={year?.id ?? ''} options={years.map(y => [y.id, `${y.starts_on.slice(0, 4)}–${y.ends_before.slice(0, 4)}`])} onChange={value => setFilters(f => ({...f, year: value}))} />
+        <Select active={filters.year !== ''} label={t('donor.academicYear')} value={year?.id ?? ''} options={years.map(y => [y.id, `${y.starts_on.slice(0, 4)}–${y.ends_before.slice(0, 4)}${y.status === 'Inactive' ? ' (' + t('admin.inactive') + ')' : ''}`])} onChange={value => setFilters({year: value, donor: ''})} />
         <Select label={t('overview.donor')} value={filters.donor} options={donorNames.map(d => [d, d])} allLabel={english('donor.allDonors')} onChange={value => setFilters(f => ({...f, donor: value}))} />
       </FilterPanel>
 
@@ -167,7 +186,7 @@ export function AnnualDonor({backend, context, role, overview: injected, tables:
       <DataTable<Line> reference="7.7" searchLabel={t('donor.searchCentre')} caption={t('donor.centreComparison')} columns={columns} data={centreTable.rows} getRowId={r => r.id} exportName={context.capabilities?.export === true ? `MASS-annual-donor-summary-${year?.starts_on.slice(0, 4) ?? 'year'}` : undefined}
         state={centreTable.result.status} errorMessage={centreTable.error} emptyMessage={t('assessment.noCentres')} onRetry={centreTable.retry} server={centreTable.server} />
       {context.capabilities?.export === true ? <p className="rounded-md bg-brand-soft p-3 text-sm"><strong>{t('donor.exportLead')}</strong> {t('donor.exportBody')}</p> : null}
-      <p className="text-xs text-muted">{t('donor.footnote')}</p>
+      <p className="text-xs text-muted">{t(datedAssignments ? 'donor.yearFootnote' : 'donor.footnote')}</p>
     </div>
   );
 }

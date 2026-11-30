@@ -1,6 +1,7 @@
 import {useEffect, useMemo, useRef, useState} from 'react';
 import {Button} from '../components/ui/button';
 import {Dialog, DialogContent, DialogDescription, DialogTitle} from '../components/ui/dialog';
+import {isInRecordYear, lastYearDay, type RecordYear} from '../lib/dates';
 import {Input} from '../components/ui/input';
 import {assignmentFor, emptyVisit, newId, validateVisit, type VisitForm} from './editor';
 import type {Assignment, Conductor, VisitsService} from './service';
@@ -12,11 +13,11 @@ const messageOf = (error: unknown) => (error instanceof Error && error.message ?
 const selectClass = 'min-h-11 rounded-md border border-line bg-white px-2 text-sm font-normal text-ink';
 const labelClass = 'flex flex-col gap-1 text-xs font-semibold text-muted';
 
-interface Props {service: VisitsService; assignments: Assignment[]; centres: Array<{id: string; label: string}>; initialCentre: string; initialShift: string; today: string; enabled: boolean; onSaved: (message: string) => Promise<void> | void; onClose: () => void}
+interface Props {service: VisitsService; assignments: Assignment[]; centres: Array<{id: string; label: string}>; initialCentre: string; initialShift: string; today: string; recordYear?: RecordYear; enabled: boolean; onSaved: (message: string) => Promise<void> | void; onClose: () => void}
 
-export function VisitDialog({service, assignments, centres, initialCentre, initialShift, today, enabled, onSaved, onClose}: Props) {
+export function VisitDialog({service, assignments, centres, initialCentre, initialShift, today, recordYear, enabled, onSaved, onClose}: Props) {
   const {t} = useI18n();
-  const [form, setForm] = useState<VisitForm>(() => emptyVisit(initialCentre, initialShift, today));
+  const [form, setForm] = useState<VisitForm>(() => emptyVisit(initialCentre, initialShift, recordYear ? [recordYear.starts_on, today, lastYearDay(recordYear)].sort()[1]! : today));
   const [error, setError] = useState('');
   const [conductors, setConductors] = useState<Conductor[] | null>(null);
   const [conductedBy, setConductedBy] = useState('');
@@ -31,6 +32,7 @@ export function VisitDialog({service, assignments, centres, initialCentre, initi
 
   const submit = async () => {
     if (busy) return;
+    if (!isInRecordYear(form.date, recordYear)) { setError(t('admin.activeRecordYear')); return; }
     const problem = validateVisit(form, today, assignments);
     if (problem) { setError(problem); return; }
     setError(''); setStatus('saving');
@@ -55,7 +57,7 @@ export function VisitDialog({service, assignments, centres, initialCentre, initi
           <label className={labelClass}>{t('common.shift')}
             <select value={form.shift} disabled={busy} onChange={event => set('shift', event.target.value)} className={selectClass}><option value="Morning">{english('common.morning')}</option><option value="Evening">{english('common.evening')}</option></select>
           </label>
-          <label className={labelClass}>{t('visit.date')}<Input type="date" value={form.date} disabled={busy} onChange={event => set('date', event.target.value)} /></label>
+          <label className={labelClass}>{t('visit.date')}<Input type="date" value={form.date} min={recordYear?.starts_on} max={recordYear && lastYearDay(recordYear)} disabled={busy} onChange={event => set('date', event.target.value)} /></label>
           {conductors !== null ? (
             <label className={labelClass}>{t('visit.conductedBy')}
               <select value={conductedBy} disabled={busy} onChange={event => setConductedBy(event.target.value)} className={selectClass}><option value="">{t('visit.conductedByMe')}</option>{choices.map(c => <option key={`${c.user_id}|${c.centre_id}`} value={c.user_id}>{c.label} ({c.role_code === 'Leadership' ? t('visit.roleLeadership') : t('visit.roleClusterOfficer')})</option>)}</select>

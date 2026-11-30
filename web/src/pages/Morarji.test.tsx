@@ -13,26 +13,25 @@ import {testTableService} from '../test/tableService';
 vi.mock('../lib/dates', async importOriginal => ({...(await importOriginal<typeof import('../lib/dates')>()), todayIst: () => '2026-11-14'}));
 
 const ctx = (roles: string[]): ProgrammeContext => ({user_id: 'u1', role: roles[0], centres: [{id: 'c1', label: 'Centre 01', can_write: true}, {id: 'c2', label: 'Centre 02', can_write: true}]});
-const cohorts = [{id: 'k1', label: '2024–25', academic_year_id: 'y0'}, {id: 'k2', label: '2025–26', academic_year_id: 'y1'}];
-const refs = {academic_years: [{id: 'y0', starts_on: '2025-04-01', ends_before: '2026-04-01'}, {id: 'y1', starts_on: '2026-04-01', ends_before: '2027-04-01'}], assessment_periods: [], assessment_definitions: [], programme_cohorts: cohorts};
+const refs = {academic_years: [{id: 'y0', starts_on: '2025-04-01', ends_before: '2026-04-01', status: 'Inactive'}, {id: 'y1', starts_on: '2026-04-01', ends_before: '2027-04-01', status: 'Active'}], assessment_periods: [], assessment_definitions: []};
 const base: Report = {children: 40, grades: {}, genders: {}, attendance: {p: 0, a: 0, l: 0, excluded: 0, percentage: null}, quarters: [], centres: []};
 const withData: Report = {...base,
-  morarji: [{cohort: '2025–26', cohortId: 'k2', academicYear: 'y1', members: 12, passed: 5, knownPassed: 9, applied: 11, attended: 10}, {cohort: '2024–25', cohortId: 'k1', academicYear: 'y0', members: 10, passed: null, knownPassed: 0, applied: null, attended: null}],
+  morarji: [{cohort: '2026–2027', cohortId: 'y1', academicYear: 'y1', members: 12, passed: 5, knownPassed: 9, applied: 11, attended: 10}, {cohort: '2025–2026', cohortId: 'y0', academicYear: 'y0', members: 10, passed: null, knownPassed: 0, applied: null, attended: null}],
   morarjiYears: [{academicYear: 'y1', members: 12, passed: 5, knownPassed: 9}, {academicYear: 'y0', members: 10, passed: null, knownPassed: 0}]};
 const members = [
-  {membership_id: 'm1', cohort_id: 'k2', child_id: 'a', enrolment_id: 'e1', shift_code: 'Evening', applied: true, attended: true, passed: true, school_name: 'Morarji School', centre: 'c1'},
-  {membership_id: 'm2', cohort_id: 'k2', child_id: 'b', enrolment_id: 'e2', shift_code: 'Evening', applied: true, attended: null, passed: null, school_name: null, centre: 'c1'},
-  {membership_id: 'm3', cohort_id: 'k1', child_id: 'c', enrolment_id: 'e3', shift_code: 'Evening', applied: null, attended: null, passed: null, school_name: null, centre: 'c2'},
+  {membership_id: 'm1', academic_year_id: 'y1', child_id: 'a', enrolment_id: 'e1', shift_code: 'Evening', applied: true, attended: true, passed: true, centre: 'c1'},
+  {membership_id: 'm2', academic_year_id: 'y1', child_id: 'b', enrolment_id: 'e2', shift_code: 'Evening', applied: true, attended: null, passed: null, centre: 'c1'},
+  {membership_id: 'm3', academic_year_id: 'y0', child_id: 'c', enrolment_id: 'e3', shift_code: 'Evening', applied: null, attended: null, passed: null, centre: 'c2'},
 ];
 
-function setup(options: {role?: string; report?: Report; memberships?: typeof members; fail?: boolean; noCohorts?: boolean; writes?: Record<string, boolean>} = {}) {
+function setup(options: {role?: string; report?: Report; memberships?: typeof members; fail?: boolean; writes?: Record<string, boolean>} = {}) {
   const service = {memberships: vi.fn(async () => options.memberships ?? members), grade5: vi.fn(async () => [{enrolment: 'e9', studentId: 'S-9', name: 'Meena', shift: 'Evening'}]), outcomeVersion: vi.fn(async () => 2), addMember: vi.fn(async () => 'm9'), recordOutcome: vi.fn(async () => 'o1')} as unknown as MorarjiService;
   const profiles = {students: vi.fn(async (_c: string[], ids: string[]) => ids.map(id => ({enrolment: id, child: id, studentId: `S-${id}`, name: id === 'e2' ? null : `Student ${id}`, centre: 'c1', grade: '5', shift: 'Evening', gender: null, enrolled: '2026-06-01', status: 'Active', board: null, version: 1})))} as unknown as ProfilesService;
   const overview = {report: vi.fn(async () => { if (options.fail) throw new Error('statement timeout'); return options.report ?? withData; }), clear: vi.fn()} as unknown as OverviewService;
-  const backend = {rpc: vi.fn(), readReferences: vi.fn(async () => (options.noCohorts ? {...refs, programme_cohorts: []} : refs)), readCapabilities: vi.fn(async () => ({reviewedCharts: true, reviewedAttendanceSeries: true, writes: options.writes ?? {}}))} as unknown as LiveBackend;
+  const backend = {rpc: vi.fn(), readReferences: vi.fn(async () => (refs)), readCapabilities: vi.fn(async () => ({reviewedCharts: true, reviewedAttendanceSeries: true, writes: options.writes ?? {}}))} as unknown as LiveBackend;
   const role = options.role ?? 'Teacher';
   const active = options.memberships ?? members;
-  const follow = active.map(m => ({id: m.membership_id, cohort: m.cohort_id, name: m.enrolment_id === 'e2' ? null : `Student ${m.enrolment_id}`, studentId: `S-${m.enrolment_id}`, centre: m.centre, applied: m.applied, attended: m.attended, result: m.passed === true ? 'Passed' : m.passed === false ? 'Not passed' : 'Pending', school: m.school_name}));
+  const follow = active.map(m => ({id: m.membership_id, cohort: m.academic_year_id, name: m.enrolment_id === 'e2' ? null : `Student ${m.enrolment_id}`, studentId: `S-${m.enrolment_id}`, centre: m.centre, applied: m.applied, attended: m.attended, result: m.passed === true ? 'Passed' : m.passed === false ? 'Not passed' : 'Pending'}));
   const cohortRows = options.report?.morarji ?? withData.morarji ?? [];
   const tables = testTableService({morarji_cohorts: cohortRows, morarji_followup: context => follow.filter(row => row.cohort === context.cohort), morarji_centres: context => {
     const rs = follow.filter(row => row.cohort === context.cohort);
@@ -58,7 +57,7 @@ describe('Morarji page', () => {
     const user = userEvent.setup();
     setup();
     await ready();
-    await user.selectOptions(screen.getByLabelText('Cohort year'), '2024–25');
+    await user.selectOptions(screen.getByLabelText('Academic year'), '2025–2026');
     await waitFor(() => expect(screen.getAllByText('Not recorded').length).toBeGreaterThanOrEqual(3)); // took the exam, passed, pending are unknown, not 0
     expect(screen.getAllByText('10').length).toBeGreaterThan(0);                                        // the cohort still has 10 members
   });
@@ -77,7 +76,7 @@ describe('Morarji page', () => {
     expect(within(follow).getByText('Name not recorded')).toBeInTheDocument();
     expect(within(follow).getByText('Passed')).toBeInTheDocument();
     expect(within(follow).getByText('Pending')).toBeInTheDocument();
-    expect(within(follow).getByText('Morarji School')).toBeInTheDocument();
+    expect(within(follow).queryByRole('columnheader', {name: 'School'})).not.toBeInTheDocument();
   });
   it('shows by-centre counts from the records', async () => {
     setup();
@@ -92,7 +91,7 @@ describe('Morarji page', () => {
     expect(screen.getByText('Student e1')).toBeInTheDocument();
   });
   it('says plainly when no verified cohorts exist and invents nothing', async () => {
-    setup({report: base, memberships: [], noCohorts: true});
+    setup({report: base, memberships: []});
     expect(await screen.findByText(/Verified cohort outcomes have not been imported/)).toBeInTheDocument();
   });
   it('shows an error when the report fails', async () => {
@@ -114,8 +113,8 @@ describe('Morarji page', () => {
     await user.selectOptions(await dialog.findByLabelText('Student'), 'e9');
     await user.selectOptions(dialog.getByLabelText('Application'), 'yes');
     await user.click(dialog.getByRole('button', {name: 'Add to cohort'}));
-    await waitFor(() => expect(service.addMember).toHaveBeenCalledWith('e9', 'k2'));
-    await waitFor(() => expect(service.recordOutcome).toHaveBeenCalledWith({member: 'm9', applied: true, attended: null, passed: null, school: '', expected: 0}));
+    await waitFor(() => expect(service.addMember).toHaveBeenCalledWith('e9', 'y1'));
+    await waitFor(() => expect(service.recordOutcome).toHaveBeenCalledWith({member: 'm9', applied: true, attended: null, passed: null, expected: 0}));
   });
   it('saves a changed outcome with the version read from the server', async () => {
     const user = userEvent.setup();

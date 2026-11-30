@@ -6,7 +6,7 @@
 import type {Language} from '../i18n/I18n';
 import type {MessageKey} from '../i18n/en';
 
-export interface CentreScope {id: string; label: string; can_write?: boolean}
+export interface CentreScope {id: string; label: string; can_write?: boolean; status?: 'Active' | 'Inactive'}
 export interface ProgrammeCapabilities {read_operational?: boolean; write_operational?: boolean; read_profiles?: boolean; read_visits?: boolean; export?: boolean; manage_users?: boolean}
 export interface ProgrammeContext {user_id: string; role: string; capabilities?: ProgrammeCapabilities; centres: CentreScope[]}
 

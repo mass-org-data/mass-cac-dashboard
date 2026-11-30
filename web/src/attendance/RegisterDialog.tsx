@@ -5,6 +5,7 @@ import {Input} from '../components/ui/input';
 import {AsyncState} from '../components/AsyncState';
 import {ACTIVITY_SUBTYPES, applyRead, buildSave, canSubmit, initialEditor, isDirty, isStudentSession, markedCount, sessionChanged, validate, type ActivitySubtype, type Code, type EditorState, type SessionType} from './editor';
 import type {AttendanceService, RegisterCapabilities} from './service';
+import {isInRecordYear, lastYearDay, type RecordYear} from '../lib/dates';
 import {cn} from '../lib/utils';
 import {useI18n} from '../i18n/I18n';
 import {english} from '../components/FilterPanel';
@@ -17,6 +18,7 @@ interface Props {
   centres: Array<{id: string; label: string}>;
   initial: Selection;
   today: string;
+  recordYear?: RecordYear;
   /** Called after a successful save; may reject when the refresh fails (the save itself stays done). */
   onSaved: (message: string) => Promise<void> | void;
   onClose: () => void;
@@ -25,7 +27,7 @@ interface Props {
 
 const messageOf = (error: unknown) => (error instanceof Error && error.message ? error.message : 'The request could not be completed.');
 
-export function RegisterDialog({service, capabilities, centres, initial, today, onSaved, onClose, confirm = message => window.confirm(message)}: Props) {
+export function RegisterDialog({service, capabilities, centres, initial, today, recordYear, onSaved, onClose, confirm = message => window.confirm(message)}: Props) {
   const {t} = useI18n();
   const [state, setState] = useState<EditorState>(() => initialEditor(initial));
   const [status, setStatus] = useState<'loading' | 'ready' | 'error' | 'saving' | 'committed'>('loading');
@@ -80,10 +82,14 @@ export function RegisterDialog({service, capabilities, centres, initial, today, 
 
   const mark = (id: string, code: Code) => setState(s => ({...s, draft: {...s.draft, [id]: code}}));
   const clear = (id: string) => setState(s => { const draft = {...s.draft}; delete draft[id]; return {...s, draft}; });
-  const markAll = (code: Code) => setState(s => ({...s, draft: Object.fromEntries(s.roster.map(student => [student.id, code]))}));
+  const existingOnly = !isInRecordYear(state.date, recordYear);
+  const markAll = (code: Code) => setState(s => ({
+    ...s, draft: Object.fromEntries(s.roster.filter(student => !existingOnly || Object.hasOwn(s.saved, student.id)).map(student => [student.id, code])),
+  }));
 
   const submit = async () => {
     if (status === 'saving' || status === 'committed') return;
+    if (!state.recorded && !isInRecordYear(state.date, recordYear)) { setFormError(t('admin.activeRecordYear')); return; }
     const problem = validate(state, capabilities);
     if (problem) { setFormError(problem); return; }
     setFormError(''); setStatus('saving');
@@ -143,12 +149,13 @@ export function RegisterDialog({service, capabilities, centres, initial, today, 
             </select>
           </label>
           <label className="flex flex-col gap-1 text-xs font-semibold text-muted">{t('common.date')}
-            <Input type="date" value={state.date} max={today} disabled={busy} required onChange={event => event.target.value && changeContext('date', event.target.value)} />
+            <Input type="date" value={state.date} min={recordYear && !state.recorded ? recordYear.starts_on : undefined} max={recordYear && !state.recorded ? [today, lastYearDay(recordYear)].sort()[0] : today} disabled={busy} required onChange={event => event.target.value && changeContext('date', event.target.value)} />
           </label>
         </div>
 
         {state.recorded > 0 && !holiday ? <p role="note" className="rounded-md bg-brand-soft p-3 text-sm">{t('register.savedRecord', {count: state.recorded})}</p> : null}
 
+        {existingOnly && state.recorded > 0 && <p role="note" className="text-sm text-muted">{t('admin.existingRecordsOnly')}</p>}
         {holiday ? (
           <p role="note" className="rounded-md bg-warn-soft p-3 text-sm text-warn">{t('register.holidayHelp')}</p>
         ) : (
@@ -173,7 +180,7 @@ export function RegisterDialog({service, capabilities, centres, initial, today, 
                           <td className="border-b border-line px-3 py-1">
                             <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t('register.attendanceFor', {student: student.name || t('common.student')})}>
                               {(['P', 'A'] as Code[]).map(code => (
-                                <button key={code} type="button" disabled={busy} aria-pressed={state.draft[student.id] === code} aria-label={`${t(code === 'P' ? 'register.present' : 'register.absent')}: ${student.name || t('common.student')}`} onClick={() => mark(student.id, code)}
+                                <button key={code} type="button" disabled={busy || (existingOnly && !Object.hasOwn(state.saved, student.id))} aria-pressed={state.draft[student.id] === code} aria-label={`${t(code === 'P' ? 'register.present' : 'register.absent')}: ${student.name || t('common.student')}`} onClick={() => mark(student.id, code)}
                                   className={cn('min-h-11 min-w-11 rounded-md border px-3 font-semibold', code === 'P' ? 'border-ok bg-ok-soft text-ok' : 'border-bad bg-bad-soft text-bad', state.draft[student.id] === code && (code === 'P' ? 'bg-ok text-white' : 'bg-bad text-white'))}>{code}</button>
                               ))}
                               {state.draft[student.id] ? <button type="button" disabled={busy} onClick={() => clear(student.id)} className="min-h-11 px-2 text-xs font-semibold text-muted underline" aria-label={t('register.clearMark', {student: student.name || t('common.student')})}>{t('register.clear')}</button> : null}

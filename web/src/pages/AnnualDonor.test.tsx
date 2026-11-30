@@ -16,7 +16,7 @@ const att = (p: number, a: number, l = 0) => ({p, a, l, excluded: 0, percentage:
 const month = (n: number): Report => ({children: 30, grades: {}, genders: {}, attendance: att(100 * n, 10 * n), quarters: [], centres: [{id: 'c1', children: 18, attendance: att(60 * n, 5 * n), quarters: []}, {id: 'c2', children: 12, attendance: att(40 * n, 5 * n), quarters: []}]});
 const byMonth: Record<string, Report> = {'2026-04': month(1), '2026-05': month(2), '2026-06': month(3), '2026-07': month(4), '2026-08': month(5), '2026-09': month(6)};
 
-function setup(options: {role?: string; failMonth?: string; failAll?: boolean; failOnce?: string; exportAllowed?: boolean} = {}) {
+function setup(options: {role?: string; failMonth?: string; failAll?: boolean; failOnce?: string; exportAllowed?: boolean; perYearDonors?: boolean} = {}) {
   const seen = new Set<string>();
   const report = vi.fn(async (selection: Selection) => {
     if (options.failOnce === selection.month && !seen.has(selection.month)) { seen.add(selection.month); throw new Error('statement timeout'); }
@@ -24,11 +24,16 @@ function setup(options: {role?: string; failMonth?: string; failAll?: boolean; f
     return byMonth[selection.month]!;
   });
   const overview = {report, shifts: vi.fn(), series: vi.fn(), clear: vi.fn()} as unknown as OverviewService;
-  const rpc = vi.fn(async (_name: string, args: {p_centres: string[]}) => {
+  const rpc = vi.fn(async (name: string, args: {p_centres: string[]; p_year?: string}) => {
+    if (name === 'annual_donor_assignments') return args.p_year === 'y1'
+      ? [{centre_id:'c1', donor_label:'Current-year donor'}]
+      : [{centre_id:'c2', donor_label:'Historical donor'}];
     const rows = [{centre_id: 'c1', engagement_rate: 75, score_mean: 18.25}, {centre_id: 'c2', engagement_rate: 80, score_mean: 16.5}].filter(row => args.p_centres.includes(row.centre_id));
     return {engagement_present: rows.length * 30, engagement_expected: rows.length * 40, engagement_rate: 75, score_n: rows.length * 50, score_mean: rows.length === 1 ? rows[0]!.score_mean : 17.375, centres: rows};
   });
-  const backend = {rpc, readReferences: vi.fn(async () => refs), readCapabilities: vi.fn(async () => ({reviewedCharts: true, reviewedAttendanceSeries: true, writes: {}})), readDirectory: vi.fn(async () => [{centre_id: 'c1', donor_label: 'Donor A'}, {centre_id: 'c2', donor_label: 'Donor B'}])} as unknown as LiveBackend;
+  const backend = {rpc, readReferences: vi.fn(async () => options.perYearDonors
+    ? {...refs, academic_years: refs.academic_years.map(year => ({...year, status: year.id === 'y1' ? 'Active' : 'Inactive'}))}
+    : refs), readCapabilities: vi.fn(async () => ({reviewedCharts: true, reviewedAttendanceSeries: true, writes: {}})), readDirectory: vi.fn(async () => [{centre_id: 'c1', donor_label: 'Donor A'}, {centre_id: 'c2', donor_label: 'Donor B'}])} as unknown as LiveBackend;
   const role = options.role ?? 'Leadership';
   const annual = [{id: 'c1', name: 'Centre 01', donor: 'Donor A', students: 18, p: 1260, a: 105, l: 0, percentage: 1260 / 13.65, loaded: 6}, {id: 'c2', name: 'Centre 02', donor: 'Donor B', students: 12, p: 840, a: 105, l: 0, percentage: 840 / 9.45, loaded: 6}];
   const context = ctx([role]);
@@ -107,6 +112,16 @@ describe('Annual donor summary', () => {
     const table = await comparison();
     await waitFor(() => expect(within(table).getAllByRole('row')).toHaveLength(2));
     expect(within(table).queryByText('Centre 01')).not.toBeInTheDocument();
+  });
+  it('resolves donor options from the selected academic year', async () => {
+    const user = userEvent.setup();
+    const {rpc} = setup({perYearDonors:true});
+    await screen.findByRole('option', {name:'Current-year donor'});
+    expect(screen.queryByRole('option', {name:'Donor A'})).not.toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText('Academic year'), 'y0');
+    await screen.findByRole('option', {name:'Historical donor'});
+    expect(screen.queryByRole('option', {name:'Current-year donor'})).not.toBeInTheDocument();
+    expect(rpc).toHaveBeenCalledWith('annual_donor_assignments', {p_year:'y0'});
   });
   it('explains the export and keeps unknown separate from zero', async () => {
     setup();

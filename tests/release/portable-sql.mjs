@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 // Isolated PostgreSQL 17 WASM tests. No network, hosted project or real records.
 import {PGlite} from '@electric-sql/pglite';
 import fs from 'node:fs';
@@ -15,10 +16,11 @@ const phase8='20261121180000_permission_legacy_retirement.sql';
 const phase8Compatibility='20261121183000_permission_context_compatibility.sql';
 const phase8ContextRetirement='20261121190000_permission_context_retirement.sql';
 // Replaces record_visit, which the Phase 8 file recreates, so a fresh replay applies it after Phase 8 (hosted databases already apply by timestamp).
+const adminMigrations=['20261127120000_admin_catalog.sql','20261127121000_admin_credentials.sql','20261127122000_morarji_academic_year_membership.sql'];
 const visitConductedBy='20261122180000_visit_conducted_by.sql';
 try {
  await db.exec(read('tests/core/bootstrap.sql'));
- for(const name of fs.readdirSync(path.join(root,'supabase/migrations')).filter(n=>n.endsWith('.sql')&&![phase7,phase8,phase8Compatibility,phase8ContextRetirement,visitConductedBy].includes(n)).sort())await db.exec(read('supabase/migrations/'+name));
+ for(const name of fs.readdirSync(path.join(root,'supabase/migrations')).filter(n=>n.endsWith('.sql')&&![phase7,phase8,phase8Compatibility,phase8ContextRetirement,visitConductedBy,...adminMigrations].includes(n)).sort())await db.exec(read('supabase/migrations/'+name));
  await db.exec(read('supabase/proposals/202611030024_reviewed_chart_metrics.sql'));
  // The efficiency migration upgrades the installed function only, so a fresh database applies it again after the reviewed proposal.
  await db.exec(read('supabase/migrations/20261114130000_reviewed_chart_metrics_efficiency.sql'));
@@ -113,4 +115,29 @@ try {
  {const r=(await db.query("SELECT (SELECT count(*) FROM pg_proc WHERE pronamespace='mass_api'::regnamespace AND proname='record_visit') versions,(SELECT pronargs FROM pg_proc WHERE pronamespace='mass_api'::regnamespace AND proname='record_visit') args,(SELECT prosrc LIKE '%MASS_ACTIVATION_GUARD_V1%' FROM pg_proc WHERE pronamespace='mass_api'::regnamespace AND proname='record_visit') guarded,(SELECT count(*) FROM information_schema.columns WHERE table_schema='mass_core' AND table_name='cluster_officer_visits' AND column_name='conducted_by') col,has_function_privilege('anon','mass_api.visit_conductors(uuid[])','execute') anon,has_function_privilege('authenticated','mass_api.visit_conductors(uuid[])','execute') auth")).rows[0];
   if(Number(r.versions)!==1||Number(r.args)!==10||r.guarded!==true||Number(r.col)!==1||r.anon!==false||r.auth!==true)throw new Error('visit conducted-by migration shape is wrong: '+JSON.stringify(r));
   console.log('PASS visit conducted-by column, single guarded record_visit and scoped conductor read');}
+ for(const migration of adminMigrations.slice(0,2)) {
+  await db.exec(read('supabase/migrations/'+migration));
+  console.log('PASS isolated replay '+migration);
+ }
+ const morarjiMigration=read('supabase/migrations/'+adminMigrations[2]);
+ await assert.rejects(db.exec(morarjiMigration), error=>error.code==='23514'&&error.message.includes('without an academic year'));
+ await db.exec("ROLLBACK; BEGIN; SET LOCAL ROLE mass_core_owner; ALTER TABLE mass_core.programme_cohorts DISABLE TRIGGER guard_write; UPDATE mass_core.programme_cohorts SET academic_year_id=(SELECT id FROM mass_core.academic_years ORDER BY starts_on LIMIT 1) WHERE academic_year_id IS NULL; ALTER TABLE mass_core.programme_cohorts ENABLE TRIGGER guard_write; COMMIT;");
+ const membershipBefore=(await db.query('SELECT m.id,m.child_id,m.row_version,c.academic_year_id FROM mass_core.cohort_memberships m JOIN mass_core.programme_cohorts c ON c.id=m.cohort_id ORDER BY m.id')).rows;
+ assert.ok(membershipBefore.length>0,'use a fixture with retained membership');
+ const duplicate='ac000000-0000-4000-8000-000000000001';
+ await db.exec(`BEGIN;
+  SET LOCAL ROLE mass_core_owner;
+  ALTER TABLE mass_core.cohort_memberships NO FORCE ROW LEVEL SECURITY;
+  INSERT INTO mass_core.programme_cohorts(id,label,academic_year_id)
+    SELECT '${duplicate}','Synthetic collision',c.academic_year_id FROM mass_core.cohort_memberships m JOIN mass_core.programme_cohorts c ON c.id=m.cohort_id LIMIT 1;
+  INSERT INTO mass_core.cohort_memberships(cohort_id,child_id,centre_id,shift_code,enrolment_id)
+    SELECT '${duplicate}',child_id,centre_id,shift_code,enrolment_id FROM mass_core.cohort_memberships LIMIT 1;`);
+ const body=morarjiMigration.replace(/^BEGIN;/,'').replace(/COMMIT;\s*$/,'');
+ await assert.rejects(db.exec(body), error=>error.code==='23514'&&error.message.includes('duplicate child/year'));
+ await db.exec('ROLLBACK');
+ await db.exec(morarjiMigration);
+ assert.deepEqual((await db.query('SELECT id,child_id,row_version,academic_year_id FROM mass_core.cohort_memberships ORDER BY id')).rows,membershipBefore);
+ await db.exec('BEGIN;'+read('supabase/activation/seal.sql')+'COMMIT;');
+ await runSqlScript(db,read('tests/security/admin-catalog-credentials.sql'));
+ console.log('PASS Admin catalog, credential lifecycle, Morarji conversion and retained history');
 } finally {await db.close();fs.rmSync(out,{recursive:true,force:true});}

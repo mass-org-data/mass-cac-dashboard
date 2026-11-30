@@ -27,7 +27,7 @@ const cardState = <T,>(slice: Slice<T>): ScorecardState => slice.status;
 const years = (range: {starts_on: string; ends_before: string}) => `${range.starts_on.slice(0, 4)}–${range.ends_before.slice(0, 4)}`;
 
 
-interface FollowUp {id: string; cohort: string; name: string | null; studentId: string; centre: string; applied: boolean | null; attended: boolean | null; result: string; school: string | null}
+interface FollowUp {id: string; cohort: string; name: string | null; studentId: string; centre: string; applied: boolean | null; attended: boolean | null; result: string; version?: number}
 interface CentreLine {id: string; name: string; members: number; applied: number; attended: number; passed: number}
 
 const INITIAL_FILTERS = {cohort: '', centre: ''};
@@ -64,8 +64,8 @@ export function Morarji({backend, context, role, service: injectedService, profi
   const refs = boot.status === 'ready' ? boot.value.refs : null;
   const year = refs ? (refs.academic_years.find(y => y.starts_on <= today && today < y.ends_before) ?? [...refs.academic_years].sort((a, b) => b.starts_on.localeCompare(a.starts_on))[0]) : undefined;
   const months = useMemo(() => (year ? academicMonths(year.starts_on) : []), [year]);
-  const cohorts = useMemo(() => [...(refs?.programme_cohorts ?? [])].sort((a, b) => b.label.localeCompare(a.label)), [refs]);
-  const cohortLabel = filters.cohort || cohorts[0]?.label || '';
+  const cohorts = useMemo(() => [...(refs?.academic_years ?? [])].sort((a, b) => b.starts_on.localeCompare(a.starts_on)).map(y => ({...y, label: years(y)})), [refs]);
+  const cohortLabel = filters.cohort || cohorts.find(y => y.status === 'Active')?.label || (year ? years(year) : '');
   const yearLabelOf = useMemo(() => new Map((refs?.academic_years ?? []).map(y => [y.id, years(y)])), [refs]);
   const centreIds = useMemo(() => selected.map(c => c.id), [selected]);
   const key = JSON.stringify(centreIds);
@@ -95,7 +95,7 @@ export function Morarji({backend, context, role, service: injectedService, profi
     {id: 'attended', header: t('morarji.tookExam'), value: r => r.attended, numeric: true},
     {id: 'passed', header: t('morarji.passed'), value: r => r.passed, numeric: true},
   ], [t]);
-  const writable = useMemo(() => context.centres.filter(c => c.can_write), [context]);
+  const writable = useMemo(() => context.centres.filter(c => c.can_write && c.status !== 'Inactive'), [context]);
   const writableIds = useMemo(() => new Set(role === 'Teacher' ? [] : writable.map(c => c.id)), [writable, role]);
   const followColumns = useMemo<Column<FollowUp>[]>(() => [
     {id: 'student', header: t('common.student'), value: r => r.name ?? t('common.nameMissing'), cell: r => <>{r.name ?? t('common.nameMissing')}<span className="block text-xs text-muted">{r.studentId}</span></>},
@@ -103,7 +103,6 @@ export function Morarji({backend, context, role, service: injectedService, profi
     {id: 'applied', header: t('morarji.application'), value: r => (r.applied === null ? t('common.notRecorded') : r.applied ? t('morarji.applied') : t('morarji.notApplied'))},
     {id: 'attended', header: t('morarji.tookExam'), value: r => r.attended === null ? t('common.notRecorded') : t(r.attended ? 'common.yes' : 'common.no')},
     {id: 'result', header: t('morarji.examResult'), value: r => r.result},
-    {id: 'school', header: t('morarji.school'), value: r => r.school ?? t('common.notRecorded')},
     {id: 'action', header: t('common.action'), sortable: false, value: () => t('attendance.edit'), cell: r => writableIds.has(r.centre) ? <Button variant="ghost" size="sm" onClick={() => { setNotice(''); setEditing(r); }}>{t('attendance.edit')}</Button> : null},
   ], [nameOf, writableIds, t]);
   const cohort = cohorts.find(c => c.label === cohortLabel);
@@ -115,17 +114,17 @@ export function Morarji({backend, context, role, service: injectedService, profi
 
   if (boot.status !== 'ready') return <AsyncState state={boot.status === 'error' ? 'error' : 'loading'} errorMessage={boot.status === 'error' ? boot.message : undefined} onRetry={() => setBootAttempt(n => n + 1)} loadingLabel={t('morarji.preparing')} rows={5} />;
   const morarjiEnabled = boot.value.capabilities.writes?.morarji === true;
-  const canWrite = writableIds.size > 0 && Boolean(cohort);
+  const canWrite = writableIds.size > 0 && Boolean(cohort && cohort.status !== 'Inactive');
   const afterSave = async (message: string) => { overview.clear(); setRefreshKey(k => k + 1); setNotice(message); };
   const msg = report.status === 'error' ? report.message : undefined;
-  const none = report.status === 'ready' && (stats?.morarji?.length ?? 0) === 0 && cohorts.length === 0;
+  const none = report.status === 'ready' && (stats?.morarji?.length ?? 0) === 0;
 
   return (
     <div className="space-y-6">
       <p className="text-sm text-muted">{t('morarji.intro', {followup: operational ? t('morarji.followupSuffix') : ''})}</p>
       <p role="status" aria-live="polite" className={notice ? 'rounded-md bg-ok-soft p-3 text-sm text-ok' : 'sr-only'}>{notice}</p>
       <FilterPanel label={t('morarji.filters')} active={JSON.stringify(filters) !== JSON.stringify(INITIAL_FILTERS)} onClear={() => setFilters(INITIAL_FILTERS)}>
-        {cohorts.length ? <Select active={filters.cohort !== ''} label={t('morarji.cohortYear')} value={cohortLabel} options={cohorts.map(c => [c.label, c.label])} onChange={value => setFilters(f => ({...f, cohort: value}))} /> : null}
+        {cohorts.length ? <Select active={filters.cohort !== ''} label={t('donor.academicYear')} value={cohortLabel} options={cohorts.map(c => [c.label, c.label])} onChange={value => setFilters(f => ({...f, cohort: value}))} /> : null}
         {scope.length > 1 ? <CentreFilter label={t('common.centre')} value={filters.centre} options={scope} allLabel={english('common.allCentres')} onChange={value => setFilters(f => ({...f, centre: value}))} /> : null}
       </FilterPanel>
       {none ? <p role="note" className="rounded-md bg-brand-soft p-4 text-sm">{t('morarji.noneImported')}</p> : null}
@@ -154,7 +153,7 @@ export function Morarji({backend, context, role, service: injectedService, profi
         </>
       ) : <p className="text-xs text-muted">{t('morarji.leadership')}</p>}
       {adding && cohort ? <AddMorarjiDialog service={service} enabled={morarjiEnabled} centres={writable.map(c => ({id: c.id, label: c.label}))} initialCentre={writable.find(c => centreIds.includes(c.id))?.id ?? writable[0]!.id} cohortId={cohort.id} cohortLabel={cohort.label} onSaved={afterSave} onClose={() => setAdding(false)} /> : null}
-      {editing ? <OutcomeDialog service={service} enabled={morarjiEnabled} member={{id: editing.id, centre: editing.centre, name: editing.name ?? editing.studentId, applied: editing.applied, attended: editing.attended, result: editing.result, school: editing.school}} onSaved={afterSave} onClose={() => setEditing(null)} /> : null}
+      {editing ? <OutcomeDialog service={service} enabled={morarjiEnabled} member={{id: editing.id, centre: editing.centre, name: editing.name ?? editing.studentId, applied: editing.applied, attended: editing.attended, result: editing.result, version: editing.version}} onSaved={afterSave} onClose={() => setEditing(null)} /> : null}
     </div>
   );
 }

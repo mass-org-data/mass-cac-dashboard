@@ -23,7 +23,7 @@ function setup(options: {role?: string; writes?: Record<string, boolean>; caps?:
     clear: vi.fn(), history: vi.fn(async () => []), revision: vi.fn(async () => 7), register: vi.fn(async () => ({})), saveProfile: vi.fn(async () => 8),
     previewDeletion: vi.fn(async () => ({token: 'delete-token', counts: {children: 1, enrolments: 1}})), deleteStudent: vi.fn(async () => undefined),
   } as unknown as ProfilesService;
-  const backend = {rpc: vi.fn(), readCapabilities: vi.fn(async () => ({reviewedCharts: true, reviewedAttendanceSeries: true, writes: options.writes ?? {}}))} as unknown as LiveBackend;
+  const backend = {rpc: vi.fn(), readReferences: vi.fn(async () => ({academic_years: []})), readCapabilities: vi.fn(async () => ({reviewedCharts: true, reviewedAttendanceSeries: true, writes: options.writes ?? {}}))} as unknown as LiveBackend;
   const role = options.role ?? 'Teacher';
   const view = render(<Profiles backend={backend} context={ctx([role], options.write ?? true)} role={role} service={service} />);
   return {service, ...view};

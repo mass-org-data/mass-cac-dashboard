@@ -1,7 +1,6 @@
 import {useEffect, useState} from 'react';
 import {Button} from '../components/ui/button';
 import {Dialog, DialogContent, DialogDescription, DialogTitle} from '../components/ui/dialog';
-import {Input} from '../components/ui/input';
 import {AsyncState} from '../components/AsyncState';
 import type {Grade5Student, MorarjiService} from './service';
 import {useI18n} from '../i18n/I18n';
@@ -17,8 +16,8 @@ export type Tri = '' | 'yes' | 'no';
 export const toBool = (v: Tri): boolean | null => (v === 'yes' ? true : v === 'no' ? false : null);
 export const fromBool = (v: boolean | null): Tri => (v === true ? 'yes' : v === false ? 'no' : '');
 
-interface Outcome {applied: Tri; attended: Tri; passed: Tri; school: string}
-const emptyOutcome: Outcome = {applied: '', attended: '', passed: '', school: ''};
+interface Outcome {applied: Tri; attended: Tri; passed: Tri}
+const emptyOutcome: Outcome = {applied: '', attended: '', passed: ''};
 
 function OutcomeFields({value, onChange, busy}: {value: Outcome; onChange: (next: Outcome) => void; busy: boolean}) {
   const {t} = useI18n();
@@ -34,7 +33,6 @@ function OutcomeFields({value, onChange, busy}: {value: Outcome; onChange: (next
       {tri(t('morarji.application'), 'applied')}
       {tri(t('morarji.tookExam'), 'attended')}
       {tri(t('morarji.passed'), 'passed')}
-      <label className={labelClass}>{t('morarji.school')}<Input value={value.school} maxLength={200} disabled={busy} onChange={event => onChange({...value, school: event.target.value})} /></label>
     </div>
   );
 }
@@ -65,9 +63,9 @@ export function AddMorarjiDialog({service, enabled, centres, initialCentre, coho
     let member = '';
     try { member = await service.addMember(enrolment, cohortId); }
     catch (e) { setError(messageOf(e)); setStatus('ready'); return; }
-    const hasOutcome = outcome.applied || outcome.attended || outcome.passed || outcome.school.trim();
+    const hasOutcome = outcome.applied || outcome.attended || outcome.passed;
     if (hasOutcome) {
-      try { await service.recordOutcome({member, applied: toBool(outcome.applied), attended: toBool(outcome.attended), passed: toBool(outcome.passed), school: outcome.school, expected: 0}); }
+      try { await service.recordOutcome({member, applied: toBool(outcome.applied), attended: toBool(outcome.attended), passed: toBool(outcome.passed), expected: 0}); }
       catch (e) { setError(`${t('morarji.addedNoOutcome')} ${messageOf(e)}`); setStatus('ready'); try { await onSaved(t('morarji.addedNoOutcome')); } catch { /* list refresh failed */ } return; }
     }
     try { await onSaved(t('morarji.added', {cohort: cohortLabel})); } catch { /* the record is saved; the list refresh failed */ }
@@ -97,18 +95,18 @@ export function AddMorarjiDialog({service, enabled, centres, initialCentre, coho
 }
 
 /** Records or corrects the outcome of one existing cohort member. */
-export function OutcomeDialog({service, enabled, member, onSaved, onClose}: CommonProps & {member: {id: string; centre: string; name: string; applied: boolean | null; attended: boolean | null; result: string; school: string | null}}) {
+export function OutcomeDialog({service, enabled, member, onSaved, onClose}: CommonProps & {member: {id: string; centre: string; name: string; applied: boolean | null; attended: boolean | null; result: string; version?: number}}) {
   const {t} = useI18n();
-  const [outcome, setOutcome] = useState<Outcome>({applied: fromBool(member.applied), attended: fromBool(member.attended), passed: member.result === 'Passed' ? 'yes' : member.result === 'Not passed' ? 'no' : '', school: member.school ?? ''});
-  const [version, setVersion] = useState<number | null>(null);
+  const [outcome, setOutcome] = useState<Outcome>({applied: fromBool(member.applied), attended: fromBool(member.attended), passed: member.result === 'Passed' ? 'yes' : member.result === 'Not passed' ? 'no' : ''});
+  const [version, setVersion] = useState<number | null>(member.version ?? null);
   const [status, setStatus] = useState<'ready' | 'saving'>('ready');
   const [error, setError] = useState('');
-  useEffect(() => { let live = true; service.outcomeVersion(member.centre, member.id).then(v => { if (live) setVersion(v); }).catch(e => { if (live) setError(messageOf(e)); }); return () => { live = false; }; }, [service, member.centre, member.id]);
+  useEffect(() => { if (member.version !== undefined) return; let live = true; service.outcomeVersion(member.centre, member.id).then(v => { if (live) setVersion(v); }).catch(e => { if (live) setError(messageOf(e)); }); return () => { live = false; }; }, [service, member.centre, member.id, member.version]);
   const busy = status === 'saving' || version === null;
   const submit = async () => {
     if (version === null) return;
     setError(''); setStatus('saving');
-    try { await service.recordOutcome({member: member.id, applied: toBool(outcome.applied), attended: toBool(outcome.attended), passed: toBool(outcome.passed), school: outcome.school, expected: version}); }
+    try { await service.recordOutcome({member: member.id, applied: toBool(outcome.applied), attended: toBool(outcome.attended), passed: toBool(outcome.passed), expected: version}); }
     catch (e) { setError(messageOf(e)); setStatus('ready'); return; }
     try { await onSaved(t('morarji.outcomeSaved')); } catch { /* the outcome is saved; the list refresh failed */ }
     onClose();
