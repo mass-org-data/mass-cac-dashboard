@@ -20,8 +20,8 @@ const report: Report = {
 };
 const learning = {engagement_present: 75, engagement_expected: 100, engagement_rate: 75 as number | null, score_n: 1100, score_mean: 16.4, centres: centres.map((c, i) => ({centre_id: c.id, engagement_rate: 70 + i, score_mean: 15 + i}))};
 
-function setup(options: {capabilities?: {reviewedCharts: boolean; reviewedAttendanceSeries: boolean}; service?: Partial<OverviewService>; role?: string; learning?: typeof learning} = {}) {
-  const rpc = vi.fn(async (name: string) => name === 'annual_learning_metrics' ? options.learning ?? learning : []);
+function setup(options: {capabilities?: {reviewedCharts: boolean; reviewedAttendanceSeries: boolean}; service?: Partial<OverviewService>; role?: string; learning?: typeof learning & {historical_expected?: number; historical_missing?: number; activity_months?: string[]}} = {}) {
+  const rpc = vi.fn(async (name: string) => name === 'annual_learning_metrics_v2' ? options.learning ?? learning : []);
   const backend = {
     rpc,
     readReferences: vi.fn(async () => refs),
@@ -41,6 +41,18 @@ function setup(options: {capabilities?: {reviewedCharts: boolean; reviewedAttend
 }
 
 describe('Overview', () => {
+  it('shows the imported activity rate and source months in 1.6 and sends operational population filters', async () => {
+    const user = userEvent.setup();
+    const {backend} = setup({role: 'Teacher', learning: {...learning, engagement_present: 102, engagement_expected: 124, engagement_rate: 100 * 102 / 124, historical_expected: 124, historical_missing: 0, activity_months: ['2026-10']}});
+    await waitFor(() => expect(screen.getByRole('group', {name: 'Activity engagement'})).toHaveTextContent('82.3%'));
+    const card = screen.getByRole('group', {name: 'Activity engagement'});
+    expect(card).toHaveTextContent('124 historical monthly responses');
+    expect(card).toHaveTextContent('October 2026');
+    await user.selectOptions(screen.getByLabelText('Shift'), 'Morning');
+    await user.selectOptions(screen.getByLabelText('Grade'), '2');
+    await user.selectOptions(screen.getByLabelText('Gender'), 'Girl');
+    expect(backend.rpc).toHaveBeenCalledWith('annual_learning_metrics_v2', expect.objectContaining({p_year: 'y1', p_shift: 'Morning', p_grade: '2', p_gender: 'Girl'}));
+  });
   it('shows a calculated zero for 1.7 using the latest recorded month, including a 0% attendance month', async () => {
     const monthly = {...report, bands: {available: true, classified: 12, unclassified: 2, counts: {below15: 0}}};
     const {service} = setup({service: {report: vi.fn(async () => monthly), series: vi.fn(async () => ({'2026-09': 80, '2026-10': 0, '2026-11': null}))}});
@@ -68,13 +80,13 @@ describe('Overview', () => {
   });
   it('shows zero engagement for recorded absences and a dash when there are no Activity Day marks', async () => {
     const first = setup({learning: {...learning, engagement_present: 0, engagement_expected: 10, engagement_rate: 0}});
-    await waitFor(() => expect(screen.getByRole('group', {name: 'Activity Day engagement'})).toHaveTextContent('0.0%'));
-    expect(screen.getByRole('group', {name: 'Activity Day engagement'})).not.toHaveTextContent('—');
+    await waitFor(() => expect(screen.getByRole('group', {name: 'Activity engagement'})).toHaveTextContent('0.0%'));
+    expect(screen.getByRole('group', {name: 'Activity engagement'})).not.toHaveTextContent('—');
     first.unmount();
     setup({learning: {...learning, engagement_present: 0, engagement_expected: 0, engagement_rate: null}});
-    await waitFor(() => expect(screen.getByRole('group', {name: 'Activity Day engagement'})).toHaveTextContent('No Activity Day attendance marks recorded'));
-    expect(screen.getByRole('group', {name: 'Activity Day engagement'})).toHaveTextContent('—');
-    expect(screen.getByRole('group', {name: 'Activity Day engagement'})).not.toHaveTextContent('0.0%');
+    await waitFor(() => expect(screen.getByRole('group', {name: 'Activity engagement'})).toHaveTextContent('No activity participation recorded'));
+    expect(screen.getByRole('group', {name: 'Activity engagement'})).toHaveTextContent('—');
+    expect(screen.getByRole('group', {name: 'Activity engagement'})).not.toHaveTextContent('0.0%');
   });
   it('shows the eight numbered scorecards with the report values', async () => {
     setup();
@@ -87,7 +99,7 @@ describe('Overview', () => {
     expect(screen.getByRole('group', {name: 'Centers'})).toHaveTextContent('12');
     expect(screen.getByRole('group', {name: 'Donors represented'})).toHaveTextContent('2');
     expect(screen.getByRole('group', {name: 'Students scoring above 20'})).toHaveTextContent('438');
-    expect(screen.getByRole('group', {name: 'Activity Day engagement'})).toHaveTextContent('75.0%');
+    expect(screen.getByRole('group', {name: 'Activity engagement'})).toHaveTextContent('75.0%');
     expect(screen.getByRole('group', {name: 'Average Exam Score'})).toHaveTextContent('16.4 / 25');
     for (const reference of ['1.1', '1.2', '1.3', '1.4', '1.5', '1.6', '1.7', '1.8', '1.9', '1.10', '1.11', '1.12', '1.13', '1.14']) expect(screen.getAllByText(reference).length).toBeGreaterThan(0);
   });
@@ -203,7 +215,7 @@ describe('Overview', () => {
   });
 
   it('uses the real service with a fake rpc and never makes per-centre calls', async () => {
-    const rpc = vi.fn(async (name: string) => name === 'annual_learning_metrics' ? learning : name === 'reviewed_attendance_series' ? [] : name === 'reviewed_shift_counts' ? {Morning: 300, Evening: 502} : report);
+    const rpc = vi.fn(async (name: string) => name === 'annual_learning_metrics_v2' ? learning : name === 'reviewed_attendance_series' ? [] : name === 'reviewed_shift_counts' ? {Morning: 300, Evening: 502} : report);
     const backend = {rpc, readReferences: async () => refs, readCapabilities: async () => ({reviewedCharts: true, reviewedAttendanceSeries: true}), readDirectory: async () => []} as unknown as LiveBackend;
     render(<Overview backend={backend} context={context} role="Leadership" service={createOverviewService(rpc as never)} />);
     await waitFor(() => expect(screen.getByRole('group', {name: 'Girls'})).toHaveTextContent('54.6%'));

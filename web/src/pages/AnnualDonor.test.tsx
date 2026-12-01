@@ -62,7 +62,7 @@ describe('Annual donor summary', () => {
     expect(within(table).queryByRole('columnheader', {name: /Annual present|Annual absent|Loaded months|Current donor association/})).not.toBeInTheDocument();
     expect(within(table).getByRole('columnheader', {name: /Students Enrolled/})).toBeInTheDocument();
     expect(within(table).getByRole('columnheader', {name: /Overall Attendance/})).toBeInTheDocument();
-    expect(within(table).getByRole('columnheader', {name: /Activity Day engagement/})).toBeInTheDocument();
+    expect(within(table).getByRole('columnheader', {name: /Activity engagement/})).toBeInTheDocument();
     expect(within(table).getByRole('columnheader', {name: /Average Exam Score/})).toBeInTheDocument();
     expect(within(row).getByText('75.0%')).toBeInTheDocument();
     expect(within(row).getByText('18.3 / 25')).toBeInTheDocument();
@@ -83,7 +83,7 @@ describe('Annual donor summary', () => {
     await waitFor(() => expect(screen.getByRole('group', {name: 'Average Attendance Across All Centers'})).toHaveTextContent(/9[0-9]\.[0-9]%/));
     expect(screen.queryByRole('group', {name: 'Recorded months'})).not.toBeInTheDocument();
     expect(screen.getAllByText('90.9%').length).toBeGreaterThan(0);  // 2100 / (2100 + 210)
-    expect(screen.getByRole('group', {name: 'Activity Day engagement'})).toHaveTextContent('75.0%');
+    expect(screen.getByRole('group', {name: 'Activity engagement'})).toHaveTextContent('75.0%');
     expect(screen.getByRole('group', {name: 'Average Exam Score'})).toHaveTextContent('17.4 / 25');
   });
   it('treats a failed month as a gap, says so, and still reports the others', async () => {
