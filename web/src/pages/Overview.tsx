@@ -6,9 +6,9 @@ import {ColumnChart} from '../components/charts/ColumnChart';
 import {LineChart} from '../components/charts/LineChart';
 import {DataTable, type Column} from '../components/DataTable';
 import {Scorecard, type ScorecardState} from '../components/Scorecard';
-import {academicMonths, monthShort, todayIst} from '../lib/dates';
+import {academicMonths, monthLabel, monthShort, todayIst} from '../lib/dates';
 import {formatCount, formatPercent, UNKNOWN} from '../lib/format';
-import {FUTURE_NOTICE, type Environment, type OverviewService, type Report, type Selection} from '../data/overview';
+import {FUTURE_NOTICE, lowAttendanceCount, type Environment, type OverviewService, type Report, type Selection} from '../data/overview';
 import {useOverview, type Slice} from '../data/useOverview';
 import {sharedOverview} from '../data/shared';
 import type {Capabilities, LiveBackend, References} from '../session/backend';
@@ -40,6 +40,8 @@ export function Overview({backend, context, role, service: injected, tables: inj
   const [bootAttempt, setBootAttempt] = useState(0);
   const [filters, setFilters] = useState<typeof INITIAL_FILTERS>(INITIAL_FILTERS);
   const [learning, setLearning] = useState<Slice<AnnualLearningMetrics>>({status: 'loading'});
+  const [lowAttendance, setLowAttendance] = useState<Slice<{month: string | null; report: Report | null}>>({status: 'loading'});
+  const [metricAttempt, setMetricAttempt] = useState(0);
 
   // References and capabilities gate the first report; the donor directory only adds labels and the donor filter.
   useEffect(() => {
@@ -77,7 +79,7 @@ export function Overview({backend, context, role, service: injected, tables: inj
       })
       .catch(error => { if (live) setLearning({status: 'error', message: error instanceof Error ? error.message : t('overview.prepareFailed')}); });
     return () => { live = false; };
-  }, [backend, selected, year, t]);
+  }, [backend, selected, year, t, metricAttempt]);
 
   const configuredQuarters = useMemo(() => {
     if (boot.status !== 'ready' || !year) return new Set<number>();
@@ -89,6 +91,30 @@ export function Overview({backend, context, role, service: injected, tables: inj
   const selection: Selection | null = useMemo(() => boot.status === 'ready' && year && month ? {month, centres: selected.map(c => c.id), shift: leadership ? null : filters.shift || null, grade: leadership ? null : filters.grade || null, gender: leadership ? null : filters.gender || null} : null, [boot.status, year, month, selected, leadership, filters.shift, filters.grade, filters.gender]);
   const env: Environment | null = useMemo(() => boot.status === 'ready' && year ? {yearId: year.id, today, fromQuarter: FROM_QUARTER, toQuarter: TO_QUARTER, months, hasSeries: boot.value.capabilities.reviewedAttendanceSeries, period: {on: reportOn, from: year.starts_on, until: year.ends_before}} : null, [boot, year, today, months, reportOn]);
   const {report, shifts, series, retry} = useOverview(service, selection, env);
+  // The threshold is monthly. Never classify an academic year's cumulative present days against 15.
+  // A zero percentage still represents recorded attendance; only null/missing months are skipped.
+  const attendanceMonth = series.status === 'ready'
+    ? [...months].reverse().find(m => m <= today.slice(0, 7) && typeof series.value[m] === 'number' && Number.isFinite(series.value[m])) ?? null
+    : null;
+  useEffect(() => {
+    if (!selection || !env || series.status !== 'ready') {
+      setLowAttendance(series.status === 'error' ? {status: 'error', message: series.message} : {status: 'loading'});
+      return;
+    }
+    if (!attendanceMonth) { setLowAttendance({status: 'ready', value: {month: null, report: null}}); return; }
+    let live = true;
+    setLowAttendance({status: 'loading'});
+    service.report({...selection, month: attendanceMonth}, {...env, period: undefined})
+      .then(value => { if (live) setLowAttendance({status: 'ready', value: {month: attendanceMonth, report: value}}); })
+      .catch(error => { if (live) setLowAttendance({status: 'error', message: error instanceof Error ? error.message : t('overview.prepareFailed')}); });
+    return () => { live = false; };
+  }, [service, selection, env, attendanceMonth, series.status, series.status === 'error' ? series.message : null, metricAttempt, t]);
+  const retryAll = () => { retry(); setMetricAttempt(n => n + 1); };
+  const lowCount = lowAttendance.status === 'ready' ? lowAttendanceCount(lowAttendance.value.report) : null;
+  const lowHint = lowAttendance.status !== 'ready' ? undefined : !lowAttendance.value.month
+    ? t('overview.lowAttendanceNoRecords')
+    : lowCount === null ? t('overview.lowAttendanceMissing', {month: monthLabel(lowAttendance.value.month)})
+    : t('overview.lowAttendanceBasis', {month: monthLabel(lowAttendance.value.month), classified: formatCount(lowAttendance.value.report?.bands?.classified), unclassified: formatCount(lowAttendance.value.report?.bands?.unclassified)});
 
   const stats: Report | null = report.status === 'ready' ? report.value : null;
   const quarter = stats?.quarters.find(q => q.quarter === TO_QUARTER);
@@ -141,8 +167,14 @@ export function Overview({backend, context, role, service: injected, tables: inj
           <Scorecard reference="1.3" label={t('common.girls')} value={stats && population > 0 ? formatPercent((girls / population) * 100) : null} hint={stats ? t('overview.studentCount', {count: formatCount(girls)}) : undefined} state={cardState(report)} message={reportMessage} />
           <Scorecard reference="1.4" label={t('common.boys')} value={stats && population > 0 ? formatPercent((boys / population) * 100) : null} hint={stats ? t('overview.studentCount', {count: formatCount(boys)}) : undefined} state={cardState(report)} message={reportMessage} />
           <Scorecard reference="1.5" label={t('overview.donorsRepresented')} value={formatCount(donorCount)} />
-          <Scorecard reference="1.6" label={t('overview.engagementRate')} value={learning.status === 'ready' ? formatPercent(learning.value.engagement_rate) : null} hint={learning.status === 'ready' ? t('overview.engagementBasis', {present: formatCount(learning.value.engagement_present), expected: formatCount(learning.value.engagement_expected)}) : undefined} state={cardState(learning)} message={learning.status === 'error' ? learning.message : undefined} />
-          <Scorecard reference="1.7" label={t('overview.lowAttendance')} state="unavailable" message={t('overview.lowAttendanceHelp')} tone="alert" />
+          <Scorecard reference="1.6" label={t('overview.engagementRate')}
+            value={learning.status === 'ready' && learning.value.engagement_expected > 0 ? formatPercent(learning.value.engagement_rate) : null}
+            hint={learning.status === 'ready' ? learning.value.engagement_expected > 0
+              ? t('overview.engagementBasis', {present: formatCount(learning.value.engagement_present), expected: formatCount(learning.value.engagement_expected)})
+              : t('overview.engagementMissing') : undefined}
+            state={cardState(learning)} message={learning.status === 'error' ? learning.message : undefined} />
+          <Scorecard reference="1.7" label={t('overview.lowAttendance')} value={lowAttendance.status === 'ready' ? formatCount(lowCount) : null}
+            state={cardState(lowAttendance)} hint={lowHint} message={lowAttendance.status === 'error' ? lowAttendance.message : undefined} tone="alert" />
           <Scorecard
             reference="1.8" label={t('overview.above20')}
             value={quarter && quarter.above20 !== null && quarter.above20 !== undefined && population > 0 ? formatPercent((quarter.above20 / population) * 100) : null}
@@ -154,18 +186,18 @@ export function Overview({backend, context, role, service: injected, tables: inj
         </div>
 
         <div className="grid gap-4 lg:grid-cols-3">
-          <ChartCard reference="1.10" title={t('overview.byGrade')} subtitle={t('overview.aggregateFilters')} state={sliceState(report)} errorMessage={reportMessage} emptyMessage={t('common.future')} onRetry={retry}>
+          <ChartCard reference="1.10" title={t('overview.byGrade')} subtitle={t('overview.aggregateFilters')} state={sliceState(report)} errorMessage={reportMessage} emptyMessage={t('common.future')} onRetry={retryAll}>
             {stats ? <ColumnChart axis={t('common.students')} description={t('overview.byGrade')} items={Array.from({length: 10}, (_, i) => ({label: String(i + 1), value: stats.grades[String(i + 1)] ?? 0}))} /> : null}
           </ChartCard>
-          <ChartCard reference="1.11" title={t('overview.byGender')} subtitle={t('overview.genderPrivacy')} state={sliceState(report)} errorMessage={reportMessage} emptyMessage={t('common.future')} onRetry={retry}>
+          <ChartCard reference="1.11" title={t('overview.byGender')} subtitle={t('overview.genderPrivacy')} state={sliceState(report)} errorMessage={reportMessage} emptyMessage={t('common.future')} onRetry={retryAll}>
             {stats ? <ColumnChart axis={t('common.students')} description={t('overview.byGender')} items={[{label: t('common.girls'), value: stats.genders.Girl ?? 0, tone: 'accent'}, {label: t('common.boys'), value: stats.genders.Boy ?? 0}]} /> : null}
           </ChartCard>
-          <ChartCard reference="1.12" title={t('overview.byShift')} subtitle={t('overview.shiftHelp')} state={sliceState(shifts)} errorMessage={shifts.status === 'error' ? shifts.message : undefined} emptyMessage={t('common.future')} onRetry={retry}>
+          <ChartCard reference="1.12" title={t('overview.byShift')} subtitle={t('overview.shiftHelp')} state={sliceState(shifts)} errorMessage={shifts.status === 'error' ? shifts.message : undefined} emptyMessage={t('common.future')} onRetry={retryAll}>
             {shifts.status === 'ready' ? <ColumnChart axis={t('common.students')} description={t('overview.byShift')} items={[{label: t('common.morning'), value: shifts.value.Morning}, {label: t('common.evening'), value: shifts.value.Evening}]} /> : null}
           </ChartCard>
         </div>
 
-        <ChartCard reference="1.13" title={t('overview.attendanceTime')} subtitle={t('overview.attendanceHelp')} state={series.status === 'ready' ? 'ready' : series.status === 'error' ? 'error' : 'loading'} errorMessage={series.status === 'error' ? series.message : undefined} onRetry={retry}>
+        <ChartCard reference="1.13" title={t('overview.attendanceTime')} subtitle={t('overview.attendanceHelp')} state={series.status === 'ready' ? 'ready' : series.status === 'error' ? 'error' : 'loading'} errorMessage={series.status === 'error' ? series.message : undefined} onRetry={retryAll}>
           <LineChart points={trend} description={t('overview.attendanceDescription')} />
         </ChartCard>
 
