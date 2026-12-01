@@ -80,7 +80,7 @@ export function Morarji({backend, context, service: injectedService, overview: i
 
   const stats = report.status === 'ready' ? report.value : null;
   const yearStat = stats?.morarji?.find(row => row.academicYear === year?.id);
-  const pending = yearStat ? (yearStat.knownPassed ? yearStat.members - yearStat.knownPassed : null) : null;
+  const pending = yearStat ? yearStat.members - yearStat.knownPassed : null;
   const trend = (stats?.morarjiYears ?? []).map(y => ({label: yearLabelOf.get(y.academicYear) ?? y.academicYear, value: y.passed})).sort((a, b) => a.label.localeCompare(b.label));
 
   const yearGroups = (stats?.morarji ?? []).filter(row => row.academicYear && yearLabelOf.has(row.academicYear))
