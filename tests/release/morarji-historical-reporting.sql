@@ -14,6 +14,10 @@ SELECT core_test.assert_true((SELECT (x->>'members')::int=f.expected_count
  FROM old_morarji f JOIN mass_core.academic_years y ON y.id=f.academic_year_id,
  LATERAL jsonb_array_elements(mass_api.reviewed_chart_metrics(ARRAY[f.centre_id],y.ends_before-1,(y.ends_before-interval '1 month')::date,y.ends_before,y.id)->'morarji') x
  WHERE x->>'academicYear'=f.academic_year_id::text),'historical membership contributes independently of current grade');
+SELECT core_test.assert_true((SELECT EXISTS(
+ SELECT 1 FROM jsonb_array_elements(mass_api.morarji_roster_page(f.academic_year_id,ARRAY[f.centre_id],false,'','student',false,0,500)->'rows') r
+ WHERE r->>'membership'=f.id::text AND r->>'editable'='false') FROM old_morarji f),
+ 'historical membership remains visible and read-only after a grade change');
 RESET ROLE;
 SELECT core_test.assert_true((SELECT grade_label='6' FROM mass_core.enrolments WHERE id=(SELECT enrolment_id FROM old_morarji)),'reporting did not rewrite the linked grade');
 ROLLBACK;

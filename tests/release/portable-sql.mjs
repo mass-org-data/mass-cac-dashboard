@@ -20,10 +20,11 @@ const adminMigrations=['20261127120000_admin_catalog.sql','20261127121000_admin_
 const morarjiRoster='20261130110000_morarji_grade_five_roster.sql';
 const historicalReporting='20261201073922_historical_reporting_cards.sql';
 const morarjiHistory='20261201100253_morarji_historical_membership_reporting.sql';
+const morarjiHistoryRoster='20261201101335_morarji_historical_roster_visibility.sql';
 const visitConductedBy='20261122180000_visit_conducted_by.sql';
 try {
  await db.exec(read('tests/core/bootstrap.sql'));
- for(const name of fs.readdirSync(path.join(root,'supabase/migrations')).filter(n=>n.endsWith('.sql')&&![phase7,phase8,phase8Compatibility,phase8ContextRetirement,visitConductedBy,morarjiRoster,historicalReporting,morarjiHistory,...adminMigrations].includes(n)).sort())await db.exec(read('supabase/migrations/'+name));
+ for(const name of fs.readdirSync(path.join(root,'supabase/migrations')).filter(n=>n.endsWith('.sql')&&![phase7,phase8,phase8Compatibility,phase8ContextRetirement,visitConductedBy,morarjiRoster,historicalReporting,morarjiHistory,morarjiHistoryRoster,...adminMigrations].includes(n)).sort())await db.exec(read('supabase/migrations/'+name));
  await db.exec(read('supabase/proposals/202611030024_reviewed_chart_metrics.sql'));
  // The efficiency migration upgrades the installed function only, so a fresh database applies it again after the reviewed proposal.
  await db.exec(read('supabase/migrations/20261114130000_reviewed_chart_metrics_efficiency.sql'));
@@ -166,6 +167,11 @@ try {
  assert.deepEqual((await db.query("SELECT md5(pg_get_functiondef('mass_api.reviewed_chart_metrics(uuid[],date,date,date,uuid,text,text,text,integer,integer)'::regprocedure)) hash")).rows,beforeHistory);
  await db.exec(historyPatch);
  await db.exec('BEGIN;'+read('supabase/activation/seal.sql')+'COMMIT;');
+ const rosterHistoryPatch=read('supabase/migrations/'+morarjiHistoryRoster);
+ const beforeRosterHistory=(await db.query("SELECT md5(pg_get_functiondef('mass_api.morarji_roster_page(uuid,uuid[],boolean,text,text,boolean,integer,integer)'::regprocedure)) hash")).rows;
+ await db.exec(rosterHistoryPatch.replace(/COMMIT;\s*$/,'ROLLBACK;'));
+ assert.deepEqual((await db.query("SELECT md5(pg_get_functiondef('mass_api.morarji_roster_page(uuid,uuid[],boolean,text,text,boolean,integer,integer)'::regprocedure)) hash")).rows,beforeRosterHistory);
+ await db.exec(rosterHistoryPatch);
  await runSqlScript(db,read('tests/release/morarji-historical-reporting.sql'));
  console.log('PASS historical Morarji memberships survive CAC grade changes without changing outcomes or write eligibility');
 } finally {await db.close();fs.rmSync(out,{recursive:true,force:true});}
