@@ -18,10 +18,10 @@ const report: Report = {
   quarters: [{quarter: 2, n: 1000, mean: 16.2, above20: 438}],
   centres: centres.map((c, i) => ({id: c.id, children: 10 + i, attendance: {p: 1, a: 0, l: 0, excluded: 0, percentage: i === 3 ? null : 80 + i}, quarters: [{quarter: 2, n: i === 2 ? 0 : 5, mean: 15 + i}]})),
 };
-const learning = {engagement_present: 75, engagement_expected: 100, engagement_rate: 75, score_n: 1100, score_mean: 16.4, centres: centres.map((c, i) => ({centre_id: c.id, engagement_rate: 70 + i, score_mean: 15 + i}))};
+const learning = {engagement_present: 75, engagement_expected: 100, engagement_rate: 75 as number | null, score_n: 1100, score_mean: 16.4, centres: centres.map((c, i) => ({centre_id: c.id, engagement_rate: 70 + i, score_mean: 15 + i}))};
 
-function setup(options: {capabilities?: {reviewedCharts: boolean; reviewedAttendanceSeries: boolean}; service?: Partial<OverviewService>; role?: string} = {}) {
-  const rpc = vi.fn(async (name: string) => name === 'annual_learning_metrics' ? learning : []);
+function setup(options: {capabilities?: {reviewedCharts: boolean; reviewedAttendanceSeries: boolean}; service?: Partial<OverviewService>; role?: string; learning?: typeof learning} = {}) {
+  const rpc = vi.fn(async (name: string) => name === 'annual_learning_metrics' ? options.learning ?? learning : []);
   const backend = {
     rpc,
     readReferences: vi.fn(async () => refs),
@@ -41,6 +41,41 @@ function setup(options: {capabilities?: {reviewedCharts: boolean; reviewedAttend
 }
 
 describe('Overview', () => {
+  it('shows a calculated zero for 1.7 using the latest recorded month, including a 0% attendance month', async () => {
+    const monthly = {...report, bands: {available: true, classified: 12, unclassified: 2, counts: {below15: 0}}};
+    const {service} = setup({service: {report: vi.fn(async () => monthly), series: vi.fn(async () => ({'2026-09': 80, '2026-10': 0, '2026-11': null}))}});
+    await waitFor(() => expect(screen.getByRole('group', {name: 'Students with low attendance'})).toHaveTextContent('October 2026'));
+    const card = screen.getByRole('group', {name: 'Students with low attendance'});
+    expect(within(card).getByText('0')).toBeInTheDocument();
+    expect(card).not.toHaveTextContent('—');
+    expect(card).toHaveTextContent('12 students classified, 2 unknown');
+    expect(service.report).toHaveBeenCalledWith(expect.objectContaining({month: '2026-10'}), expect.objectContaining({period: undefined}));
+  });
+
+  it('keeps 1.7 unknown when attendance exists but complete calendar coverage is unavailable', async () => {
+    setup({service: {report: vi.fn(async () => ({...report, bands: {available: false, classified: 0, unclassified: 12, counts: {below15: 0}}}))}});
+    await waitFor(() => expect(screen.getByRole('group', {name: 'Students with low attendance'})).toHaveTextContent('scheduled-day coverage is missing or incomplete'));
+    const card = screen.getByRole('group', {name: 'Students with low attendance'});
+    expect(card).toHaveTextContent('—');
+    expect(within(card).queryByText('0')).not.toBeInTheDocument();
+  });
+
+  it('does not request a monthly calculation when the selected year has no recorded attendance', async () => {
+    const {service} = setup({service: {series: vi.fn(async () => ({}))}});
+    await waitFor(() => expect(screen.getByRole('group', {name: 'Students with low attendance'})).toHaveTextContent('No classroom attendance recorded'));
+    expect(screen.getByRole('group', {name: 'Students with low attendance'})).toHaveTextContent('—');
+    expect(service.report).toHaveBeenCalledTimes(1);
+  });
+  it('shows zero engagement for recorded absences and a dash when there are no Activity Day marks', async () => {
+    const first = setup({learning: {...learning, engagement_present: 0, engagement_expected: 10, engagement_rate: 0}});
+    await waitFor(() => expect(screen.getByRole('group', {name: 'Activity Day engagement'})).toHaveTextContent('0.0%'));
+    expect(screen.getByRole('group', {name: 'Activity Day engagement'})).not.toHaveTextContent('—');
+    first.unmount();
+    setup({learning: {...learning, engagement_present: 0, engagement_expected: 0, engagement_rate: null}});
+    await waitFor(() => expect(screen.getByRole('group', {name: 'Activity Day engagement'})).toHaveTextContent('No Activity Day attendance marks recorded'));
+    expect(screen.getByRole('group', {name: 'Activity Day engagement'})).toHaveTextContent('—');
+    expect(screen.getByRole('group', {name: 'Activity Day engagement'})).not.toHaveTextContent('0.0%');
+  });
   it('shows the eight numbered scorecards with the report values', async () => {
     setup();
     await screen.findByRole('group', {name: 'Students enrolled'});
@@ -93,7 +128,7 @@ describe('Overview', () => {
       const last = vi.mocked(service.report).mock.calls.at(-1)![0];
       expect(last.centres).toEqual(['c2', 'c4', 'c6', 'c8', 'c10', 'c12']);
     });
-    const env = vi.mocked(service.report).mock.calls.at(-1)![1];
+    const env = vi.mocked(service.report).mock.calls.findLast(call => call[1].period !== undefined)![1];
     expect(env.period).toEqual({on: '2026-11-14', from: '2026-04-01', until: '2027-04-01'});
   });
 
