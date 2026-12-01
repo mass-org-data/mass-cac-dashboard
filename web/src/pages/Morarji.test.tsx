@@ -22,14 +22,14 @@ const learner = (id: string, name: string, result: Partial<RosterRow> = {}): Ros
   enrolment_version:1, membership:null, version:0, applied:null, appeared:null, passed:null, editable:true, ...result,
 });
 
-function setup(role = 'Teacher', failure?: {code: string}, writes = true) {
+function setup(role = 'Teacher', failure?: {code: string}, writes = true, data: Report = report) {
   let rows = [learner('1','Anu',{membership:'record-1',version:3,applied:true,appeared:true,passed:false}),
     learner('2','Bina'),learner('3','Chinmay',{membership:'record-3',version:1,applied:false,editable:false})];
   const context: ProgrammeContext = {user_id:'user',role,capabilities:{export:role==='Leadership'},
     centres:[{id:'one',label:'Centre One',can_write:true}, ...(role==='Leadership' ? [{id:'two',label:'Centre Two',can_write:true}] : [])]};
   const backend = {rpc:vi.fn(),readReferences:vi.fn(async () => ({academic_years:years,assessment_periods:[],assessment_definitions:[]})),
     readCapabilities:vi.fn(async () => ({reviewedCharts:true,writes:{morarji:writes}}))} as unknown as LiveBackend;
-  const overview = {report:vi.fn(async () => report),clear:vi.fn()} as unknown as OverviewService;
+  const overview = {report:vi.fn(async () => data),clear:vi.fn()} as unknown as OverviewService;
   const page = vi.fn(async (year: string, _centres: string[], training: boolean, request: TableRequest) => {
     const found = (year==='current'?rows:[learner('past','Historical learner',{membership:'record-past',applied:true})])
       .filter(row => (!training || row.applied===true) && (!request.query || row.student_id?.includes(request.query)));
@@ -126,7 +126,14 @@ it('keeps the year-on-year chart, the selected-year totals and unrecorded result
   await user.selectOptions(screen.getByLabelText('Academic year'),'old');
   expect(await screen.findByText('Historical learner')).toBeVisible();
   expect(screen.getByRole('group',{name:'Children passed'})).toHaveTextContent('Not recorded');
+  expect(screen.getByRole('group',{name:'Results pending'})).toHaveTextContent('1');
   expect(screen.queryByText(/reviewed report label|Cohort/i)).not.toBeInTheDocument();
+});
+
+it('shows zero pending results when every recorded member has a known outcome', async () => {
+  setup('Teacher',undefined,true,{...report,morarji:report.morarji!.map(row => ({...row,knownPassed:row.members}))});
+  await table();
+  await waitFor(() => expect(within(screen.getByRole('group',{name:'Results pending'})).getByText('0')).toBeVisible());
 });
 
 it('renders results without editing when the Morarji gate is disabled', async () => {
