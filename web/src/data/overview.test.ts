@@ -1,5 +1,5 @@
 import {describe, expect, it, vi} from 'vitest';
-import {createOverviewService, isFutureMonth, type Environment, type Selection} from './overview';
+import {createOverviewService, isFutureMonth, lowAttendanceCount, type Environment, type Selection} from './overview';
 import type {Rpc} from '../session/backend';
 import {missingFunction} from '../test/legacy';
 
@@ -24,6 +24,32 @@ function fakeRpc(options: {shiftCounts?: boolean} = {}) {
 }
 
 describe('Overview service', () => {
+  it('separates annual and monthly reports with otherwise identical filters', async () => {
+    const {rpc, calls} = fakeRpc();
+    const service = createOverviewService(rpc);
+    await service.report(selection(), env({period: {on: '2026-11-14', from: '2026-04-01', until: '2027-04-01'}}));
+    await service.report(selection(), env());
+    expect(calls).toHaveLength(2);
+    expect(calls[0].args.p_from).toBe('2026-04-01');
+    expect(calls[1].args.p_from).toBe('2026-11-01');
+  });
+
+  it('keeps monthly trend fallback monthly when Overview uses an annual window', async () => {
+    const {rpc, calls} = fakeRpc();
+    await createOverviewService(rpc).series(selection(), env({hasSeries: false, period: {on: '2026-11-14', from: '2026-04-01', until: '2027-04-01'}}));
+    expect(calls.map(call => call.args.p_from)).toEqual(months.slice(0, 8).map(month => `${month}-01`));
+    expect(calls.at(-1)!.args.p_until).toBe('2026-12-01');
+  });
+
+  it('preserves a classified zero and never fills missing or unclassifiable attendance with zero', () => {
+    const base = reportFor(5);
+    expect(lowAttendanceCount({...base, bands: {available: true, classified: 5, unclassified: 0, counts: {below15: 0}}})).toBe(0);
+    expect(lowAttendanceCount({...base, bands: {available: true, classified: 5, unclassified: 0, counts: {below15: 3}}})).toBe(3);
+    expect(lowAttendanceCount({...base, bands: {available: false, classified: 0, unclassified: 5, counts: {below15: 0}}})).toBeNull();
+    expect(lowAttendanceCount({...base, bands: {available: true, classified: 0, unclassified: 5, counts: {below15: 0}}})).toBeNull();
+    expect(lowAttendanceCount(base)).toBeNull();
+    expect(lowAttendanceCount(null)).toBeNull();
+  });
   it('asks for one report, one small shift-count call and one series call, never per-centre calls', async () => {
     const {rpc, calls} = fakeRpc();
     const service = createOverviewService(rpc);

@@ -30,11 +30,21 @@ export interface Report {
   grades: Record<string, number>;
   genders: Record<string, number>;
   attendance: {p: number; a: number; l: number; excluded: number; percentage: number | null};
+  bands?: {available: boolean; classified: number; unclassified: number; counts: {below15: number}};
   quarters: QuarterStat[];
   changes?: RoundChange | null;
   morarji?: MorarjiCohort[];
   morarjiYears?: MorarjiYear[];
   centres: CentreStat[];
+}
+
+/** A zero count is meaningful only when the server could classify actual records. */
+export function lowAttendanceCount(report: Report | null): number | null {
+  const bands = report?.bands;
+  const count = bands?.counts?.below15;
+  return bands?.available === true && Number.isInteger(bands.classified) && bands.classified > 0
+    && typeof count === 'number' && Number.isInteger(count) && count >= 0 && count <= bands.classified
+    ? count : null;
 }
 export type Series = Record<string, number | null>;
 export interface ShiftCounts {Morning: number | null; Evening: number | null}
@@ -69,7 +79,7 @@ export function createOverviewService(rpc: Rpc, limit: (job: () => Promise<unkno
   function report(selection: Selection, env: Environment): Promise<Report> {
     const {from, until} = env.period ?? monthWindow(selection.month);
     const on = env.period?.on ?? reportingDay(selection.month, env.today);
-    const key = JSON.stringify(['report', env.yearId, env.today, env.fromQuarter, env.toQuarter, selection]);
+    const key = JSON.stringify(['report', env.yearId, env.today, env.fromQuarter, env.toQuarter, selection, env.period]);
     return remember(key, () => queued(() => rpc<Report>('reviewed_chart_metrics', {
       p_centres: selection.centres, p_on: on, p_from: from, p_until: until, p_year: env.yearId,
       p_grade: selection.grade, p_shift: selection.shift, p_gender: selection.gender, p_earlier: env.fromQuarter, p_later: env.toQuarter,
@@ -106,7 +116,7 @@ export function createOverviewService(rpc: Rpc, limit: (job: () => Promise<unkno
         return Object.fromEntries(rows.map(row => [row.month, row.percentage === null ? null : Number(row.percentage)]));
       }
       // Older backend: one full report per month, still two at a time.
-      const reports = await Promise.all(elapsed.map(month => report({...selection, month}, env)));
+      const reports = await Promise.all(elapsed.map(month => report({...selection, month}, {...env, period: undefined})));
       return Object.fromEntries(elapsed.map((month, index) => [month, reports[index].attendance.percentage === null ? null : Number(reports[index].attendance.percentage)]));
     });
   }

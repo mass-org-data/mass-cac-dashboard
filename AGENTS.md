@@ -2,6 +2,13 @@
 
 This file is the reusable working context for coding agents. Read it before changing the repository. Treat dated deployment and PR details as a snapshot: fetch the remotes and inspect GitHub, Vercel, and Supabase before acting on them.
 
+## Production release (30 November 2026)
+
+- PR #36 merged staging into `main` at `f4d0e9d`. Vercel Production is Ready and the served release metadata matched that commit and Production Supabase `pbkwpfdpdtelmvbkzgvx`.
+- All six reviewed migrations passed a rollback-only dry run and committed in order with the activation seal and canonical ledger entries. The ledger increased from 64 to 70 entries and the stored SQL matched the reviewed source. Checked Morarji identities, outcomes and audit counts were preserved.
+- Production `leadership-admin` v2 is Active. Signed-in Leadership loaded the catalogue and directory before merge, then opened Administration and Centre Management on the released frontend and signed out. Production CORS and anonymous denial passed. The approved Auth hook remains enabled.
+- Student deletion is disabled in Production, rechecked on 1 December. It requires separate authorization to activate. See `docs/releases/2026-11-30/PRODUCTION-DATABASE-PR-36.md` for the release evidence.
+
 ## Current handover (30 November 2026)
 
 - Admin management and year-based Morarji membership were delivered on `feature/admin-morarji-ui` and are running on staging Preview against synthetic Supabase `nilzfsahxoxibvrwsqkd`. `leadership-admin` v4 is active. Release evidence is in `docs/releases/2026-11-27/ADMIN-CATALOG-AND-CREDENTIALS.md`.

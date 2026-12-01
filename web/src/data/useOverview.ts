@@ -17,7 +17,7 @@ export function useOverview(service: OverviewService, selection: Selection | nul
   const [attempt, setAttempt] = useState(0);
   const latest = useRef(0);
   const retry = useCallback(() => setAttempt(value => value + 1), []);
-  const selectionKey = JSON.stringify([selection, env?.yearId, env?.today, env?.fromQuarter, env?.toQuarter, env?.hasSeries]);
+  const selectionKey = JSON.stringify([selection, env?.yearId, env?.today, env?.fromQuarter, env?.toQuarter, env?.hasSeries, env?.period]);
 
   useEffect(() => {
     if (!selection || !env || selection.centres.length === 0) { setReport(idle); setShifts(idle); setSeries(idle); return; }
