@@ -18,10 +18,11 @@ const phase8ContextRetirement='20261121190000_permission_context_retirement.sql'
 // Replaces record_visit, which the Phase 8 file recreates, so a fresh replay applies it after Phase 8 (hosted databases already apply by timestamp).
 const adminMigrations=['20261127120000_admin_catalog.sql','20261127121000_admin_credentials.sql','20261127122000_morarji_academic_year_membership.sql'];
 const morarjiRoster='20261130110000_morarji_grade_five_roster.sql';
+const historicalReporting='20261201073922_historical_reporting_cards.sql';
 const visitConductedBy='20261122180000_visit_conducted_by.sql';
 try {
  await db.exec(read('tests/core/bootstrap.sql'));
- for(const name of fs.readdirSync(path.join(root,'supabase/migrations')).filter(n=>n.endsWith('.sql')&&![phase7,phase8,phase8Compatibility,phase8ContextRetirement,visitConductedBy,morarjiRoster,...adminMigrations].includes(n)).sort())await db.exec(read('supabase/migrations/'+name));
+ for(const name of fs.readdirSync(path.join(root,'supabase/migrations')).filter(n=>n.endsWith('.sql')&&![phase7,phase8,phase8Compatibility,phase8ContextRetirement,visitConductedBy,morarjiRoster,historicalReporting,...adminMigrations].includes(n)).sort())await db.exec(read('supabase/migrations/'+name));
  await db.exec(read('supabase/proposals/202611030024_reviewed_chart_metrics.sql'));
  // The efficiency migration upgrades the installed function only, so a fresh database applies it again after the reviewed proposal.
  await db.exec(read('supabase/migrations/20261114130000_reviewed_chart_metrics_efficiency.sql'));
@@ -149,4 +150,13 @@ try {
  await db.exec('BEGIN;'+read('supabase/activation/seal.sql')+'COMMIT;');
  await runSqlScript(db,read('tests/security/morarji-roster.sql'));
  console.log('PASS Morarji Grade 5 migration, scoped roster, atomic saves and confirmation');
+ const historicalSql=read('supabase/migrations/'+historicalReporting);
+ const reportingBefore=(await db.query("SELECT proname,md5(pg_get_functiondef(oid)) hash FROM pg_proc WHERE pronamespace='mass_api'::regnamespace AND proname IN ('annual_learning_metrics','visit_coverage','dashboard_table_page') ORDER BY proname")).rows;
+ await db.exec(historicalSql.replace(/COMMIT;\s*$/,'ROLLBACK;'));
+ assert.deepEqual((await db.query("SELECT proname,md5(pg_get_functiondef(oid)) hash FROM pg_proc WHERE pronamespace='mass_api'::regnamespace AND proname IN ('annual_learning_metrics','visit_coverage','dashboard_table_page') ORDER BY proname")).rows,reportingBefore);
+ assert.equal((await db.query("SELECT to_regprocedure('mass_api.annual_learning_metrics_v2(uuid[],uuid,text,text,text)') f")).rows[0].f,null);
+ await db.exec(historicalSql);
+ await db.exec('BEGIN;'+read('supabase/activation/seal.sql')+'COMMIT;');
+ await runSqlScript(db,read('tests/release/historical-reporting.sql'));
+ console.log('PASS combined historical activity and visit metrics, deduplication, filters, table parity and private raw evidence');
 } finally {await db.close();fs.rmSync(out,{recursive:true,force:true});}

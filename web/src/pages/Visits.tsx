@@ -3,6 +3,8 @@ import {useCallback, useEffect, useMemo, useState} from 'react';
 import {AsyncState} from '../components/AsyncState';
 import {DataTable, type Column} from '../components/DataTable';
 import {Scorecard, type ScorecardState} from '../components/Scorecard';
+import {ChartCard} from '../components/ChartCard';
+import {ColumnChart} from '../components/charts/ColumnChart';
 import {Button} from '../components/ui/button';
 import {Dialog, DialogContent, DialogDescription, DialogTitle} from '../components/ui/dialog';
 import {Input} from '../components/ui/input';
@@ -75,7 +77,7 @@ export function Visits({backend, context, role, service: injected, tables: injec
   const officerBlocked = role === 'Cluster Officer' && boot.status === 'ready' && officerIds.length === 0;
 
   useEffect(() => {
-    if (boot.status !== 'ready' || !month || officerBlocked) return;
+    if (boot.status !== 'ready' || !month) return;
     let live = true;
     setData({status: 'loading'});
     const ids = selected.map(c => c.id);
@@ -86,14 +88,16 @@ export function Visits({backend, context, role, service: injected, tables: injec
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [service, key, refreshKey, boot.status]);
 
-  const afterSave = useCallback(async (message: string) => { setRefreshKey(k => k + 1); setNotice(message); }, []);
+  const afterSave = useCallback(async (message: string) => { service.clear?.(); setRefreshKey(k => k + 1); setNotice(message); }, [service]);
 
   const rows = data.status === 'ready' ? data.value.summary : null;
   const observed = Boolean(rows?.some(r => num(r.recorded_count) > 0));
   const count = (shift: 'morning' | 'evening') => (rows && observed ? rows.reduce((n, r) => n + num(r[shift]), 0) : null);
   const morning = count('morning'), evening = count('evening');
   const actual = observed ? (filters.shift === 'Morning' ? morning : filters.shift === 'Evening' ? evening : (morning ?? 0) + (evening ?? 0)) : null;
-  const achieved = rows && observed ? rows.filter(r => r.achieved).length : null;
+  const achieved = rows && observed ? rows.filter(r => filters.shift === 'Morning' ? num(r.morning) >= r.target_morning : filters.shift === 'Evening' ? num(r.evening) >= r.target_evening : r.achieved).length : null;
+  const historical = rows && observed ? rows.reduce((n, r) => n + num((filters.shift === 'Morning' ? r.historical_morning : filters.shift === 'Evening' ? r.historical_evening : r.historical_count) ?? 0), 0) : null;
+  const basis = actual !== null && historical !== null ? t('visit.reportingBasis', {completed: formatCount(actual - historical), historical: formatCount(historical)}) : undefined;
 
   const officerChoices = useMemo(() => [...new Map((data.status === 'ready' ? data.value.officers : []).map(r => [r.officer_id, r.label])).entries()], [data]);
   const tableContext = useMemo(() => month ? ({...monthWindow(month), officer, shift: filters.shift || null}) : ({from: '', until: '', officer, shift: filters.shift || null}), [month, officer, filters.shift]);
@@ -138,7 +142,6 @@ export function Visits({backend, context, role, service: injected, tables: injec
   ], [nameOf, conductorName, t]);
 
   if (boot.status !== 'ready') return <AsyncState state={boot.status === 'error' ? 'error' : 'loading'} errorMessage={boot.status === 'error' ? boot.message : undefined} onRetry={() => setBootAttempt(n => n + 1)} loadingLabel={t('visit.preparing')} rows={5} />;
-  if (officerBlocked) return <p role="alert" className="rounded-md bg-warn-soft p-4 text-sm text-warn">{t('visit.noAssignment')}</p>;
   const canRecord = role !== 'Teacher' && boot.value.assignments.length > 0 && entryCentres.length > 0;
   const entryEnabled = boot.value.capabilities.writes?.visit_entry === true;
   const msg = data.status === 'error' ? data.message : undefined;
@@ -146,6 +149,7 @@ export function Visits({backend, context, role, service: injected, tables: injec
 
   return (
     <div className="space-y-6">
+      {officerBlocked ? <p role="alert" className="rounded-md bg-warn-soft p-4 text-sm text-warn">{t('visit.noAssignment')}</p> : null}
       <p className="text-sm text-muted">{t('visit.intro', {heading})}</p>
       <p role="status" aria-live="polite" className={notice ? 'rounded-md bg-ok-soft p-3 text-sm text-ok' : 'sr-only'}>{notice}</p>
 
@@ -159,10 +163,10 @@ export function Visits({backend, context, role, service: injected, tables: injec
       </FilterPanel>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Scorecard reference="5.1" label={t('visit.visitsCompleted')} value={data.status === 'ready' ? (actual === null ? null : formatCount(actual)) : null} state={data.status === 'ready' && actual === null ? 'unavailable' : cardState(data)} message={msg ?? t('visit.noneMonth')} />
+        <Scorecard reference="5.1" label={t('visit.visitsCompleted')} value={data.status === 'ready' ? (actual === null ? null : formatCount(actual)) : null} hint={basis} state={data.status === 'ready' && actual === null ? 'unavailable' : cardState(data)} message={msg ?? t('visit.noneMonth')} />
         <Scorecard reference="5.2" label={t('visit.morningVisits')} value={morning === null ? null : formatCount(morning)} state={data.status === 'ready' && morning === null ? 'unavailable' : cardState(data)} message={msg ?? t('visit.noneRecorded')} />
         <Scorecard reference="5.3" label={t('visit.eveningVisits')} value={evening === null ? null : formatCount(evening)} state={data.status === 'ready' && evening === null ? 'unavailable' : cardState(data)} message={msg ?? t('visit.noneRecorded')} />
-        <Scorecard reference="5.4" label={t('visit.centresMeeting')} value={achieved === null ? null : formatCount(achieved)} state={data.status === 'ready' && achieved === null ? 'unavailable' : cardState(data)} message={msg ?? t('visit.noneRecorded')} />
+        <Scorecard reference="5.4" label={t('visit.centresMeeting')} value={achieved === null ? null : formatCount(achieved)} hint={t(filters.shift ? 'visit.shiftTarget' : 'visit.bothTarget')} state={data.status === 'ready' && achieved === null ? 'unavailable' : cardState(data)} message={msg ?? t('visit.noneRecorded')} />
       </div>
       <p className="rounded-md bg-brand-soft p-3 text-sm">{t('visit.rule')}</p>
 
@@ -176,6 +180,13 @@ export function Visits({backend, context, role, service: injected, tables: injec
           state={logTable.result.status} server={logTable.server} errorMessage={logTable.error} emptyMessage={t('visit.noMonth')} onRetry={logTable.retry}
           headerActions={canRecord ? <Button size="sm" onClick={() => { setNotice(''); setRecording(true); }}>{t('visit.recordButton')}</Button> : null} />
       ) : null}
+      <ChartCard reference="5.8" title={t('visit.shiftChart')} subtitle={basis} state={data.status === 'ready' ? observed ? 'ready' : 'empty' : data.status} emptyMessage={t('visit.noneMonth')} errorMessage={msg} onRetry={() => { service.clear?.(); setRefreshKey(k => k + 1); }}>
+        <ColumnChart axis={t('visit.visitsCompleted')} description={t('visit.shiftChart')} items={[
+          ...(!filters.shift || filters.shift === 'Morning' ? [{label: t('common.morning'), value: morning}] : []),
+          ...(!filters.shift || filters.shift === 'Evening' ? [{label: t('common.evening'), value: evening}] : []),
+        ]} />
+      </ChartCard>
+
       {month && selected.length > 0 ? <HistoricalReports kind="visits" rpc={backend.rpc} centres={selected} month={month} shift={filters.shift || null} officer={officer} /> : null}
       <p className="text-xs text-muted">{t('visit.footnote')}</p>
 

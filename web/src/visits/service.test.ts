@@ -4,6 +4,16 @@ import {legacy} from '../test/legacy';
 
 const direct = (job: () => Promise<unknown>) => job();
 describe('visits service', () => {
+  it('refreshes combined coverage after a save instead of retaining the old per-service promise', async () => {
+    const rpc = vi.fn(async () => ({summary: [], officers: []}));
+    const service = createVisitsService(rpc as never, direct);
+    await service.summary(['c1'], '2026-10', null);
+    await service.officers(['c1'], '2026-10', null);
+    expect(rpc).toHaveBeenCalledTimes(1);
+    service.clear();
+    await service.summary(['c1'], '2026-10', null);
+    expect(rpc).toHaveBeenCalledTimes(2);
+  });
   it('uses one calendar month window, including December', () => {
     expect(monthWindow('2026-11')).toEqual({from: '2026-11-01', until: '2026-12-01'});
     expect(monthWindow('2026-12')).toEqual({from: '2026-12-01', until: '2027-01-01'});
