@@ -50,7 +50,7 @@
       "missing": [
         {
           "type": "host",
-          "value": "^(preview-mass-cac-dashboard|mass-cac-dashboard-.+-mass-data-dashboard)\\.vercel\\.app$"
+          "value": "^(mass-cac-dashboard|preview-mass-cac-dashboard|mass-cac-dashboard-.+-mass-data-dashboard)\\.vercel\\.app$"
         }
       ],
       "headers": [
@@ -65,7 +65,7 @@
       "has": [
         {
           "type": "host",
-          "value": "^(preview-mass-cac-dashboard|mass-cac-dashboard-.+-mass-data-dashboard)\\.vercel\\.app$"
+          "value": "^(mass-cac-dashboard|preview-mass-cac-dashboard|mass-cac-dashboard-.+-mass-data-dashboard)\\.vercel\\.app$"
         }
       ],
       "headers": [
