@@ -23,7 +23,7 @@ const TO_QUARTER = 2; // the exam shown on the scorecards (F2), as in the curren
 
 interface Bootstrap {refs: References; capabilities: Capabilities; donors: Record<string, string | null>}
 interface CentreRow {centre_id: string; centre_label: string; children: number; percentage: number | string | null; score_n: number | string | null; score_mean: number | string | null; engagement_rate?: number | null; annual_score_mean?: number | null}
-interface AnnualLearningMetrics {engagement_present: number; engagement_expected: number; engagement_rate: number | null; score_n: number; score_mean: number | null; centres: Array<{centre_id: string; engagement_rate: number | null; score_mean: number | null}>}
+interface AnnualLearningMetrics {engagement_present: number; engagement_expected: number; engagement_rate: number | null; historical_expected?: number; historical_missing?: number; activity_months?: string[]; score_n: number; score_mean: number | null; centres: Array<{centre_id: string; engagement_rate: number | null; score_mean: number | null}>}
 const EMPTY_DONORS: Record<string, string | null> = {};
 
 const sliceState = <T,>(slice: Slice<T>): LoadState => slice.status === 'ready' ? 'ready' : slice.status === 'error' ? 'error' : slice.status === 'future' ? 'empty' : 'loading';
@@ -72,14 +72,15 @@ export function Overview({backend, context, role, service: injected, tables: inj
     if (!year || selected.length === 0) { setLearning({status: 'ready', value: {engagement_present: 0, engagement_expected: 0, engagement_rate: null, score_n: 0, score_mean: null, centres: []}}); return; }
     let live = true;
     setLearning({status: 'loading'});
-    Promise.resolve(backend.rpc<AnnualLearningMetrics>('annual_learning_metrics', {p_centres: selected.map(c => c.id), p_year: year.id}))
+    Promise.resolve(backend.rpc<AnnualLearningMetrics>('annual_learning_metrics_v2', {p_centres: selected.map(c => c.id), p_year: year.id,
+      p_shift: role === 'Leadership' ? null : filters.shift || null, p_grade: role === 'Leadership' ? null : filters.grade || null, p_gender: role === 'Leadership' ? null : filters.gender || null}))
       .then(value => {
         if (!value || !Array.isArray(value.centres) || !Number.isFinite(Number(value.engagement_present)) || !Number.isFinite(Number(value.engagement_expected)) || !Number.isFinite(Number(value.score_n))) throw new Error('Unexpected annual learning metrics response.');
         if (live) setLearning({status: 'ready', value});
       })
       .catch(error => { if (live) setLearning({status: 'error', message: error instanceof Error ? error.message : t('overview.prepareFailed')}); });
     return () => { live = false; };
-  }, [backend, selected, year, t, metricAttempt]);
+  }, [backend, selected, year, t, metricAttempt, role, filters.shift, filters.grade, filters.gender]);
 
   const configuredQuarters = useMemo(() => {
     if (boot.status !== 'ready' || !year) return new Set<number>();
@@ -170,7 +171,7 @@ export function Overview({backend, context, role, service: injected, tables: inj
           <Scorecard reference="1.6" label={t('overview.engagementRate')}
             value={learning.status === 'ready' && learning.value.engagement_expected > 0 ? formatPercent(learning.value.engagement_rate) : null}
             hint={learning.status === 'ready' ? learning.value.engagement_expected > 0
-              ? t('overview.engagementBasis', {present: formatCount(learning.value.engagement_present), expected: formatCount(learning.value.engagement_expected)})
+              ? `${t('overview.engagementBasis', {present: formatCount(learning.value.engagement_present), expected: formatCount(learning.value.engagement_expected)})} ${t('overview.engagementHistory', {count: formatCount(learning.value.historical_expected ?? 0), missing: formatCount(learning.value.historical_missing ?? 0)})}${learning.value.activity_months?.length ? ` ${learning.value.activity_months.map(monthLabel).join(', ')}.` : ''}`
               : t('overview.engagementMissing') : undefined}
             state={cardState(learning)} message={learning.status === 'error' ? learning.message : undefined} />
           <Scorecard reference="1.7" label={t('overview.lowAttendance')} value={lowAttendance.status === 'ready' ? formatCount(lowCount) : null}

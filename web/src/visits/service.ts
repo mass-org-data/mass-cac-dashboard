@@ -5,7 +5,7 @@ import {createLimiter} from '../../../src/live/limiter.js';
 import type {Rpc} from '../session/backend';
 import {chunk, isMissingFunction} from '../lib/batched';
 
-export interface SummaryRow {centre_id: string; morning: number | string; evening: number | string; target_morning: number; target_evening: number; achieved: boolean; recorded_count: number | string}
+export interface SummaryRow {centre_id: string; morning: number | string; evening: number | string; target_morning: number; target_evening: number; achieved: boolean; recorded_count: number | string; historical_count?: number | string; completed_count?: number | string; historical_morning?: number | string; historical_evening?: number | string}
 export interface OfficerRow {centre_id: string; officer_id: string; label: string; morning: number | string; evening: number | string; recorded_count: number | string}
 export interface VisitRow {id: string; centre_id: string; officer_id: string; shift_code: string; visit_date: string; status: string; feedback: string; next_action: string; row_version: number; conducted_by?: string | null}
 export interface Assignment {id: string; centre_id: string; officer_id: string; shift_scope: string; starts_on: string; ends_before: string | null}
@@ -39,6 +39,7 @@ export function createVisitsService(rpc: Rpc, limit: (job: () => Promise<unknown
     return pending;
   };
   return {
+    clear: () => coverage.clear(),
     assignments: () => rpc<Assignment[]>('get_visit_assignments'),
     async summary(centres: string[], month: string, officer: string | null): Promise<SummaryRow[]> {
       if (batched && centres.length) {

@@ -33,15 +33,33 @@ function setup(options: {role?: string; writes?: Record<string, boolean>; summar
 }
 
 describe('Visits page', () => {
+  it('connects historical entries to the main cards, chart and coverage without calling them completed', async () => {
+    const user = userEvent.setup();
+    setup({summary: [{...sum('c1', 2, 2), historical_count: 4, historical_morning: 2, historical_evening: 2, completed_count: 0}]});
+    const card = await screen.findByRole('group', {name: 'Visits recorded'});
+    await waitFor(() => expect(card).toHaveTextContent('0 completed dashboard visits + 4 historical entries'));
+    expect(card).toHaveTextContent('4');
+    expect(await screen.findByRole('img', {name: /Recorded visits by shift.*Morning 2, Evening 2/})).toBeInTheDocument();
+    expect(screen.getByRole('group', {name: 'Centres meeting recorded visit target'})).toHaveTextContent('1');
+    await user.selectOptions(screen.getByLabelText('Shift'), 'Morning');
+    expect(card).toHaveTextContent('0 completed dashboard visits + 2 historical entries');
+    expect(screen.getByRole('group', {name: 'Centres meeting recorded visit target'})).toHaveTextContent('At least 2 recorded visits in the selected shift');
+  });
+
+  it('shows a real zero when recorded visits do not meet the selected shift target', async () => {
+    setup({summary: [{...sum('c1', 0, 1), historical_count: 1, historical_morning: 0, historical_evening: 1}]});
+    await waitFor(() => expect(screen.getByRole('group', {name: 'Morning-shift visits recorded'})).toHaveTextContent('0'));
+    expect(screen.getByRole('group', {name: 'Centres meeting recorded visit target'})).not.toHaveTextContent('—');
+  });
   it('shows completed counts, target and coverage from the server summary', async () => {
     setup();
     const coverage = await screen.findByRole('table', {name: 'Centre coverage'});
-    expect(screen.getByRole('group', {name: 'Visits completed'})).toHaveTextContent('5');
+    expect(screen.getByRole('group', {name: 'Visits recorded'})).toHaveTextContent('5');
     expect(screen.queryByText(/Standard target 8/)).not.toBeInTheDocument();
     expect(within(coverage).getByText('Recorded target achieved')).toBeInTheDocument();
     expect(within(coverage).getByText('Recorded target not achieved')).toBeInTheDocument();
   });
-  it('reports historical entries for the selected shift without adding them to completed visits', async () => {
+  it('keeps the source appendix without locally adding its counts to the already combined main summary', async () => {
     const user = userEvent.setup();
     const {backend} = setup();
     const rpc = vi.mocked(backend.rpc);
@@ -55,7 +73,7 @@ describe('Visits page', () => {
     expect(rpc).toHaveBeenLastCalledWith('historical_visit_summary', {
       p_centres: ['c1', 'c2'], p_month: '2026-10-01', p_shift: 'Morning', p_officer: 'o1',
     });
-    expect(screen.getByRole('group', {name: 'Visits completed'})).toHaveTextContent('3');
+    expect(screen.getByRole('group', {name: 'Visits recorded'})).toHaveTextContent('3');
   });
   it('asks only for the officer own coverage as a Cluster Officer', async () => {
     const {service} = setup();
