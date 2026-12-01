@@ -16,8 +16,8 @@ test('access verification distinguishes authorization denial from transport fail
  assert.equal(isAuthorizationFailure({status:0}),false);
 });
 
-// vercel.json has three header rules: the common security headers, the strict policy (everything except preview hosts, which is
-// Production) and a relaxed policy only for preview hosts, so the Vercel toolbar (comments) can load there and nowhere else.
+// vercel.json has common security headers and mutually exclusive CSP rules. The toolbar policy
+// applies to the production domain and approved preview hosts; every other host stays strict.
 const rules=async()=>{
  const config=JSON.parse(await readFile('vercel.json','utf8'));
  const all=config.headers.filter(rule=>rule.source==='/(.*)');
@@ -50,22 +50,22 @@ test('connect-src of the strict policy allows exactly self plus the approved Sup
  assert.equal(strict.includes('vercel'),false);
 });
 
-test('exactly one policy applies to a host: strict unless the host is a preview host, relaxed only for preview hosts',async()=>{
+test('exactly one policy applies to a host: toolbar access only on production and approved preview hosts',async()=>{
  const {strictRule,relaxedRule,all}=await rules();
  assert.equal(all.filter(rule=>rule.headers.some(h=>h.key==='Content-Security-Policy')).length,2);
  assert.deepEqual(strictRule.missing,relaxedRule.has);                       // the same condition, opposite sense
  assert.equal(relaxedRule.has.length,1);
  assert.equal(relaxedRule.has[0].type,'host');
- const preview=new RegExp(relaxedRule.has[0].value);
- assert.equal(preview.test('mass-cac-dashboard.vercel.app'),false);          // Production is never relaxed
- for(const host of ['preview-mass-cac-dashboard.vercel.app','mass-cac-dashboard-ngjzqyqp0-mass-data-dashboard.vercel.app','mass-cac-dashboard-git-feature-verce-5ac113-mass-data-dashboard.vercel.app'])assert.equal(preview.test(host),true,host);   // staging domain, deployment URL, branch URL
- for(const host of ['preview-mass-cac-dashboard.vercel.app.evil.com','xpreview-mass-cac-dashboard.vercel.app','mass-cac-dashboard-mass-data-dashboard.vercel.app.evil.com','mass-cac-dashboard.com'])assert.equal(preview.test(host),false,host);
- assert.equal(preview.test('mass-cac-dashboard.vercel.app.evil.com'),false);
- assert.equal(preview.test('evil.com'),false);
+ const toolbarHost=new RegExp(relaxedRule.has[0].value);
+ assert.equal(toolbarHost.test('mass-cac-dashboard.vercel.app'),true);       // Production toolbar is explicitly enabled
+ for(const host of ['preview-mass-cac-dashboard.vercel.app','mass-cac-dashboard-ngjzqyqp0-mass-data-dashboard.vercel.app','mass-cac-dashboard-git-feature-verce-5ac113-mass-data-dashboard.vercel.app'])assert.equal(toolbarHost.test(host),true,host);   // staging domain, deployment URL, branch URL
+ for(const host of ['preview-mass-cac-dashboard.vercel.app.evil.com','xpreview-mass-cac-dashboard.vercel.app','mass-cac-dashboard-mass-data-dashboard.vercel.app.evil.com','mass-cac-dashboard.com','other-project.vercel.app','xmass-cac-dashboard.vercel.app','mass-cac-dashboard.vercelXapp'])assert.equal(toolbarHost.test(host),false,host);
+ assert.equal(toolbarHost.test('mass-cac-dashboard.vercel.app.evil.com'),false);
+ assert.equal(toolbarHost.test('evil.com'),false);
  assert.match(relaxedRule.has[0].value,/^\^.*\$$/);                           // anchored: no partial host matches
 });
 
-test('the preview policy only adds the Vercel toolbar hosts and keeps every other protection',async()=>{
+test('the toolbar policy only adds the Vercel toolbar hosts and keeps every other protection',async()=>{
  const {strict,relaxed}=await rules();
  assert.deepEqual(directive(relaxed,'script-src'),["'self'",'https://vercel.live']);
  assert.equal(/unsafe-eval|unsafe-inline/.test(directive(relaxed,'script-src').join(' ')),false);
@@ -76,7 +76,7 @@ test('the preview policy only adds the Vercel toolbar hosts and keeps every othe
  assert.deepEqual(directive(relaxed,'default-src'),["'self'"]);
  for(const host of APPROVED_PROJECTS.map(ref=>`https://${ref}.supabase.co`))assert.ok(directive(relaxed,'connect-src').includes(host));
  assert.deepEqual(directive(relaxed,'frame-src'),['https://vercel.live']);
- // Everything the preview policy allows beyond the strict one must be a Vercel or Pusher host.
+ // Everything the toolbar policy allows beyond the strict one must be a Vercel or Pusher host.
  for(const name of ['connect-src','font-src','frame-src','img-src','script-src','style-src']){
   const extra=directive(relaxed,name).filter(value=>!directive(strict,name).includes(value)&&value!=="'self'");
   for(const value of extra)assert.match(value,/^(https|wss):\/\/([a-z0-9*-]+\.)?(vercel\.live|vercel\.com|pusher\.com)\/?$|^blob:$/);
