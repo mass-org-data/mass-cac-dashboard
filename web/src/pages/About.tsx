@@ -1,5 +1,6 @@
 import type {ProgrammeContext} from '../session/controller';
 import {useI18n} from '../i18n/I18n';
+import {ReportIssueLink} from '../components/ReportIssueLink';
 
 const section = 'rounded-lg border border-line bg-white p-4 shadow-sm';
 
@@ -30,6 +31,7 @@ export function About({context, role}: {context: ProgrammeContext; role: string}
           <p className="text-sm">{t('about.coverageBody')}</p>
         </section>
       </div>
+      <ReportIssueLink />
       <section aria-labelledby="about-export" className={section}>
         <h2 id="about-export" className="mb-2 text-lg font-semibold">{t('about.exportsTitle')}</h2>
         <p className="text-sm">{t(context.capabilities?.export === true ? 'about.exportsBody' : 'about.exportsLeadershipOnly')}</p>
