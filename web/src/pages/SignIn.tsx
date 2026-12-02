@@ -2,6 +2,7 @@ import {useState, type FormEvent} from 'react';
 import {Button} from '../components/ui/button';
 import {Input} from '../components/ui/input';
 import {Card} from '../components/ui/card';
+import {ReportIssueLink} from '../components/ReportIssueLink';
 import {LanguageToggle, useI18n} from '../i18n/I18n';
 
 export function SignIn({message, onSignIn}: {message?: string; onSignIn: (email: string, password: string) => Promise<void>}) {
@@ -26,6 +27,7 @@ export function SignIn({message, onSignIn}: {message?: string; onSignIn: (email:
           <Button type="submit" disabled={busy} className="w-full">{t(busy ? 'signin.submitting' : 'signin.submit')}</Button>
         </form>
         <p className="text-xs text-muted">{t('signin.access')}</p>
+        <ReportIssueLink />
       </Card>
     </main>
   );
