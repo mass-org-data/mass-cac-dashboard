@@ -1,4 +1,6 @@
 export const en = {
+  'issueReport.link': 'Report an issue',
+  'issueReport.newTab': '(opens in a new tab)',
   'history.activity': "Historical activity participation",
   'history.visits': "Historical visit records",
   'history.activityChart': "Activity participation by category",

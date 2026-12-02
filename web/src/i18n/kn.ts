@@ -6,6 +6,8 @@ import {en, type MessageKey} from './en';
  * Latin numerals are intentional and approved.
  */
 export const kn: Record<MessageKey, string> = {
+  'issueReport.link': 'ಸಮಸ್ಯೆಯನ್ನು ವರದಿ ಮಾಡಿ',
+  'issueReport.newTab': '(ಹೊಸ ಟ್ಯಾಬ್‌ನಲ್ಲಿ ತೆರೆಯುತ್ತದೆ)',
   'register.reasonSessionChangePlaceholder': en['register.reasonSessionChangePlaceholder'],
   'history.activity': en['history.activity'],
   'history.visits': en['history.visits'],

@@ -1,6 +1,7 @@
 import {useEffect, useRef} from 'react';
 import {BarChart3, BookOpen, CalendarDays, Heart, Home, Info, MapPin, PanelLeftClose, PanelLeftOpen, Users, UserCog, type LucideIcon} from 'lucide-react';
 import {cn} from '../lib/utils';
+import {ReportIssueLink} from '../components/ReportIssueLink';
 import {ROUTES, type Route} from './route';
 import {useI18n} from '../i18n/I18n';
 import {en, type MessageKey} from '../i18n/en';
@@ -82,6 +83,7 @@ export function SideMenu({role, capabilities, route, onNavigate, collapsed, onTo
                 </li>
               );
             })}
+            <li><ReportIssueLink sidebar={collapsed ? 'collapsed' : 'expanded'} /></li>
           </ul>
         </nav>
         <button type="button" onClick={onToggleCollapsed} aria-expanded={!collapsed} aria-controls="side-menu"
