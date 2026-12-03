@@ -22,10 +22,11 @@ const historicalReporting='20261201073922_historical_reporting_cards.sql';
 const morarjiHistory='20261201100253_morarji_historical_membership_reporting.sql';
 const morarjiHistoryRoster='20261201101335_morarji_historical_roster_visibility.sql';
 const weekdayCalendar='20261202152253_confirmed_weekday_low_attendance.sql';
+const dailyCoverage='20261203120000_daily_coverage_hash_join.sql';
 const visitConductedBy='20261122180000_visit_conducted_by.sql';
 try {
  await db.exec(read('tests/core/bootstrap.sql'));
- for(const name of fs.readdirSync(path.join(root,'supabase/migrations')).filter(n=>n.endsWith('.sql')&&![phase7,phase8,phase8Compatibility,phase8ContextRetirement,visitConductedBy,morarjiRoster,historicalReporting,morarjiHistory,morarjiHistoryRoster,weekdayCalendar,...adminMigrations].includes(n)).sort())await db.exec(read('supabase/migrations/'+name));
+ for(const name of fs.readdirSync(path.join(root,'supabase/migrations')).filter(n=>n.endsWith('.sql')&&![phase7,phase8,phase8Compatibility,phase8ContextRetirement,visitConductedBy,morarjiRoster,historicalReporting,morarjiHistory,morarjiHistoryRoster,weekdayCalendar,dailyCoverage,...adminMigrations].includes(n)).sort())await db.exec(read('supabase/migrations/'+name));
  await db.exec(read('supabase/proposals/202611030024_reviewed_chart_metrics.sql'));
  // The efficiency migration upgrades the installed function only, so a fresh database applies it again after the reviewed proposal.
  await db.exec(read('supabase/migrations/20261114130000_reviewed_chart_metrics_efficiency.sql'));
@@ -186,4 +187,12 @@ try {
  assert.deepEqual((await db.query("SELECT md5(pg_get_functiondef('mass_api.reviewed_chart_metrics(uuid[],date,date,date,uuid,text,text,text,integer,integer)'::regprocedure)) hash")).rows,weekdayBefore);
  await db.exec(weekdayPatch);
  console.log('PASS confirmed weekday schedule, missing weekdays, explicit exceptions, unchanged source facts and unrelated metrics');
+ const coverageBefore=(await db.query("SELECT md5(pg_get_functiondef('mass_api.reviewed_chart_metrics(uuid[],date,date,date,uuid,text,text,text,integer,integer)'::regprocedure)) hash")).rows;
+ await db.exec(read('supabase/migrations/'+dailyCoverage));
+ await db.exec('BEGIN;'+read('supabase/activation/seal.sql')+'COMMIT;');
+ await runSqlScript(db,read('tests/release/confirmed-weekday-calendar.sql'));
+ await db.exec(read('supabase/rollbacks/'+dailyCoverage));
+ assert.deepEqual((await db.query("SELECT md5(pg_get_functiondef('mass_api.reviewed_chart_metrics(uuid[],date,date,date,uuid,text,text,text,integer,integer)'::regprocedure)) hash")).rows,coverageBefore);
+ await db.exec(read('supabase/migrations/'+dailyCoverage));
+ console.log('PASS daily coverage hash-join patch keeps the weekday-calendar results and rolls back exactly');
 } finally {await db.close();fs.rmSync(out,{recursive:true,force:true});}
