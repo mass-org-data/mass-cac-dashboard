@@ -622,6 +622,13 @@ export const en = {
   'visit.shiftTarget': 'At least 2 recorded visits in the selected shift.',
   'visit.bothTarget': 'At least 2 Morning and 2 Evening recorded visits.',
   'visit.shiftChart': 'Recorded visits by shift',
+  'assessment.byStudent': 'Assessment marks by student',
+  'assessment.marks': 'Marks',
+  'attendance.byStudent': 'Classroom attendance by student',
+  'attendance.absentDays': 'Days absent',
+  'attendance.leaveDays': 'Days on leave',
+  'studentReport.empty': 'No students match this selection.',
+  'studentReport.selectCentre': 'Select one centre to view student records.',
 } as const;
 
 export type MessageKey = keyof typeof en;

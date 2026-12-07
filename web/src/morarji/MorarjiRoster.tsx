@@ -107,7 +107,7 @@ export function MorarjiRoster({year, yearLabel, centres, trainingOnly, onTrainin
         </Button>;
       },
     })),
-    {id: 'action', header: t('common.action'), value: () => null, sortable: false, searchable: false,
+    {id: 'action', exportable: false, header: t('common.action'), value: () => null, sortable: false, searchable: false,
       cell: row => {
         const draft = drafts[row.id];
         if (!editable(row) || !draft || !isChanged(draft)) return null;

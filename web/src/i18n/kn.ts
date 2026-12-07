@@ -629,4 +629,11 @@ export const kn: Record<MessageKey, string> = {
   'visit.shiftTarget': 'ಆಯ್ಕೆಮಾಡಿದ ಪಾಳಿಯಲ್ಲಿ ಕನಿಷ್ಠ 2 ದಾಖಲಾದ ಭೇಟಿಗಳು.',
   'visit.bothTarget': 'ಕನಿಷ್ಠ 2 ಬೆಳಗಿನ ಮತ್ತು 2 ಸಂಜೆಯ ದಾಖಲಾದ ಭೇಟಿಗಳು.',
   'visit.shiftChart': 'ಪಾಳಿ ಪ್ರಕಾರ ದಾಖಲಾದ ಭೇಟಿಗಳು',
+  'assessment.byStudent': 'ವಿದ್ಯಾರ್ಥಿವಾರು ಮೌಲ್ಯಮಾಪನ ಅಂಕಗಳು',
+  'assessment.marks': 'ಅಂಕಗಳು',
+  'attendance.byStudent': 'ವಿದ್ಯಾರ್ಥಿವಾರು ತರಗತಿ ಹಾಜರಾತಿ',
+  'attendance.absentDays': 'ಗೈರುಹಾಜರಾದ ದಿನಗಳು',
+  'attendance.leaveDays': 'ರಜೆಯ ದಿನಗಳು',
+  'studentReport.empty': 'ಈ ಆಯ್ಕೆಗೆ ಹೊಂದುವ ವಿದ್ಯಾರ್ಥಿಗಳಿಲ್ಲ.',
+  'studentReport.selectCentre': 'ವಿದ್ಯಾರ್ಥಿ ದಾಖಲೆಗಳನ್ನು ನೋಡಲು ಒಂದು ಕೇಂದ್ರವನ್ನು ಆಯ್ಕೆಮಾಡಿ.',
 };

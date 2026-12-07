@@ -169,6 +169,27 @@ describe('Attendance register dialog', () => {
     expect(vi.mocked(service.saveStudentSession).mock.calls[0][0]).toMatchObject({p_type: 'Activity Day', p_subtype: 'Sports Activity 2'});
   });
 
+  it('shows both rosters in one Monthly Meeting and submits them together', async () => {
+    const user = userEvent.setup();
+    const readCombinedStudentSession = vi.fn(async (): Promise<RegisterRead> => ({
+      ...empty, roster: [{...roster[0], shift: 'Morning'}, {...roster[1], shift: 'Evening'}],
+    }));
+    const saveCombinedStudentSession = vi.fn(async () => ({}));
+    setup(empty, {readCombinedStudentSession, saveCombinedStudentSession}, {capabilities: {...caps, combined_student_sessions: true}});
+    await screen.findByText('Asha');
+    await user.selectOptions(screen.getByLabelText('Session Type'), 'Monthly Meeting');
+    await waitFor(() => expect(readCombinedStudentSession).toHaveBeenCalledWith('c1', '2026-11-12', 'Monthly Meeting', null));
+    expect(screen.getByLabelText('Shift')).toHaveValue('Both shifts');
+    await screen.findByRole('cell', {name: 'Evening'});
+    await markAs(user, 'P', 'Asha');
+    await markAs(user, 'A', 'Ravi');
+    await user.click(screen.getByRole('button', {name: 'Save session attendance'}));
+    expect(saveCombinedStudentSession).toHaveBeenCalledWith(expect.objectContaining({
+      p_type: 'Monthly Meeting', p_token: 'tok-new',
+      p_rows: {Morning: [{enrolment: 'e1', code: 'P'}], Evening: [{enrolment: 'e2', code: 'A'}]},
+    }));
+  });
+
   it('converts a saved register without reloading or losing its roster and marks', async () => {
     const user = userEvent.setup();
     const {service, onSaved} = setup(recorded);

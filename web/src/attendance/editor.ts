@@ -72,6 +72,7 @@ export type SavePlan =
   | {kind: 'holiday'; args: Record<string, unknown>}
   | {kind: 'delete'; args: Record<string, unknown>}
   | {kind: 'studentSession'; args: Record<string, unknown>}
+  | {kind: 'combinedStudentSession'; args: Record<string, unknown>}
   | {kind: 'conversion'; args: Record<string, unknown>}
   | {kind: 'classroom'; args: Record<string, unknown>};
 
@@ -88,13 +89,18 @@ export function buildSave(state: EditorState, caps: RegisterCapabilities): SaveP
     }};
   }
   if (isStudentSession(state.sessionType)) {
-    return {kind: 'studentSession', args: {
-      p_request: state.request, p_centre: state.centre, p_shift: state.shift, p_date: state.date,
+    const args = {
+      p_request: state.request, p_centre: state.centre, p_date: state.date,
       p_type: state.sessionType, p_subtype: state.sessionType === 'Activity Day' ? state.activitySubtype : null,
       p_token: state.token,
-      p_rows: state.roster.map(student => ({enrolment: student.id, code: state.draft[student.id]})),
       p_reason: state.reason.trim() || state.notes.trim() || `${state.sessionType} attendance entered`,
-    }};
+    };
+    const row = (student: RosterStudent) => ({enrolment: student.id, code: state.draft[student.id]});
+    if (state.shift === 'Both shifts') return {kind: 'combinedStudentSession', args: {...args, p_rows: {
+      Morning: state.roster.filter(student => student.shift === 'Morning').map(row),
+      Evening: state.roster.filter(student => student.shift === 'Evening').map(row),
+    }}};
+    return {kind: 'studentSession', args: {...args, p_shift: state.shift, p_rows: state.roster.map(row)}};
   }
   const args: Record<string, unknown> = {p_request: state.request, p_centre: state.centre, p_shift: state.shift, p_date: state.date, p_token: state.token, p_reason: state.reason.trim() || 'Attendance entered'};
   if (state.deleting) return {kind: 'delete', args};
