@@ -5,10 +5,11 @@ const COLOURS = ['var(--color-muted)', 'var(--color-brand)', 'var(--color-accent
 
 /** Accessible grouped vertical bar chart: one group per label (x-axis), one bar per series in each group (y-axis counts).
  *  Unknown values draw no bar and read "not recorded". A legend names each series by colour. */
-export function GroupedColumnChart({items, series, axis, description}: {items: GroupedItem[]; series: string[]; axis: string; description: string}) {
+export function GroupedColumnChart({items, series, axis, description, compact = false}: {items: GroupedItem[]; series: string[]; axis: string; description: string; compact?: boolean}) {
   const {top, ticks} = niceTicks(Math.max(0, ...items.flatMap(item => item.values.map(v => v ?? 0))));
-  const groupWidth = 96, left = 44, right = 12, baseline = 214, plot = 170;
-  const width = Math.max(380, left + right + groupWidth * Math.max(1, items.length)), height = 276;
+  const groupWidth = compact ? 112 : 96, left = 44, right = 12, plot = compact ? 85 : 170;
+  const baseline = plot + 44, height = baseline + (compact ? 35 : 62);
+  const width = Math.max(380, left + right + groupWidth * Math.max(1, items.length));
   const barWidth = Math.min(18, (groupWidth - 16) / Math.max(1, series.length));
   const summary = items.map(item => `${item.label}: ${series.map((name, i) => `${name} ${item.values[i] ?? 'not recorded'}`).join(', ')}`).join('; ');
   return (

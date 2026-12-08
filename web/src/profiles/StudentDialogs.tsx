@@ -4,7 +4,7 @@ import {Dialog, DialogContent, DialogDescription, DialogTitle} from '../componen
 import {isInRecordYear, lastYearDay, type RecordYear} from '../lib/dates';
 import {Input} from '../components/ui/input';
 import {AsyncState} from '../components/AsyncState';
-import {boardValue, buildNewStudent, emptyStudent, newRequest, STATUSES, validateEdit, validateNewStudent, type EditForm, type NewStudentForm} from './editor';
+import {boardValue, buildNewStudent, emptyStudent, newRequest, registrationShift, STATUSES, validateEdit, validateNewStudent, type EditForm, type NewStudentForm} from './editor';
 import type {AcademicYear, ProfilesService, StudentDeletionPreview, StudentRow} from './service';
 import {useI18n} from '../i18n/I18n';
 import {english} from '../components/FilterPanel';
@@ -53,9 +53,7 @@ export function AddStudentDialog({service, centres, initialCentre, today, record
           <label className={labelClass}>{t('common.grade')}
             <select value={form.grade} disabled={busy} onChange={event => set('grade', event.target.value)} className={selectClass}>{Array.from({length: 10}, (_, i) => String(i + 1)).map(g => <option key={g}>{g}</option>)}</select>
           </label>
-          <label className={labelClass}>{t('common.shift')}
-            <select value={form.shift} disabled={busy} onChange={event => set('shift', event.target.value)} className={selectClass}><option value="">{t('profile.selectShift')}</option><option value="Morning">{english('common.morning')}</option><option value="Evening">{english('common.evening')}</option></select>
-          </label>
+          <label className={labelClass}>{t('common.shift')}<Input readOnly value={t(registrationShift(form.grade) === 'Morning' ? 'common.morning' : 'common.evening')} /></label>
           <label className={labelClass}>{t('common.gender')}
             <select value={form.gender} disabled={busy} onChange={event => set('gender', event.target.value)} className={selectClass}><option value="">{english('common.unknown')}</option><option value="Girl">{english('common.girls')}</option><option value="Boy">{english('common.boys')}</option></select>
           </label>

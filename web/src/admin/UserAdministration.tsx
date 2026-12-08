@@ -112,6 +112,7 @@ export function UserAdministration({call, actor, centres, onChanged}: {call?: Ad
   const [directory, setDirectory] = useState<AdministrationDirectory>();
   const [loadFailure, setLoadFailure] = useState<MessageKey>();
   const [selected, setSelected] = useState<string>();
+  const accountTrigger = useRef<HTMLButtonElement>(null);
   const [enrol, setEnrol] = useState(false);
   const [reset, setReset] = useState<AdministrationUser>();
   const [displayName, setDisplayName] = useState('');
@@ -194,13 +195,13 @@ export function UserAdministration({call, actor, centres, onChanged}: {call?: Ad
     {id: 'email', header: t('admin.loginId'), value: item => item.email},
     {id: 'role', header: t('role.label'), value: item => t(roleLabels[item.role])},
     {id: 'status', header: t('admin.status'), value: item => t(item.status === 'Active' ? 'admin.active' : 'admin.inactive')},
-    {id: 'centres', header: t('admin.assignments'), value: item => item.assignments.filter(assignment => assignment.status === 'Active').map(assignment => assignment.label).join(', ')},
+    {id: 'centres', header: t('admin.activeCentres'), value: item => new Set(item.assignments.filter(assignment => assignment.status === 'Active' && centres.some(centre => centre.id === assignment.centre)).map(assignment => assignment.centre)).size},
     {id: 'action', header: t('common.action'), sortable: false, searchable: false, value: () => null,
-      cell: item => <Button variant="outline" aria-pressed={selected === item.id} onClick={() => setSelected(item.id)}>{t('admin.viewAccount')}</Button>},
+      cell: item => <Button variant="outline" aria-haspopup="dialog" onClick={event => { accountTrigger.current = event.currentTarget; setSelected(item.id); }}>{t('admin.viewAccount')}</Button>},
   ];
   if (loadFailure) return <AsyncState state="error" errorMessage={t(loadFailure)} onRetry={() => refresh(value => value + 1)} />;
   return <div className="max-w-5xl space-y-4">
-    {message && !change && <p role={message.error ? 'alert' : 'status'}>{t(message.key)}</p>}
+    {message && !change && !user && <p role={message.error ? 'alert' : 'status'}>{t(message.key)}</p>}
     <Button onClick={() => { closeCredentialForm(); setEnrol(true); setRole('Teacher'); setCredentialRequest(crypto.randomUUID()); }}>{t('admin.createAccount')}</Button>
     {directory?.pendingCreates?.map(item => <div key={item.id} className="flex flex-wrap items-center gap-2">
       <span>{item.displayName} · {item.email}</span>
@@ -243,9 +244,16 @@ export function UserAdministration({call, actor, centres, onChanged}: {call?: Ad
         <Button variant="outline" disabled={offset === 0} onClick={() => setOffset(value => value - pageSize)}>{t('admin.previous')}</Button>
         <Button variant="outline" disabled={!directory.more} onClick={() => setOffset(value => value + pageSize)}>{t('admin.next')}</Button>
       </div>}
-      {user && <AccountAccess key={user.id + ':' + user.version} user={user} own={user.id === actor} centres={centres} selectChange={setChange} resetPassword={subject => {
-        closeCredentialForm(); setReset(subject); setCredentialRequest(subject.pending?.id ?? crypto.randomUUID());
-      }} />}
+      <Dialog open={Boolean(user)} onOpenChange={open => { if (!open && !change && !busy) setSelected(undefined); }}>
+        {user && <DialogContent onCloseAutoFocus={event => { event.preventDefault(); accountTrigger.current?.focus(); }}>
+          <DialogTitle>{t('admin.viewAccount')}</DialogTitle>
+          <DialogDescription>{t('admin.manageAccountHelp')}</DialogDescription>
+          {message && !change && <p role={message.error ? 'alert' : 'status'}>{t(message.key)}</p>}
+          <AccountAccess key={user.id + ':' + user.version} user={user} own={user.id === actor} centres={centres} selectChange={setChange} resetPassword={subject => {
+            closeCredentialForm(); setSelected(undefined); setReset(subject); setCredentialRequest(subject.pending?.id ?? crypto.randomUUID());
+          }} />
+        </DialogContent>}
+      </Dialog>
     </>}
     {receipt && <CredentialReceipt {...receipt} onClose={() => setReceipt(undefined)} />}
     <Dialog open={Boolean(change)} onOpenChange={open => { if (!open && !busy) setChange(undefined); }}>

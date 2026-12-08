@@ -15,15 +15,17 @@ const messageOf = (error: unknown) => (error instanceof Error && error.message ?
 type Year = References['academic_years'][number];
 /** Opening a saved register: its centre, shift and round are fixed; `date` is its latest observed date (null when unknown). */
 export interface EditTarget {centre: string; shift: string; quarter: number; date: string | null}
-interface Props {service: AssessmentsService; refs: References; year: Year; centres: Array<{id: string; label: string}>; initialCentre: string; today: string; enabled: boolean; edit?: EditTarget; onDelete?: () => void; onSaved: (message: string) => Promise<void> | void; onClose: () => void}
+interface Props {service: AssessmentsService; refs: References; year: Year; centres: Array<{id: string; label: string}>; teacher?: boolean; today: string; enabled: boolean; edit?: EditTarget; onDelete?: () => void; onSaved: (message: string) => Promise<void> | void; onClose: () => void}
 
-export function EntryDialog({service, refs, year, centres, initialCentre, today, enabled, edit, onDelete, onSaved, onClose}: Props) {
+export function EntryDialog({service, refs, year, centres, teacher = false, today, enabled, edit, onDelete, onSaved, onClose}: Props) {
   const {t} = useI18n();
   const [step, setStep] = useState<'start' | 'roster'>(edit ? 'roster' : 'start');
-  const [centre, setCentre] = useState(edit?.centre ?? initialCentre);
-  const [shift, setShift] = useState(edit?.shift ?? 'Morning');
-  const inYear = year.starts_on <= today && today < year.ends_before;
-  const [date, setDate] = useState(edit?.date ?? (inYear ? today : year.starts_on));
+  const assigned = teacher && centres.length === 1 ? centres[0] : undefined;
+  const [chosenCentre, setCentre] = useState('');
+  const centre = edit?.centre ?? (teacher ? assigned?.id ?? '' : chosenCentre);
+  const [shift, setShift] = useState(edit?.shift ?? '');
+  const [date, setDate] = useState(edit ? edit.date ?? (year.starts_on <= today && today < year.ends_before ? today : year.starts_on) : '');
+  const title = useRef<HTMLHeadingElement>(null);
   const [mapped, setMapped] = useState<Mapped | null>(null);
   const [roster, setRoster] = useState<RosterStudent[]>([]);
   const [saved, setSaved] = useState<Map<string, SavedResult>>(new Map());
@@ -36,10 +38,10 @@ export function EntryDialog({service, refs, year, centres, initialCentre, today,
   const sequence = useRef(0);
 
   // The date decides the round; show it as soon as it is valid.
-  const preview = useMemo(() => { try { return {round: mapRound(date, year, refs).label, problem: ''}; } catch (e) { return {round: '', problem: messageOf(e)}; } }, [date, year, refs]);
+  const preview = useMemo(() => { if (!date) return {round: '', problem: ''}; try { return {round: mapRound(date, year, refs).label, problem: ''}; } catch (e) { return {round: '', problem: messageOf(e)}; } }, [date, year, refs]);
 
   const start = async () => {
-    const problem = validateStart(centre, date, today, centres.map(c => c.id));
+    const problem = !shift ? t('assessment.selectShift') : validateStart(centre, date, today, centres.map(c => c.id));
     if (problem) { setError(problem); return; }
     let found: Mapped;
     try { found = edit ? definitionForQuarter(edit.quarter, year, refs) : mapRound(date, year, refs); } catch (e) { setError(messageOf(e)); return; }
@@ -82,18 +84,19 @@ export function EntryDialog({service, refs, year, centres, initialCentre, today,
   const centreLabel = centres.find(c => c.id === centre)?.label ?? '';
   return (
     <Dialog open onOpenChange={open => { if (!open && status !== 'saving') onClose(); }}>
-      <DialogContent aria-describedby="entry-help" onInteractOutside={event => event.preventDefault()}>
+      <DialogContent aria-describedby="entry-help" onOpenAutoFocus={event => { event.preventDefault(); title.current?.focus(); }} onInteractOutside={event => event.preventDefault()}>
         <div>
-          <DialogTitle>{step === 'start' ? t('assessment.start') : t(edit ? 'assessment.editMarks' : 'assessment.enterMarks', {round: mapped?.label ?? ''})}</DialogTitle>
+          <DialogTitle ref={title} tabIndex={-1}>{step === 'start' ? t('assessment.start') : t(edit ? 'assessment.editMarks' : 'assessment.enterMarks', {round: mapped?.label ?? ''})}</DialogTitle>
           <DialogDescription id="entry-help">{step === 'start' ? t('assessment.startHelp') : t('assessment.rosterHelp', {centre: centreLabel, date: `${shift} · ${date}`})}</DialogDescription>
         </div>
         {enabled ? null : <p role="status" className="rounded-md bg-warn-soft p-3 text-sm text-warn">{t('common.activationPending')}</p>}
         {step === 'start' ? (
           <>
             <div className="grid gap-3 sm:grid-cols-3">
-              <CentreCombobox label={t('assessment.centreVillage')} value={centre} options={centres} disabled={centres.length === 1} onChange={setCentre} />
+              {teacher ? <div className="text-sm"><span className="block font-semibold">{t('assessment.centreVillage')}</span>{assigned?.label ?? <p role="status">{t('assessment.assignedCentreRequired')}</p>}</div>
+                : <CentreCombobox label={t('assessment.centreVillage')} value={centre} options={centres} onChange={setCentre} />}
               <label className="flex flex-col gap-1 text-xs font-semibold text-muted">{t('common.shift')}
-                <select value={shift} onChange={event => setShift(event.target.value)} className="min-h-11 rounded-md border border-line bg-white px-2 text-sm font-normal text-ink"><option value="Morning">{english('common.morning')}</option><option value="Evening">{english('common.evening')}</option></select>
+                <select value={shift} onChange={event => setShift(event.target.value)} className="min-h-11 rounded-md border border-line bg-white px-2 text-sm font-normal text-ink"><option value="">{t('assessment.selectShift')}</option><option value="Morning">{english('common.morning')}</option><option value="Evening">{english('common.evening')}</option></select>
               </label>
               <label className="flex flex-col gap-1 text-xs font-semibold text-muted">{t('assessment.date')}<Input type="date" value={date} min={year.starts_on} max={[today, lastYearDay(year)].sort()[0]} required onChange={event => setDate(event.target.value)} /></label>
             </div>
@@ -136,7 +139,7 @@ export function EntryDialog({service, refs, year, centres, initialCentre, today,
           {edit && onDelete ? <Button variant="outline" className="mr-auto border-bad text-bad" onClick={onDelete} disabled={status === 'saving'}>{t('common.delete')}</Button> : null}
           <Button variant="outline" onClick={onClose} disabled={status === 'saving'}>{t('common.cancel')}</Button>
           {step === 'start'
-            ? <Button onClick={() => void start()} disabled={!preview.round}>{t('common.continue')}</Button>
+            ? <Button onClick={() => void start()} disabled={!centre || !shift || !preview.round}>{t('common.continue')}</Button>
             : <Button onClick={() => void submit()} disabled={!enabled || busy || load !== 'ready' || roster.length === 0}>{t(status === 'saving' ? 'common.saving' : 'assessment.save')}</Button>}
         </div>
       </DialogContent>

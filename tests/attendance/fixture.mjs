@@ -20,7 +20,7 @@ export async function fixture({metadata=true,centreEvents=true,review=true}={}) 
   if(file.includes('permission_legacy_retirement')){pendingLegacyRetirement=read('supabase/migrations/'+file);continue;}
   // The complete release harness applies the round-3 migration. These focused
   // legacy register fixtures intentionally stop at their historical API layer.
-  if(file.includes('vercel_feedback_sessions_profiles_reporting')||file.includes('attendance_session_register_reconciliation')||file.startsWith('20261127')||file.includes('morarji_grade_five_roster')||file.includes('morarji_historical_membership_reporting')||file.includes('morarji_historical_roster_visibility')||file.includes('confirmed_weekday_low_attendance')||file.includes('daily_coverage_hash_join')||file.includes('student_reports_and_combined_events'))continue;
+  if(file.includes('vercel_feedback_sessions_profiles_reporting')||file.includes('attendance_session_register_reconciliation')||file.startsWith('20261127')||file.includes('morarji_grade_five_roster')||file.includes('morarji_historical_membership_reporting')||file.includes('morarji_historical_roster_visibility')||file.includes('confirmed_weekday_low_attendance')||file.includes('daily_coverage_hash_join')||file.includes('student_reports_and_combined_events')||file.includes('enforce_registration_grade_shift'))continue;
   if(file.includes('enrolment_promoted_status')||file.includes('visit_conducted_by')){pendingLate.push(read('supabase/migrations/'+file));continue;}
   const sql=read('supabase/migrations/'+file);
   if(file.includes('attendance_register_workflow')){

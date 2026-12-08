@@ -64,25 +64,17 @@ it('defaults to Applied-only, searches on the server and uses the selected year 
   expect(screen.queryByText('Bina')).not.toBeInTheDocument();
 });
 
-it('cycles through three states and atomically applies an unregistered Grade 5 student as Teacher', async () => {
+it('lets a Teacher find and explicitly apply an eligible CAC Grade 5 student', async () => {
   const user = userEvent.setup();
   const {save} = setup();
   await table();
-  await user.click(screen.getByRole('checkbox',{name:'Training students only'}));
-  const row = (await screen.findByText('Bina')).closest('tr')!;
-  expect(within(row).queryByRole('button',{name:/Appeared|Passed/})).not.toBeInTheDocument();
-  await user.click(stage(row,'Applied for Bina: Not recorded'));
-  expect(stage(row,'Appeared for Bina: Not recorded')).toBeVisible();
-  await user.click(stage(row,'Applied for Bina: Yes'));
-  await user.click(stage(row,'Applied for Bina: No'));
-  expect(stage(row,'Applied for Bina: Not recorded')).toBeVisible();
-  await user.click(stage(row,'Applied for Bina: Not recorded'));
-  await user.click(stage(row,'Appeared for Bina: Not recorded'));
-  await user.click(stage(row,'Passed for Bina: Not recorded'));
+  await user.click(screen.getByRole('button',{name:'Add CAC student'}));
+  const row = (await within(screen.getByRole('dialog')).findByText('Bina')).closest('tr')!;
+  await user.click(stage(row,'Select student'));
   expect(save).not.toHaveBeenCalled();
-  await user.click(stage(row,'Save outcomes for Bina'));
+  await user.click(screen.getByRole('button',{name:'Record Applied: Yes'}));
   await waitFor(() => expect(save).toHaveBeenCalledExactlyOnceWith('current',expect.objectContaining({id:'2',membership:null,version:0}),
-    {applied:true,appeared:true,passed:true},expect.any(String),false));
+    {applied:true,appeared:null,passed:null},expect.any(String),false));
   expect(await screen.findByText('Outcome saved.')).toBeVisible();
 });
 
@@ -90,14 +82,17 @@ it('requires confirmation before clearing a saved No as well as a saved Yes', as
   const user = userEvent.setup();
   const {save} = setup('Cluster Officer');
   const row = within(await table()).getByText('Anu').closest('tr')!;
-  await user.click(stage(row,'Applied for Anu: Yes'));
-  expect(within(row).queryByRole('button',{name:/Appeared|Passed/})).not.toBeInTheDocument();
-  await user.click(stage(row,'Save outcomes for Anu'));
+  expect(within(row).getByRole('button',{name:'Edit'})).toBeVisible();
+  expect(within(row).getAllByText('Yes')).toHaveLength(2);
+  await user.click(stage(row,'Edit'));
+  await user.selectOptions(screen.getByRole('combobox',{name:'Applied'}),'false');
+  expect(screen.queryByRole('combobox',{name:'Appeared'})).not.toBeInTheDocument();
+  await user.click(screen.getByRole('button',{name:'Save'}));
   const alert = screen.getByRole('alertdialog',{name:'Clear saved outcomes?'});
   expect(alert).toHaveTextContent('Appeared, Passed');
   await user.click(within(alert).getByRole('button',{name:'Cancel'}));
   expect(save).not.toHaveBeenCalled();
-  await user.click(stage(row,'Save outcomes for Anu'));
+  await user.click(screen.getByRole('button',{name:'Save'}));
   await user.click(screen.getByRole('button',{name:'Clear and save'}));
   expect(save).toHaveBeenCalledExactlyOnceWith('current',expect.objectContaining({membership:'record-1',version:3}),
     {applied:false,appeared:null,passed:null},expect.any(String),true);
@@ -109,8 +104,9 @@ it('refreshes a conflicting row, retains leadership export and has no automated 
   const row = within(await table()).getByText('Anu').closest('tr')!;
   expect(within(screen.getByRole('region',{name:/Grade 5 Morarji roster/})).getByRole('button',{name:'Export CSV'})).toBeVisible();
   expect(within(await table()).getByRole('columnheader',{name:/centre/i})).toBeVisible();
-  await user.click(stage(row,'Passed for Anu: No'));
-  await user.click(stage(row,'Save outcomes for Anu'));
+  await user.click(stage(row,'Edit'));
+  await user.selectOptions(screen.getByRole('combobox',{name:'Passed'}),'null');
+  await user.click(screen.getByRole('button',{name:'Save'}));
   expect(await screen.findByRole('alert')).toHaveTextContent('This record changed');
   await waitFor(() => expect(page.mock.calls.length).toBeGreaterThan(1));
   expect(await violations(container)).toEqual([]);
@@ -139,5 +135,6 @@ it('shows zero pending results when every recorded member has a known outcome', 
 it('renders results without editing when the Morarji gate is disabled', async () => {
   setup('Teacher',undefined,false);
   expect(await table()).toHaveTextContent('Anu');
-  expect(screen.queryByRole('button',{name:/Applied for|Save outcomes for/})).not.toBeInTheDocument();
+  expect(within(await table()).queryByRole('button',{name:'Edit'})).not.toBeInTheDocument();
+  expect(screen.queryByRole('button',{name:'Add CAC student'})).not.toBeInTheDocument();
 });

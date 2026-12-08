@@ -36,9 +36,9 @@ export function CatalogManagement({tab, call, catalog, onSaved}: {tab: Tab; call
   const centreById = new Map(catalog.centres.map(item => [item.id, item]));
   const isActive = (item: {status: string}) => item.status === 'Active';
   const statusLabel = (item: {status: string}) => t(isActive(item) ? 'admin.active' : 'admin.inactive');
-  const donorNames = (item: CatalogDonor) => assignments.filter(assignment => assignment.donor === item.id)
-    .map(assignment => centreById.get(assignment.centre)).filter(item => item !== undefined)
-    .map(item => isActive(item) ? item.label : `${item.label} (${statusLabel(item)})`).join(', ');
+  const donorCentreCount = (item: CatalogDonor) => new Set(assignments
+    .filter(assignment => assignment.donor === item.id && centreById.get(assignment.centre)?.status === 'Active')
+    .map(assignment => assignment.centre)).size;
 
   function open(mode: Edit['mode'], row?: Edit['row']) {
     setError(undefined);
@@ -69,7 +69,7 @@ export function CatalogManagement({tab, call, catalog, onSaved}: {tab: Tab; call
   const donorColumns: Column<CatalogDonor>[] = [
     {id: 'name', header: t('overview.donor'), value: item => item.label},
     {id: 'status', header: t('admin.status'), value: statusLabel},
-    {id: 'centres', header: t('admin.assignments'), value: donorNames},
+    {id: 'centres', header: t('admin.activeCentres'), value: donorCentreCount, numeric: true},
     {id: 'actions', header: t('common.action'), value: () => null, sortable: false, cell: rowActions},
   ];
   const yearColumns: Column<CatalogYear>[] = [

@@ -629,6 +629,18 @@ export const en = {
   'attendance.leaveDays': 'Days on leave',
   'studentReport.empty': 'No students match this selection.',
   'studentReport.selectCentre': 'Select one centre to view student records.',
+  'assessment.selectShift': 'Select a shift',
+  'assessment.assignedCentreRequired': 'Ask Administration to confirm your assigned centre before entering marks.',
+  'admin.activeCentres': 'Active centres',
+  'admin.manageAccountHelp': 'Review this account and its centre assignment history.',
+  'morarji.addStudent': 'Add CAC student',
+  'morarji.addStudentHelp': 'Find an eligible Grade 5 student to record their application.',
+  'morarji.editOutcome': 'Edit Morarji status',
+  'morarji.gradeFiveStudents': 'Grade 5 students',
+  'morarji.selectStudent': 'Select student',
+  'morarji.recordApplied': 'Record Applied: Yes',
+  'overview.enrolmentPeriod': '{year} · Enrolment snapshot on {date}',
+  'donor.reportingYear': 'Academic year {year}',
 } as const;
 
 export type MessageKey = keyof typeof en;

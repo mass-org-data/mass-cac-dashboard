@@ -21,6 +21,8 @@ it('hides self changes and gives another Leadership account a confirmed deactiva
   await user.click(within(own).getByRole('button', {name: 'Manage account'}));
   expect(screen.queryByRole('button', {name:'Deactivate account'})).not.toBeInTheDocument();
   expect(screen.queryByRole('button', {name:'Change role'})).not.toBeInTheDocument();
+  await user.keyboard('{Escape}');
+  expect(screen.queryByRole('dialog',{name:'Manage account'})).not.toBeInTheDocument();
   await user.click(within(screen.getByRole('row', {name: /second@example/})).getByRole('button', {name: 'Manage account'}));
   await user.click(screen.getByRole('button', {name:'Deactivate account'}));
   const dialog = screen.getByRole('dialog');
