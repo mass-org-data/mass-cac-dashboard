@@ -5,7 +5,7 @@ import {Card} from '../components/ui/card';
 import {ReportIssueLink} from '../components/ReportIssueLink';
 import {LanguageToggle, useI18n} from '../i18n/I18n';
 
-export function SignIn({message, onSignIn}: {message?: string; onSignIn: (email: string, password: string) => Promise<void>}) {
+export function SignIn({message, onSignIn, onGoogleSignIn}: {message?: string; onSignIn: (email: string, password: string) => Promise<void>; onGoogleSignIn?: () => Promise<void>}) {
   const {t} = useI18n();
   const [busy, setBusy] = useState(false);
   const submit = async (event: FormEvent<HTMLFormElement>) => {
@@ -13,6 +13,10 @@ export function SignIn({message, onSignIn}: {message?: string; onSignIn: (email:
     const form = new FormData(event.currentTarget);
     setBusy(true);
     try { await onSignIn(String(form.get('email') ?? ''), String(form.get('password') ?? '')); } finally { setBusy(false); }
+  };
+  const google = async () => {
+    setBusy(true);
+    try { await onGoogleSignIn?.(); } finally { setBusy(false); }
   };
   return (
     <main className="mx-auto flex min-h-screen max-w-md items-center px-4">
@@ -26,6 +30,7 @@ export function SignIn({message, onSignIn}: {message?: string; onSignIn: (email:
           <p role="alert" aria-live="polite" className="min-h-5 text-sm text-bad">{message ?? ''}</p>
           <Button type="submit" disabled={busy} className="w-full">{t(busy ? 'signin.submitting' : 'signin.submit')}</Button>
         </form>
+        {onGoogleSignIn && <Button type="button" variant="outline" disabled={busy} className="w-full" onClick={() => void google()}>{t('signin.google')}</Button>}
         <p className="text-xs text-muted">{t('signin.access')}</p>
         <ReportIssueLink />
       </Card>

@@ -149,6 +149,8 @@ export const kn: Record<MessageKey, string> = {
   'session.noRole': 'ಪರಿಶೀಲಿಸಿದ ಪಾತ್ರ ಲಭ್ಯವಿಲ್ಲ. ನಿರ್ವಾಹಕರನ್ನು ಸಂಪರ್ಕಿಸಿ.',
   'session.loadFailed': 'ಕಾರ್ಯಕ್ಷೇತ್ರವನ್ನು ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ. ಸಂಪರ್ಕ ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
   'session.signInFailed': 'ಸೈನ್ ಇನ್ ಮಾಡಲಾಗಲಿಲ್ಲ.',
+  'session.googleFailed': 'Google ಮೂಲಕ ಸೈನ್ ಇನ್ ಪೂರ್ಣಗೊಳ್ಳಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ ಅಥವಾ ನಿಮ್ಮ MASS ಪಾಸ್‌ವರ್ಡ್ ಬಳಸಿ.',
+  'signin.google': 'Google ಮೂಲಕ ಮುಂದುವರಿಯಿರಿ',
   'signin.intro': 'ನಿಮ್ಮ ಅಧಿಕೃತ ಕಾರ್ಯಕ್ರಮ ಕಾರ್ಯಕ್ಷೇತ್ರಕ್ಕೆ ಸೈನ್ ಇನ್ ಮಾಡಿ.',
   'signin.email': 'ಲಾಗಿನ್ ಐಡಿ',
   'signin.password': 'ಪಾಸ್‌ವರ್ಡ್',
