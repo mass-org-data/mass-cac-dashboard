@@ -20,6 +20,7 @@ export interface Backend {
   getSession(): Promise<{data: {session: {user?: {id: string; email?: string}} | null}; error: unknown}>;
   getUser(): Promise<{data: {user: {id: string; email?: string} | null}; error: {status?: number} | null}>;
   signIn(email: string, password: string): Promise<void>;
+  googleAuth?: {start(): Promise<void>; complete(): Promise<'none' | 'complete' | 'failed'>};
   signOut(): Promise<void>;
   readContext(signal?: AbortSignal): Promise<ProgrammeContext>;
   readLanguage?(): Promise<Language>;
@@ -45,6 +46,7 @@ export function createSessionController(backend: Backend, timers: Timers = defau
   let state: SessionState = {status: 'loading'};
   let timer: unknown = null;
   let verifying = false;
+  let starting: Promise<void> | undefined;
   const listeners = new Set<() => void>();
   const set = (next: SessionState) => { state = next; for (const listener of listeners) listener(); };
 
@@ -91,13 +93,28 @@ export function createSessionController(backend: Backend, timers: Timers = defau
   return {
     getState: () => state,
     subscribe(listener: () => void) { listeners.add(listener); return () => { listeners.delete(listener); }; },
-    async start() {
-      try { await load(); } catch { set({status: 'error', messageKey: 'session.loadFailed'}); }
+    start() {
+      starting ??= (async () => {
+        let google: Awaited<ReturnType<NonNullable<Backend['googleAuth']>['complete']>> = 'none';
+        try {
+          google = await backend.googleAuth?.complete() ?? 'none';
+          if (google === 'failed') { await endSession('session.googleFailed'); return; }
+          await load();
+        } catch (error) {
+          if (google === 'complete') await endSession(isAuthorizationFailure(error as {status?: number}) ? 'session.noScope' : 'session.googleFailed');
+          else set({status: 'error', messageKey: 'session.loadFailed'});
+        }
+      })().finally(() => { starting = undefined; });
+      return starting;
     },
     async signIn(email: string, password: string) {
       try { await backend.signIn(email, password); } catch (error) { set({status: 'signed-out', message: error instanceof Error ? error.message : undefined, messageKey: error instanceof Error ? undefined : 'session.signInFailed'}); return; }
       set({status: 'loading'});
       await this.start();
+    },
+    async signInWithGoogle() {
+      try { await backend.googleAuth?.start(); }
+      catch { set({status: 'signed-out', messageKey: 'session.googleFailed'}); }
     },
     async signOut() { await endSession(); },
     async setDefaultLanguage(language: Language) {

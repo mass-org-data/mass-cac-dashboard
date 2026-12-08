@@ -44,7 +44,8 @@ function Shell({backend, inviteSaved}: {backend: LiveBackend; inviteSaved: boole
   useEffect(() => { const item = ROUTES.find(r => r.id === route); document.title = `${item ? t(item.labelKey) : ''} · ${t('app.centres')}`; }, [route, t]);
   if (state.status === 'loading') return <main className="mx-auto max-w-3xl p-6"><AsyncState state="loading" loadingLabel={t('session.checking')} /></main>;
   if (state.status === 'error') return <main className="mx-auto max-w-3xl p-6"><AsyncState state="error" errorMessage={t(state.messageKey)} onRetry={() => void controller.start()} /></main>;
-  if (state.status === 'signed-out') return <SignIn message={state.messageKey ? t(state.messageKey) : state.message ?? (inviteSaved ? t('invite.saved') : undefined)} onSignIn={(email, password) => controller.signIn(email, password)} />;
+  if (state.status === 'signed-out') return <SignIn message={state.messageKey ? t(state.messageKey) : state.message ?? (inviteSaved ? t('invite.saved') : undefined)}
+    onSignIn={(email, password) => controller.signIn(email, password)} onGoogleSignIn={backend.googleAuth ? () => controller.signInWithGoogle() : undefined} />;
   const currentRoute = itemsFor(state.role, state.context.capabilities).find(r => r.id === route) ?? ROUTES.find(r => r.id === route)!;
   const pageContext = selectedContext ?? state.context;
   return (

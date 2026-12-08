@@ -6,10 +6,11 @@ import {discoverCapabilities} from '../../../src/live/backend-capabilities.js';
 import {BackendError} from '../../../src/live/api.js';
 import type {Backend, ProgrammeContext} from './controller';
 import {createReadCache} from './readCache';
+import {createGoogleAuth} from './googleAuth';
 import type {Language} from '../i18n/I18n';
 import {AdministrationError, type AdministrationCall} from '../admin/contracts';
 
-export interface RuntimeConfig {mode: string; url?: string; publishableKey?: string; project?: string; readApi?: string; directoryApi?: string}
+export interface RuntimeConfig {mode: string; url?: string; publishableKey?: string; project?: string; readApi?: string; directoryApi?: string; googleSignIn?: boolean}
 
 export type Rpc = <T = unknown>(name: string, args?: Record<string, unknown>, signal?: AbortSignal) => Promise<T>;
 
@@ -84,6 +85,7 @@ export function createLiveBackend(config: RuntimeConfig): LiveBackend {
   const rpc: Rpc = readCache.rpc;
   return {
     rpc,
+    googleAuth: config.googleSignIn ? createGoogleAuth(client.auth) : undefined,
     async administration<T>(body: Record<string, string | number>): Promise<T> {
       const {data, error} = await client.functions.invoke<T>('leadership-admin', {body});
       if (error) {

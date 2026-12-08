@@ -141,6 +141,8 @@ export const en = {
   'session.noRole': 'No verified role is available. Contact the administrator.',
   'session.loadFailed': 'The workspace could not be loaded. Check your connection and try again.',
   'session.signInFailed': 'Unable to sign in.',
+  'session.googleFailed': 'Google sign-in could not be completed. Try again or sign in with your MASS password.',
+  'signin.google': 'Continue with Google',
   'signin.intro': 'Sign in to your authorised programme workspace.',
   'signin.email': 'Login ID',
   'signin.password': 'Password',

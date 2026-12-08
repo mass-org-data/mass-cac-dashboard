@@ -31,5 +31,6 @@ export function validateConfig(input = {}) {
   const directoryApi=input.directoryApi||'off';
   if(!['off','directory-v1'].includes(directoryApi))throw new Error('Unsupported MASS_DIRECTORY_API.');
   if(directoryApi==='directory-v1'&&readApi!=='frontend-reads-v1')throw new Error('Directory requires frontend-reads-v1.');
-  return Object.freeze({mode, url, publishableKey: key, project, readApi,directoryApi});
+  return Object.freeze({mode, url, publishableKey: key, project, readApi,directoryApi,
+    ...(project===PREVIEW_PROJECT&&input.googleSignIn===true?{googleSignIn:true}:{})});
 }
