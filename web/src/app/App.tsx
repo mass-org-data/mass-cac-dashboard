@@ -29,12 +29,17 @@ const writeCollapsed = (value: boolean) => { try { window.localStorage.setItem(M
 function Shell({backend, inviteSaved}: {backend: LiveBackend; inviteSaved: boolean}) {
   const {state, controller} = useSession();
   const {setLanguage, t} = useI18n();
-  const [route, go] = useRoute();
+  const [requestedRoute, go] = useRoute();
   const [collapsed, setCollapsed] = useState(readCollapsed);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [sampleScopeUser, setSampleScopeUser] = useState<string | null>(null);
   useEffect(() => { if (state.status !== 'ready') setSampleScopeUser(null); }, [state.status]);
   const context = state.status === 'ready' ? state.context : null;
+  // Select an allowed page before mounting it: a retained hash can belong to the previous user's role.
+  // Server authorization and session-failure handling remain authoritative and unchanged.
+  const route = context && !itemsFor(context.role, context.capabilities).some(item => item.id === requestedRoute)
+    ? 'overview' : requestedRoute;
+  useEffect(() => { if (route !== requestedRoute) go(route); }, [route, requestedRoute, go]);
   const hasSampleCentres = context?.role === 'Leadership' && context.centres.some(isSampleCentre);
   const showSamples = hasSampleCentres && sampleScopeUser === context.user_id;
   const selectedContext = useMemo(() => context ? selectCentreScope(context, showSamples) : null, [context, showSamples]);
@@ -45,7 +50,7 @@ function Shell({backend, inviteSaved}: {backend: LiveBackend; inviteSaved: boole
   if (state.status === 'loading') return <main className="mx-auto max-w-3xl p-6"><AsyncState state="loading" loadingLabel={t('session.checking')} /></main>;
   if (state.status === 'error') return <main className="mx-auto max-w-3xl p-6"><AsyncState state="error" errorMessage={t(state.messageKey)} onRetry={() => void controller.start()} /></main>;
   if (state.status === 'signed-out') return <SignIn message={state.messageKey ? t(state.messageKey) : state.message ?? (inviteSaved ? t('invite.saved') : undefined)} onSignIn={(email, password) => controller.signIn(email, password)} />;
-  const currentRoute = itemsFor(state.role, state.context.capabilities).find(r => r.id === route) ?? ROUTES.find(r => r.id === route)!;
+  const currentRoute = itemsFor(state.role, state.context.capabilities).find(r => r.id === route)!;
   const pageContext = selectedContext ?? state.context;
   return (
     <div className="relative flex h-dvh flex-col overflow-hidden">

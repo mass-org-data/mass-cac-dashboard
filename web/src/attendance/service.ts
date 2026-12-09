@@ -5,13 +5,14 @@
 import type {Rpc} from '../session/backend';
 
 export interface RegisterCapabilities {
+  important_day?: boolean;
   combined_student_sessions?: boolean;
   student_learning_reports?: boolean;
   version: number; enabled: boolean; session_entry?: boolean; student_sessions?: boolean; register_paging?: boolean; present_distribution?: boolean; holiday_code?: boolean; register_timestamps?: boolean; all_session_registers?: boolean; session_conversion?: boolean;
 }
 export interface Filters {month: string; centres: string[]; shift: string | null; grade: string | null; gender: string | null}
 export interface RegisterRow {
-  centre_id: string; shift_code: string; attendance_date: string; session_type?: string; session_subtype?: string | null; present: number; total: number | null; eligible: number; recorded?: number; percentage: number | string | null;
+  centre_id: string; shift_code: string; attendance_date: string; session_type?: string; session_subtype?: string | null; celebration_name?: string; present: number; total: number | null; eligible: number; recorded?: number; percentage: number | string | null;
   created_by?: string | null; last_edited_by?: string | null; last_edited_at?: string | null;
 }
 export interface RegisterPage {rows: RegisterRow[]; total: number}
@@ -19,7 +20,7 @@ export type SortKey = 'centre' | 'shift' | 'date' | 'session' | 'present' | 'per
 export interface PageRequest {offset: number; sort: SortKey; reverse: boolean; limit?: number; query?: string}
 export interface Distribution {days: Array<{days: number; students: number}>; recorded_students?: number}
 export interface RosterStudent {id: string; name: string | null; grade: string; student_id?: string; shift?: 'Morning' | 'Evening'}
-export interface RegisterRead {roster: RosterStudent[]; marks: Array<{id?: string; enrolment: string; code: string; version?: number}>; token: string; marks_token?: string; recorded: number; notes?: string}
+export interface RegisterRead {roster: RosterStudent[]; marks: Array<{id?: string; enrolment: string; code: string; version?: number}>; token: string; marks_token?: string; recorded: number; notes?: string; celebration_name?: string}
 
 export const PAGE_SIZE = 10;
 /** The new interface supports the current register API (version 3 or later with paging and classroom sessions). */
@@ -71,6 +72,8 @@ export function createAttendanceService(rpc: Rpc) {
     readRegister: (centre: string, shift: string, date: string) => rpc<RegisterRead>('read_attendance_register_v3', {p_centre: centre, p_shift: shift, p_date: date}),
     readStudentSession: (centre: string, shift: string, date: string, type: string, subtype: string | null) => rpc<RegisterRead>('read_student_session_register', {p_centre: centre, p_shift: shift, p_date: date, p_type: type, p_subtype: subtype}),
     readCombinedStudentSession: (centre: string, date: string, type: string, subtype: string | null) => rpc<RegisterRead>('read_combined_student_session', {p_centre: centre, p_date: date, p_type: type, p_subtype: subtype}),
+    readImportantDay: (centre: string, date: string) => rpc<RegisterRead>('read_important_day', {p_centre: centre, p_date: date}),
+    saveImportantDay: (args: Record<string, unknown>) => rpc<unknown>('save_important_day', args),
     saveClassroom: (args: Record<string, unknown>) => rpc<unknown>('save_classroom_register', args),
     saveHoliday: (args: Record<string, unknown>) => rpc<unknown>('save_centre_holiday', args),
     saveStudentSession: (args: Record<string, unknown>) => rpc<unknown>('save_student_session_register', args),

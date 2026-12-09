@@ -1,5 +1,20 @@
 # MASS CAC Dashboard agent context
 
+## Preview feedback rollout (9 December 2026)
+
+- Follow-up 0f68586 fixes the Teacher retained-Visits sign-in issue described below. Shell chooses a route allowed by the verified context before mounting a page, then updates the hash; backend authorization/session-failure checks are unchanged. Direct protected Preview https://mass-cac-dashboard-k1zfcq1ft-mass-data-dashboard.vercel.app/ passed initial Teacher sign-in at #/visits, CO sign-out from Visits followed by Teacher sign-in, Teacher reload/Attendance navigation and forbidden-route fallback. Leadership/CO retained Visits correctly. No browser errors or programme writes. All 272 web tests, typecheck, lint/static/build and CI passed. PR51 stays draft/open; Production untouched.
+
+- Direct protected Preview acceptance completed at 39f556e on 9 December: all three roles passed Important Day save/reopen/correction/confirmed deletion on deployed assets. Leadership passed both Admin names/counts tables and unsaved Manage Account; CO Visits plots loaded. Cleanup: zero Important Day marks, attendance count 200866, eighteen retained audit actions, gates unchanged. Separate unresolved issue: Teacher sign-in from retained #/visits returns to sign-in; #/overview succeeds. PR51 remains draft/open, not merge-ready. See the final section of IMPORTANT-DAY-ATTENDANCE.md. Main and Production untouched.
+
+- Interface PR #50 targets staging at beef7d2. Protected Preview https://mass-cac-dashboard-1sp2j6mcq-mass-data-dashboard.vercel.app/ is Ready; frontend, portable-sql and Vercel checks passed. It retains a56dd82 and all prior December feedback. No merge performed.
+- Interface changes: paired Visits plots with visit log last, active centre names plus counts in both Admin tables, Attendance 3.7 names without displayed IDs, matching Report Issues navigation, pictorial MASS favicon and bounded mobile UI.
+- Important Day PR #51 remains draft/unmerged against staging. With owner approval on 9 December, Preview nilzfsahxoxibvrwsqkd received reviewed migration 20261209084207_important_day_attendance.sql, activation seal and canonical ledger entry in one transaction after a rolled-back dry run. Stored SQL matched the reviewed file; API ownership/ACL/search_path, forced RLS and unchanged gates passed. All three roles received the important_day capability.
+- Original non-CAC registration Phase 3 is explicitly excluded. Google OAuth PR #49 remains paused. Visit location is discovery-only with collection off. Masaraguppi qualifiers await the data owner. Never resolve/reopen Vercel threads.
+- Local acceptance: 266 web tests, typecheck/build, lint/static checks, 127 frontend tests, portable SQL including Important Day rollback/partial marks/retry/conflict/all-role checks, attendance and staff-access checks passed. Audit has three moderate findings, no high findings. Python/Docker integration and provider rehearsal unavailable locally.
+- Preview-backed local Chromium passed scoped Leadership/CO Visits layout and no overflow at 375/390/768px. On 9 December, all three roles passed approved synthetic Important Day save/reopen/correction/deletion against live Preview using the exact build at a Preview-origin static fixture. Retries, stale-token denial and unchanged reports passed. The journal retains nine actions; all test marks were deleted and total attendance returned to baseline. This is not direct protected-deployment browser acceptance, which remains pending. No Production change or merge was performed.
+- Release evidence: docs/releases/2026-12-09/PREVIEW-FEEDBACK-ROLLOUT.md, IMPORTANT-DAY-ATTENDANCE.md and VERIFICATION-BACKLOG.md. Main and Production were not changed.
+
+
 This file is the reusable working context for coding agents. Read it before changing the repository. Treat dated deployment and PR details as a snapshot: fetch the remotes and inspect GitHub, Vercel, and Supabase before acting on them.
 
 ## Production release (30 November 2026)
