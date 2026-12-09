@@ -261,3 +261,24 @@ describe('Attendance register dialog', () => {
     expect(within(dialog).getAllByRole('group').length).toBeGreaterThan(2);
   });
 });
+
+it('hides Important Day until advertised by the backend', async () => {
+  setup(); await screen.findByText('Asha');
+  expect(screen.queryByRole('option',{name:'Important Day'})).not.toBeInTheDocument();
+});
+it('saves a named Important Day with both shifts while leaving unmarked students unknown', async () => {
+  const user=userEvent.setup();
+  const readImportantDay=vi.fn(async()=>({...empty,roster:[{...roster[0],shift:'Morning' as const},{...roster[1],shift:'Evening' as const},{...roster[2],shift:'Evening' as const}]}));
+  const saveImportantDay=vi.fn(async()=>({}));
+  setup(empty,{readImportantDay,saveImportantDay},{capabilities:{...caps,important_day:true,combined_student_sessions:true}});
+  await screen.findByText('Asha');
+  await user.selectOptions(screen.getByLabelText('Session Type'),'Important Day');
+  await waitFor(()=>expect(readImportantDay).toHaveBeenCalledWith('c1','2026-11-12'));
+  expect(screen.getByLabelText('Shift')).toHaveValue('Both shifts');
+  expect(screen.getByLabelText('Shift')).toBeDisabled();
+  await user.type(screen.getByLabelText('Celebration name'),'Children’s Day');
+  await markAs(user,'P','Asha');
+  expect(saveImportantDay).not.toHaveBeenCalled();
+  await user.click(screen.getByRole('button',{name:'Save session attendance'}));
+  expect(saveImportantDay).toHaveBeenCalledWith(expect.objectContaining({p_name:'Children’s Day',p_delete:false,p_rows:[{enrolment:'e1',code:'P'},{enrolment:'e2',code:null},{enrolment:'e3',code:null}]}));
+});

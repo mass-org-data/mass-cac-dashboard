@@ -30,3 +30,4 @@ delete_attendance_record,attendance_entry,disabled,physical delete only through 
 delete_assessment_record,assessment_entry,disabled,physical delete only through reviewed RPC,Teacher/CO assigned centre or Leadership global scope; current row version; explicit reason; idempotent request
 delete_assessment_register,assessment_entry,disabled,physical batch delete only through reviewed RPC,explicit centre/shift/definition/date-or-unknown key; current register token; assigned/global scope; idempotent request
 delete_visit,visit_entry,disabled,physical delete only through reviewed RPC,Cluster Officer assigned centre or Leadership global scope; current row version; explicit reason; idempotent request
+save_important_day,attendance_entry,disabled,versioned correction only,staff session + writable active centre + atomic both-shift token + immutable receipt

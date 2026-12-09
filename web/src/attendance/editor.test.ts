@@ -115,3 +115,13 @@ describe('attendance editor rules', () => {
     expect(changes({...state, draft: {e2: 'A'}})).toEqual([{enrolment: 'e1', code: null}]);
   });
 });
+
+it('keeps Important Day unmarked students unknown, requires its capability and preserves retry identity', () => {
+  const state = {...loaded(), sessionType:'Important Day' as const, loadedSessionType:'Important Day' as const, shift:'Both shifts', celebrationName:'Festival', draft:{e1:'P'}};
+  expect(canSubmit(state)).toBe(true);
+  expect(validate(state,caps)).toContain('not available');
+  expect(validate(state,{...caps,important_day:true})).toBeNull();
+  expect(buildSave(state,{...caps,important_day:true})).toMatchObject({kind:'importantDay',args:{p_request:state.request,p_name:'Festival',p_delete:false,p_rows:[{enrolment:'e1',code:'P'},{enrolment:'e2',code:null},{enrolment:'e3',code:null}]}});
+  expect(canSubmit({...state,celebrationName:' '})).toBe(false);
+  expect(validate({...state,recorded:1},{...caps,important_day:true})).toContain('reason');
+});

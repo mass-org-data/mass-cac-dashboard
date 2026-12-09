@@ -128,7 +128,8 @@ export function Attendance({backend, context, service: injected, overview: injec
 
   const sortId = ({centre: 'centre', shift: 'shift', date: 'date', session: 'session', present: 'present', percentage: 'percentage', last_edited_at: 'last_edited_at'} as Record<SortKey, string>)[page.sort];
   const sessionLabel = (row: RegisterRow) => {
-    const label = row.session_type === 'Holiday' ? t('register.holiday') : row.session_type === 'Monthly Meeting' ? t('register.monthlyMeeting') : row.session_type === 'Activity Day' ? t('register.activityDay') : t('register.classroom');
+    const label = row.session_type === 'Important Day' ? t('register.importantDay') : row.session_type === 'Holiday' ? t('register.holiday') : row.session_type === 'Monthly Meeting' ? t('register.monthlyMeeting') : row.session_type === 'Activity Day' ? t('register.activityDay') : t('register.classroom');
+    if (row.session_type === 'Important Day') return row.celebration_name ? `${label} — ${row.celebration_name}` : label;
     return row.session_type === 'Activity Day' && row.session_subtype ? `${label} — ${row.session_subtype}` : label;
   };
   const columns = useMemo<Column<RegisterRow>[]>(() => [

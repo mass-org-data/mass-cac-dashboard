@@ -1,5 +1,16 @@
 # MASS CAC Dashboard agent context
 
+## Preview feedback rollout (9 December 2026)
+
+- Interface PR #50 targets staging at beef7d2. Protected Preview https://mass-cac-dashboard-1sp2j6mcq-mass-data-dashboard.vercel.app/ is Ready; frontend, portable-sql and Vercel checks passed. It retains a56dd82 and all prior December feedback. No merge performed.
+- Interface changes: paired Visits plots with visit log last, active centre names plus counts in both Admin tables, Attendance 3.7 names without displayed IDs, matching Report Issues navigation, pictorial MASS favicon and bounded mobile UI.
+- Important Day is a separate dependent branch codex/important-day-attendance. Migration 20261209084207_important_day_attendance.sql is reviewed and tested locally, NOT installed on Preview. Obtain separate owner approval before applying it with the seal and canonical ledger entry transactionally. New capability remains absent/hidden until installation. Preserve all feature gates.
+- Original non-CAC registration Phase 3 is explicitly excluded. Google OAuth PR #49 remains paused. Visit location is discovery-only with collection off. Masaraguppi qualifiers await the data owner. Never resolve/reopen Vercel threads.
+- Local acceptance: 266 web tests, typecheck/build, lint/static checks, 127 frontend tests, portable SQL including Important Day rollback/partial marks/retry/conflict/all-role checks, attendance and staff-access checks passed. Audit has three moderate findings, no high findings. Python/Docker integration and provider rehearsal unavailable locally.
+- Preview-backed local Chromium passed scoped Leadership/CO Visits layout and no overflow at 375/390/768px; all three roles passed mobile menus and unsaved attendance dialogs. Protected deployed Admin browser acceptance remains pending. No hosted programme writes were performed.
+- Release evidence: docs/releases/2026-12-09/PREVIEW-FEEDBACK-ROLLOUT.md, IMPORTANT-DAY-ATTENDANCE.md and VERIFICATION-BACKLOG.md. Main and Production were not changed.
+
+
 This file is the reusable working context for coding agents. Read it before changing the repository. Treat dated deployment and PR details as a snapshot: fetch the remotes and inspect GitHub, Vercel, and Supabase before acting on them.
 
 ## Production release (30 November 2026)
