@@ -31,3 +31,11 @@ An installation transaction failure rolls back DDL, receipt schema and codes tog
 Masaraguppi labels need data-owner qualifiers (the synthetic Preview contains no matching labels). Google OAuth PR49 stays paused. Visit coordinates are not collected; agree purpose, precision, access, retention and refusal behavior first.
 
 Final local checks: 266/266 web tests passed. Typecheck, build, lint/static, portable SQL and the focused attendance/staff-access suites passed. The annual donor test now waits for asynchronously loaded learning metrics; no calculation changed. npm audit passed the high threshold with three existing moderate findings. Python and Docker are unavailable locally.
+
+## Published candidate
+
+PR #51: https://github.com/mass-org-data/mass-cac-dashboard/pull/51 (draft, staging, unmerged). Functional code commit da79f47a7d236cab9ceeb35d76b2384b3942f573. Protected Preview https://mass-cac-dashboard-ezyeke318-mass-data-dashboard.vercel.app/ is Ready. Frontend, portable-sql, Vercel and Preview Comments checks passed. Protected release metadata reports the expected commit and Preview database; it also reports a vercel.json build-time tracked difference, as on the interface Preview. No pristine hosted-checkout claim is made.
+
+Reviewed migration SHA-256 (LF): 785328dd78e500bb719b31017424e8b6b69214ff38375707233343ceffdd4708. No hosted SQL was changed. Final read-only inspection found the prior two canonical migrations installed and Important Day absent.
+
+Tracker: seven missing threads reconciled into rows 98–104, with original text/context/link and Open status. Notes on Important Day, Google pause, location discovery, Masaraguppi and rehearsal were updated. Existing notes and statuses were preserved; verification checkboxes were not promoted without complete browser evidence. Metadata readback confirmed unique IDs and wrapped notes; Google-rendered sheet visual inspection was unavailable.
