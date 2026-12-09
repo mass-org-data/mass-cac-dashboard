@@ -83,6 +83,18 @@ Read-only database postflight confirms zero Important Day marks and the original
 
 ### Remaining issue: Teacher sign-in with retained Visits route
 
+**Status update:** fixed and directly verified in 0f68586; see the follow-up below. The reproduction evidence is retained for provenance.
+
 After Cluster Officer sign-out left #/visits in the URL, valid Teacher sign-in returned to blank sign-in without an explanatory alert. The same credentials succeeded from #/overview and the complete Teacher lifecycle passed. A clean repeat after Teacher sign-out, navigating to #/visits before submitting those credentials, reproduced the return to sign-in. Browser error-log inspection did not establish a specific failed RPC or HTTP status.
 
 Source inspection shows that the hash route survives sign-out; hiding Visits in Teacher navigation does not prevent Shell from rendering the retained Visits route. The application also signs out on backend authorization-failure notifications. This is a plausible path, not a confirmed network-level root cause. Preserve server permission checks; a follow-up should safely select an allowed landing route before mounting a page. No runtime code or hosted configuration changed in this verification task. PR51 remains draft/open with this issue outstanding. No merge, main or Production action occurred. Test sessions were signed out and the test tab closed.
+
+## Teacher retained-route fix and deployed verification — 9 December
+
+Commit 0f68586d2f901e8dc14966a18cd2f8d46afa2cc2 uses the verified server context and existing role navigation policy to select an allowed route synchronously before page mount. An unavailable retained hash renders Overview immediately, then synchronizes the URL. This prevents Teacher from mounting Visits and issuing its restricted reads after sign-in. Authorized routes stay intact. The navigation callback is stable. No backend permission, JWT verification, authorization-failure handling, database, gate or hosted configuration change was made.
+
+Six new shell regression cases verify that Teacher retained Visits/Admin/Donor pages never mount; Leadership/CO Visits remain accessible; and a context change to Teacher cannot remount the previous role's page. All 272 web tests, existing session-controller authorization-failure tests, typecheck, lint, static checks and build passed. Frontend, portable-sql and Vercel CI checks passed for the functional commit.
+
+Direct protected Preview: https://mass-cac-dashboard-k1zfcq1ft-mass-data-dashboard.vercel.app/ (deployment dpl_7v5bGYNb3Y5i3npqcva9hXb1ZyJT, commit 0f68586). Existing Vercel authentication worked; no new user sign-in was needed. Teacher signed in from #/visits and reached #/overview with its correct role and no Visits/Admin/Donor links. Signed-in direct Visits, Admin and Donor URLs also fell back to Overview. The original sequence passed: CO signed in to Visits, signed out leaving #/visits, and Teacher then signed in successfully to Overview. Teacher navigated to Attendance and remained signed in after a full reload. Leadership and CO separately retained authorized Visits access. Browser error log count was zero. All test sessions were signed out and the temporary tab closed. No programme records were saved or changed.
+
+Tracker row53 records the fixed issue while retaining its broader rehearsal status and previous notes. Vercel thread statuses remain owner-managed. PR51 remains draft/open and unmerged; main, staging and Production remain untouched.

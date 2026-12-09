@@ -2,6 +2,8 @@
 
 ## Preview feedback rollout (9 December 2026)
 
+- Follow-up 0f68586 fixes the Teacher retained-Visits sign-in issue described below. Shell chooses a route allowed by the verified context before mounting a page, then updates the hash; backend authorization/session-failure checks are unchanged. Direct protected Preview https://mass-cac-dashboard-k1zfcq1ft-mass-data-dashboard.vercel.app/ passed initial Teacher sign-in at #/visits, CO sign-out from Visits followed by Teacher sign-in, Teacher reload/Attendance navigation and forbidden-route fallback. Leadership/CO retained Visits correctly. No browser errors or programme writes. All 272 web tests, typecheck, lint/static/build and CI passed. PR51 stays draft/open; Production untouched.
+
 - Direct protected Preview acceptance completed at 39f556e on 9 December: all three roles passed Important Day save/reopen/correction/confirmed deletion on deployed assets. Leadership passed both Admin names/counts tables and unsaved Manage Account; CO Visits plots loaded. Cleanup: zero Important Day marks, attendance count 200866, eighteen retained audit actions, gates unchanged. Separate unresolved issue: Teacher sign-in from retained #/visits returns to sign-in; #/overview succeeds. PR51 remains draft/open, not merge-ready. See the final section of IMPORTANT-DAY-ATTENDANCE.md. Main and Production untouched.
 
 - Interface PR #50 targets staging at beef7d2. Protected Preview https://mass-cac-dashboard-1sp2j6mcq-mass-data-dashboard.vercel.app/ is Ready; frontend, portable-sql and Vercel checks passed. It retains a56dd82 and all prior December feedback. No merge performed.
