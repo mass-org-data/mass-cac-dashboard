@@ -73,7 +73,8 @@ The browser served the exact build from clean commit 3b6a2cb at the existing Pre
 Classroom attendance summaries and annual learning metrics were compared before/after every role's saves, corrections and cleanup and stayed identical. Final audit: nine immutable Important Day actions, three per role, each with one deletion action; no remaining Important Day marks. Attendance fact count returned from 200866 to 200866. The immutable history and deletion receipts remain as approved. No existing student profiles, enrolments, marks or other programme records were edited.
 
 Main and staging were not merged or pushed; Production was not accessed or changed. PRs50/51 remain open. Google sign-in stays paused, non-CAC intake deferred, and coordinates off.
-+## Direct protected deployment acceptance — 9 December
+
+## Direct protected deployment acceptance — 9 December
 
 The owner completed Vercel authentication. Tests ran directly against deployed assets at https://mass-cac-dashboard-kd7qqsp1c-mass-data-dashboard.vercel.app/, commit 39f556e58f87051ba897f6ed828d22e46c049f8f (deployment dpl_Hwir7HXFfwUaqg2PhRmqw3kqwywv), without a static origin fixture or mocked programme responses. Frontend, portable-sql and Vercel checks passed for this commit. This supersedes earlier pending direct-deployment acceptance statements for the tested flows.
 
@@ -98,3 +99,13 @@ Six new shell regression cases verify that Teacher retained Visits/Admin/Donor p
 Direct protected Preview: https://mass-cac-dashboard-k1zfcq1ft-mass-data-dashboard.vercel.app/ (deployment dpl_7v5bGYNb3Y5i3npqcva9hXb1ZyJT, commit 0f68586). Existing Vercel authentication worked; no new user sign-in was needed. Teacher signed in from #/visits and reached #/overview with its correct role and no Visits/Admin/Donor links. Signed-in direct Visits, Admin and Donor URLs also fell back to Overview. The original sequence passed: CO signed in to Visits, signed out leaving #/visits, and Teacher then signed in successfully to Overview. Teacher navigated to Attendance and remained signed in after a full reload. Leadership and CO separately retained authorized Visits access. Browser error log count was zero. All test sessions were signed out and the temporary tab closed. No programme records were saved or changed.
 
 Tracker row53 records the fixed issue while retaining its broader rehearsal status and previous notes. Vercel thread statuses remain owner-managed. PR51 remains draft/open and unmerged; main, staging and Production remain untouched.
+
+## Staging release follow-up — 9 December
+
+The owner subsequently approved PR50 then PR51 into staging. PR50 merged at b2e4ad6c7663e8af834dc0302a3c74c14adecb1f; PR51 merged at 451a65686890f3ae6c6f740a6ec981ca77399c7a. Both are now merged/closed. Staging's tree equals the reviewed PR51 head bf1c5a9 and includes the Teacher retained-route fix 0f68586. This supersedes the preceding open-PR snapshot.
+
+Direct checks on https://preview-mass-cac-dashboard.vercel.app/ (immutable deployment https://mass-cac-dashboard-kqw112snd-mass-data-dashboard.vercel.app/, dpl_CRaS7LgQCaNCAq7aAGhnSLp7rmLQ) verified the served commit 451a656 and Preview Supabase nilzfsahxoxibvrwsqkd. Leadership, Cluster Officer and Teacher signed in successfully. Each opened Important Day with both shifts, celebration name and 24 students/zero marks on its empty synthetic date; Teacher's centre remained locked. Forms were cancelled without saving. CO sign-out on Visits followed by Teacher sign-in reached Overview successfully; Teacher retained its session after reload and had no Visits/Admin/Donor navigation. Leadership Administration columns and Leadership/CO Visits sections also loaded. All test sessions were signed out, the tab closed and no browser errors were logged.
+
+Read-only postflight confirmed one canonical Important Day migration entry, zero Important Day marks, 200866 attendance facts, eighteen journal actions and unchanged gate hash 1655cc7b1ddd1e49c834446b9b9a762b. This was a no-write staging smoke check; earlier branch-Preview lifecycle testing remains the save/reopen/correction/deletion evidence. No new migration or hosted configuration change occurred.
+
+Both PR heads had passing frontend/portable-sql/Vercel checks. Staging is Ready, with the Vercel feedback check red for twelve owner-managed unresolved comments; no threads were changed. CI does not trigger on staging pushes. Main remained eeefb203e3cf385f04f5d34833addd3bd1553318 and Production remained untouched. See PREVIEW-FEEDBACK-ROLLOUT.md for the full role matrix and known release-metadata limitation.
