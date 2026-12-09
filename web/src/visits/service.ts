@@ -19,7 +19,7 @@ export const monthWindow = (month: string) => {
   return {from, until: d.toISOString().slice(0, 10)};
 };
 
-export function createVisitsService(rpc: Rpc, limit: (job: () => Promise<unknown>) => Promise<unknown> = createLimiter(6)) {
+export function createVisitsService(rpc: Rpc, limit: (job: () => Promise<unknown>) => Promise<unknown> = createLimiter(2)) {
   const each = <T,>(centres: string[], job: (centre: string) => Promise<T[]>): Promise<T[]> =>
     Promise.all(centres.map(c => limit(() => job(c)) as Promise<T[]>)).then(parts => parts.flat());
   // One batched call serves both the summary and the officer rows (the officer rows ignore the officer filter), so the two
@@ -31,7 +31,7 @@ export function createVisitsService(rpc: Rpc, limit: (job: () => Promise<unknown
     let pending = coverage.get(key);
     if (!pending) {
       const {from, until} = monthWindow(month);
-      pending = Promise.all(chunk(centres).map(part => rpc<{summary: SummaryRow[]; officers: OfficerRow[]}>('visit_coverage', {p_centres: part, p_from: from, p_until: until, p_officer: officer})))
+      pending = Promise.all(chunk(centres).map(part => limit(() => rpc<{summary: SummaryRow[]; officers: OfficerRow[]}>('visit_coverage', {p_centres: part, p_from: from, p_until: until, p_officer: officer})) as Promise<{summary: SummaryRow[]; officers: OfficerRow[]}>))
         .then(parts => ({summary: parts.flatMap(p => p.summary), officers: parts.flatMap(p => p.officers)}));
       coverage.set(key, pending);
       pending.catch(() => coverage.delete(key));
@@ -63,7 +63,7 @@ export function createVisitsService(rpc: Rpc, limit: (job: () => Promise<unknown
           const rows: VisitRow[] = [];
           for (const part of chunk(centres)) {
             for (let offset = 0; offset <= 100000; offset += 500) {
-              const page = await rpc<VisitRow[]>('read_visits_v2', {p_centres: part, p_from: from, p_until: until, p_limit: 500, p_offset: offset});
+              const page = await limit(() => rpc<VisitRow[]>('read_visits_v2', {p_centres: part, p_from: from, p_until: until, p_limit: 500, p_offset: offset})) as VisitRow[];
               rows.push(...page);
               if (page.length < 500) break;
             }

@@ -107,6 +107,15 @@ describe('DataTable', () => {
     expect(spy.mock.calls[0][1].split('\r\n')).toHaveLength(24);
   });
 
+  it('keeps row controls visible in the table and out of the CSV', async () => {
+    const user = userEvent.setup();
+    const spy = vi.spyOn(csv, 'downloadCsv').mockImplementation(() => undefined);
+    renderTable(make(1), {columns: [...columns, {id: 'action', header: 'Actions', exportable: false, value: () => 'Edit', cell: () => <button>Edit</button>}]});
+    expect(screen.getByRole('button', {name: 'Edit'})).toBeVisible();
+    await user.click(screen.getByRole('button', {name: /Export CSV/}));
+    expect(spy.mock.calls[0][1]).not.toMatch(/Actions|Edit/);
+  });
+
   it('delegates search and exports every filtered server row, not only the visible page', async () => {
     const user = userEvent.setup();
     const spy = vi.spyOn(csv, 'downloadCsv').mockImplementation(() => undefined);

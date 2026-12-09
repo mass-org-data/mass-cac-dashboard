@@ -39,9 +39,10 @@ export function RegisterDialog({service, capabilities, centres, initial, today, 
   const load = useCallback((centre: string, shift: string, date: string, sessionType: SessionType, activitySubtype: ActivitySubtype) => {
     const run = ++sequence.current;
     setStatus('loading'); setLoadError('');
-    const request = isStudentSession(sessionType)
-      ? service.readStudentSession(centre, shift, date, sessionType, sessionType === 'Activity Day' ? activitySubtype : null)
-      : service.readRegister(centre, shift, date);
+    const subtype = sessionType === 'Activity Day' ? activitySubtype : null;
+    const request = !isStudentSession(sessionType) ? service.readRegister(centre, shift, date)
+      : shift === 'Both shifts' ? service.readCombinedStudentSession(centre, date, sessionType, subtype)
+        : service.readStudentSession(centre, shift, date, sessionType, subtype);
     request.then(read => {
       if (run !== sequence.current) return;
       setState(previous => applyRead({...previous, centre, shift, date}, read));
@@ -60,18 +61,21 @@ export function RegisterDialog({service, capabilities, centres, initial, today, 
   };
 
   const changeSession = (sessionType: SessionType, activitySubtype: ActivitySubtype = state.activitySubtype) => {
-    if (state.recorded > 0 && sessionType !== 'Holiday') {
+    const combined = state.shift === 'Both shifts';
+    if (combined && state.recorded > 0) return;
+    if (state.recorded > 0 && sessionType !== 'Holiday' && (initial.sessionType || !capabilities.combined_student_sessions)) {
       setFormError('');
       setState(previous => ({...previous, sessionType, activitySubtype, deleting: false, confirmDelete: false}));
       return;
     }
     if (dirty && !confirm('Discard unsaved attendance changes and change the session type?')) return;
     setFormError('');
-    setState(previous => ({...previous, sessionType, activitySubtype, loaded: false, saved: {}, draft: {}, savedRecords: {}, roster: [], deleting: false}));
+    const shift = isStudentSession(sessionType) && capabilities.combined_student_sessions ? 'Both shifts' : combined ? 'Morning' : state.shift;
+    setState(previous => ({...previous, shift, sessionType, activitySubtype, loaded: false, saved: {}, draft: {}, savedRecords: {}, roster: [], deleting: false}));
     if (sessionType === 'Holiday') {
       setState(previous => ({...previous, sessionType, activitySubtype, loaded: true, saved: {}, draft: {}, savedRecords: {}, roster: [], recorded: 0, token: '', deleting: false}));
       setStatus('ready');
-    } else load(state.centre, state.shift, state.date, sessionType, activitySubtype);
+    } else load(state.centre, shift, state.date, sessionType, activitySubtype);
   };
 
   const requestClose = () => {
@@ -98,6 +102,7 @@ export function RegisterDialog({service, capabilities, centres, initial, today, 
       if (plan.kind === 'holiday') await service.saveHoliday(plan.args);
       else if (plan.kind === 'delete') await service.deleteRegister(plan.args);
       else if (plan.kind === 'studentSession') await service.saveStudentSession(plan.args);
+      else if (plan.kind === 'combinedStudentSession') await service.saveCombinedStudentSession(plan.args);
       else if (plan.kind === 'conversion') await service.convertSession(plan.args);
       else await service.saveClassroom(plan.args);
     } catch (error) {
@@ -105,7 +110,7 @@ export function RegisterDialog({service, capabilities, centres, initial, today, 
       setFormError(messageOf(error)); setStatus('ready'); return;
     }
     setStatus('committed');
-    const message = plan.kind === 'holiday' ? 'Holiday saved.' : plan.kind === 'delete' ? 'Attendance deleted. History retained.' : plan.kind === 'conversion' ? 'Attendance session type updated.' : plan.kind === 'studentSession' ? 'Student session attendance saved.' : 'Attendance saved and charts refreshed.';
+    const message = plan.kind === 'holiday' ? 'Holiday saved.' : plan.kind === 'delete' ? 'Attendance deleted. History retained.' : plan.kind === 'conversion' ? 'Attendance session type updated.' : isStudentSession(state.sessionType) ? 'Student session attendance saved.' : 'Attendance saved and charts refreshed.';
     try { await onSaved(message); }
     catch { setFormError('Attendance was saved, but refreshed data could not be loaded. Reload this page; do not submit again.'); return; }
     onClose();
@@ -114,6 +119,8 @@ export function RegisterDialog({service, capabilities, centres, initial, today, 
   const single = centres.length === 1;
   const holiday = state.sessionType === 'Holiday';
   const studentSession = isStudentSession(state.sessionType);
+  const combined = state.shift === 'Both shifts' && studentSession;
+  const sessionLocked = state.recorded > 0 && (combined || !capabilities.session_conversion);
   const busy = status === 'loading' || status === 'saving';
   const cancelDelete = () => {
     setFormError('');
@@ -130,7 +137,7 @@ export function RegisterDialog({service, capabilities, centres, initial, today, 
 
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="flex flex-col gap-1 text-xs font-semibold text-muted">{t('register.sessionType')}
-            <select value={state.sessionType} disabled={busy || (state.recorded > 0 && !capabilities.session_conversion)} onChange={event => changeSession(event.target.value as SessionType)} className="min-h-11 rounded-md border border-line bg-white px-2 text-sm font-normal text-ink">
+            <select value={state.sessionType} disabled={busy || sessionLocked} onChange={event => changeSession(event.target.value as SessionType)} className="min-h-11 rounded-md border border-line bg-white px-2 text-sm font-normal text-ink">
               <option value="Classroom">{t('register.classroom')}</option>
               <option value="Holiday" disabled={!capabilities.session_entry || state.recorded > 0}>{t('register.holiday')}</option>
               <option value="Monthly Meeting" disabled={!capabilities.student_sessions}>{t('register.monthlyMeeting')}</option>
@@ -138,13 +145,14 @@ export function RegisterDialog({service, capabilities, centres, initial, today, 
             </select>
           </label>
           {state.sessionType === 'Activity Day' ? <label className="flex flex-col gap-1 text-xs font-semibold text-muted">{t('register.activityType')}
-            <select value={state.activitySubtype} disabled={busy || (state.recorded > 0 && !capabilities.session_conversion)} onChange={event => changeSession('Activity Day', event.target.value as ActivitySubtype)} className="min-h-11 rounded-md border border-line bg-white px-2 text-sm font-normal text-ink">
+            <select value={state.activitySubtype} disabled={busy || sessionLocked} onChange={event => changeSession('Activity Day', event.target.value as ActivitySubtype)} className="min-h-11 rounded-md border border-line bg-white px-2 text-sm font-normal text-ink">
               {ACTIVITY_SUBTYPES.map(value => <option key={value} value={value}>{value}</option>)}
             </select>
           </label> : null}
           <CentreCombobox label={t('common.centre')} value={state.centre} options={centres} disabled={busy || single} onChange={value => changeContext('centre', value)} />
           <label className="flex flex-col gap-1 text-xs font-semibold text-muted">{t('common.shift')}
             <select value={state.shift} disabled={busy} onChange={event => changeContext('shift', event.target.value)} className="min-h-11 rounded-md border border-line bg-white px-2 text-sm font-normal text-ink">
+              {studentSession && capabilities.combined_student_sessions && !sessionChanged(state) ? <option value="Both shifts">{t('common.bothShifts')}</option> : null}
               <option value="Morning">{english('common.morning')}</option><option value="Evening">{english('common.evening')}</option>
             </select>
           </label>
@@ -171,12 +179,13 @@ export function RegisterDialog({service, capabilities, centres, initial, today, 
                 </div>
                 <div className="max-h-[40vh] overflow-auto rounded-md border border-line">
                   <table aria-label={t('register.studentsToMark')} className="w-full border-collapse text-sm">
-                    <thead><tr><th scope="col" className="sticky top-0 bg-brand-soft px-3 py-2 text-left">{t('common.student')}</th><th scope="col" className="sticky top-0 bg-brand-soft px-3 py-2 text-left">{t('common.grade')}</th><th scope="col" className="sticky top-0 bg-brand-soft px-3 py-2 text-left">{t('register.attendance')}</th></tr></thead>
+                    <thead><tr><th scope="col" className="sticky top-0 bg-brand-soft px-3 py-2 text-left">{t('common.student')}</th><th scope="col" className="sticky top-0 bg-brand-soft px-3 py-2 text-left">{t('common.grade')}</th>{combined ? <th scope="col" className="sticky top-0 bg-brand-soft px-3 py-2 text-left">{t('common.shift')}</th> : null}<th scope="col" className="sticky top-0 bg-brand-soft px-3 py-2 text-left">{t('register.attendance')}</th></tr></thead>
                     <tbody>
                       {state.roster.map(student => (
                         <tr key={student.id} className="odd:bg-white even:bg-paper">
                           <td className="border-b border-line px-3 py-1">{student.name || t('common.nameMissing')}</td>
                           <td className="border-b border-line px-3 py-1">{student.grade}</td>
+                          {combined ? <td className="border-b border-line px-3 py-1">{t(student.shift === 'Morning' ? 'common.morning' : 'common.evening')}</td> : null}
                           <td className="border-b border-line px-3 py-1">
                             <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t('register.attendanceFor', {student: student.name || t('common.student')})}>
                               {(['P', 'A'] as Code[]).map(code => (

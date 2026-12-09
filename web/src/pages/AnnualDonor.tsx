@@ -158,6 +158,7 @@ export function AnnualDonor({backend, context, role, overview: injected, tables:
     return <AsyncState state={error ? 'error' : 'loading'} errorMessage={error} onRetry={() => setRefreshKey(k => k + 1)} />;
   }
   const donorLabel = filters.donor || t(datedAssignments ? 'donor.allAssignedYear' : 'donor.allCurrent');
+  const yearLabel = year ? year.starts_on.slice(0, 4) + '–' + year.ends_before.slice(0, 4) : null;
 
   return (
     <div className="space-y-6">
@@ -168,6 +169,7 @@ export function AnnualDonor({backend, context, role, overview: injected, tables:
 
       <section aria-label={t('donor.reportCover')} className="rounded-lg border border-line bg-white p-4 shadow-sm">
         <h2 className="text-xl font-bold">{donorLabel}</h2>
+        {yearLabel && <p className="mt-1 text-sm text-muted">{t('donor.reportingYear', {year: yearLabel})}</p>}
       </section>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
@@ -183,7 +185,7 @@ export function AnnualDonor({backend, context, role, overview: injected, tables:
         <LineChart points={points} description={t('donor.attendanceDescription')} />
       </ChartCard>
 
-      <DataTable<Line> reference="7.7" searchLabel={t('donor.searchCentre')} caption={t('donor.centreComparison')} columns={columns} data={centreTable.rows} getRowId={r => r.id} exportName={context.capabilities?.export === true ? `MASS-annual-donor-summary-${year?.starts_on.slice(0, 4) ?? 'year'}` : undefined}
+      <DataTable<Line> reference="7.7" searchLabel={t('donor.searchCentre')} caption={t('donor.centreComparison')} columns={columns} data={centreTable.rows} getRowId={r => r.id} exportName={context.capabilities?.export === true && yearLabel ? 'MASS-annual-donor-summary-' + yearLabel.replace('–', '-') : undefined}
         state={centreTable.result.status} errorMessage={centreTable.error} emptyMessage={t('assessment.noCentres')} onRetry={centreTable.retry} server={centreTable.server} />
       {context.capabilities?.export === true ? <p className="rounded-md bg-brand-soft p-3 text-sm"><strong>{t('donor.exportLead')}</strong> {t('donor.exportBody')}</p> : null}
       <p className="text-xs text-muted">{t(datedAssignments ? 'donor.yearFootnote' : 'donor.footnote')}</p>

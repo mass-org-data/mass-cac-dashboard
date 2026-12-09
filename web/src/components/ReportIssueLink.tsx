@@ -11,8 +11,8 @@ export function ReportIssueLink({sidebar}: {sidebar?: 'expanded' | 'collapsed'})
   return (
     <a href={REPORT_FORM_URL} target="_blank" rel="noopener noreferrer" aria-label={`${label} ${t('issueReport.newTab')}`}
       title={collapsed ? label : undefined}
-      className={cn('min-h-11 items-center text-sm font-medium text-blue-700 underline underline-offset-2 hover:text-blue-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700',
-        sidebar ? 'flex gap-3 rounded-xl px-3 py-2 hover:bg-brand-soft' : 'inline-flex rounded-sm',
+      className={cn('min-h-11 items-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-dark',
+        sidebar ? 'flex gap-3 rounded-xl px-3 py-2 text-base font-semibold text-muted hover:bg-brand-soft hover:text-ink' : 'inline-flex rounded-sm text-sm font-medium text-blue-700 underline underline-offset-2 hover:text-blue-900',
         collapsed && 'md:justify-center md:px-0')}>
       {sidebar ? <Flag aria-hidden="true" className="size-5 shrink-0" /> : null}
       <span className={cn(collapsed && 'md:sr-only')}>{label}</span>

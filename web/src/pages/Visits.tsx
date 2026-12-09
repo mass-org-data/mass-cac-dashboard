@@ -9,12 +9,12 @@ import {Button} from '../components/ui/button';
 import {Dialog, DialogContent, DialogDescription, DialogTitle} from '../components/ui/dialog';
 import {Input} from '../components/ui/input';
 import {VisitDialog} from '../visits/VisitDialog';
-import {createVisitsService, monthWindow, type Assignment, type Conductor, type OfficerRow, type SummaryRow, type VisitRow, type VisitsService} from '../visits/service';
-import {academicMonths, monthLabel, todayIst} from '../lib/dates';
+import {createVisitsService, type Assignment, type Conductor, type OfficerRow, type SummaryRow, type VisitRow, type VisitsService} from '../visits/service';
+import {academicMonths, monthLabel, monthShort, todayIst} from '../lib/dates';
 import {formatCount} from '../lib/format';
 import type {Capabilities, LiveBackend, References} from '../session/backend';
 import type {ProgrammeContext} from '../session/controller';
-import {createTableService, type TableRequest, type TableService} from '../tables/service';
+import {type TableRequest, type TableService} from '../tables/service';
 import {useServerTable} from '../tables/useServerTable';
 import {useI18n} from '../i18n/I18n';
 import {AcademicYearFilter, CentreFilter, FilterPanel, FilterSelect as Select, english} from '../components/FilterPanel';
@@ -26,15 +26,16 @@ const num = (value: number | string) => Number(value);
 
 
 interface Boot {refs: References; capabilities: Capabilities; assignments: Assignment[]; conductors: Conductor[]}
-interface Data {summary: SummaryRow[]; officers: OfficerRow[]}
+interface MonthlySummary extends SummaryRow {month: string}
+interface Data {summary: MonthlySummary[]; officers: OfficerRow[]; monthly: Array<{month: string; summary: SummaryRow[]}>}
 interface OfficerLine {id: string; label: string; completed: number; target: number; records: number}
 
-const INITIAL_FILTERS = {year: '', month: '', centre: '', shift: '', officer: ''};
+const INITIAL_FILTERS = {year: '', centre: '', shift: '', officer: ''};
 
-export function Visits({backend, context, role, service: injected, tables: injectedTables}: {backend: LiveBackend; context: ProgrammeContext; role: string; service?: VisitsService; tables?: TableService}) {
+export function Visits({backend, context, role, service: injected, tables: _injectedTables}: {backend: LiveBackend; context: ProgrammeContext; role: string; service?: VisitsService; tables?: TableService}) {
   const {t} = useI18n();
   const service = useMemo(() => injected ?? createVisitsService(backend.rpc), [backend, injected]);
-  const tables = useMemo(() => injectedTables ?? createTableService(backend.rpc), [backend, injectedTables]);
+
   const today = useMemo(() => todayIst(), []);
   const [boot, setBoot] = useState<Slice<Boot>>({status: 'loading'});
   const [bootAttempt, setBootAttempt] = useState(0);
@@ -66,23 +67,29 @@ export function Visits({backend, context, role, service: injected, tables: injec
   const entryYear = refs?.academic_years.find(y => y.status === 'Active');
   const entryCentres = writable.filter(c => c.status !== 'Inactive');
   const months = useMemo(() => (year ? academicMonths(year.starts_on) : []), [year]);
-  const month = filters.month || (year && year.starts_on <= today && today < year.ends_before ? today.slice(0, 7) : months[0] ?? '');
+  const elapsedMonths = months.filter(month => month <= today.slice(0, 7));
+  const yearLabel = year ? year.starts_on.slice(0, 4) + '–' + year.ends_before.slice(0, 4) : '';
   const selected = useMemo(() => scope.filter(c => !filters.centre || c.id === filters.centre), [scope, filters.centre]);
   // A Cluster Officer sees coverage of their own centres. With exactly one verified staff identity the officer filter also
   // applies; with several (one account, many directory records) coverage is by centre and no officer filter is sent.
   const officerIds = boot.status === 'ready' ? [...new Set(boot.value.assignments.map(a => a.officer_id))] : [];
   const ownOfficer = role === 'Cluster Officer' && officerIds.length === 1 ? officerIds[0]! : null;
   const officer = role === 'Cluster Officer' ? ownOfficer : (filters.officer || null);
-  const key = JSON.stringify([month, selected.map(c => c.id), officer]);
+  const key = JSON.stringify([year?.id, elapsedMonths, selected.map(c => c.id), officer]);
   const officerBlocked = role === 'Cluster Officer' && boot.status === 'ready' && officerIds.length === 0;
 
   useEffect(() => {
-    if (boot.status !== 'ready' || !month) return;
+    if (boot.status !== 'ready' || !year) return;
     let live = true;
     setData({status: 'loading'});
     const ids = selected.map(c => c.id);
-    Promise.all([service.summary(ids, month, officer), service.officers(ids, month, officer)])
-      .then(([summary, officers]) => { if (live) setData({status: 'ready', value: {summary, officers}}); })
+    Promise.all(elapsedMonths.map(async month => {
+      const [summary, officers] = await Promise.all([service.summary(ids, month, officer), service.officers(ids, month, officer)]);
+      return {month, summary, officers};
+    })).then(monthly => { if (live) setData({status: 'ready', value: {
+      summary: monthly.flatMap(item => item.summary.map(row => ({...row, month: item.month}))),
+      officers: monthly.flatMap(item => item.officers), monthly,
+    }}); })
       .catch(error => { if (live) setData({status: 'error', message: messageOf(error)}); });
     return () => { live = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -100,35 +107,43 @@ export function Visits({backend, context, role, service: injected, tables: injec
   const basis = actual !== null && historical !== null ? t('visit.reportingBasis', {completed: formatCount(actual - historical), historical: formatCount(historical)}) : undefined;
 
   const officerChoices = useMemo(() => [...new Map((data.status === 'ready' ? data.value.officers : []).map(r => [r.officer_id, r.label])).entries()], [data]);
-  const tableContext = useMemo(() => month ? ({...monthWindow(month), officer, shift: filters.shift || null}) : ({from: '', until: '', officer, shift: filters.shift || null}), [month, officer, filters.shift]);
-  const tableKey = JSON.stringify([selected.map(c => c.id), tableContext]);
-  const loadOfficers = useCallback((request: TableRequest) => month ? tables.page<OfficerLine>('visit_officers', selected.map(c => c.id), tableContext, request) : Promise.resolve({rows: [], total: 0}), [tables, tableKey, month]);
-  const officerTable = useServerTable<OfficerLine>({key: tableKey, load: loadOfficers, initialSort: 'label', refreshKey});
-  const loadCoverage = useCallback((request: TableRequest) => month ? tables.page<SummaryRow>('visit_centres', selected.map(c => c.id), tableContext, request) : Promise.resolve({rows: [], total: 0}), [tables, tableKey, month]);
-  const coverageTable = useServerTable<SummaryRow>({key: tableKey, load: loadCoverage, initialSort: 'centre', refreshKey});
+  const officerRows = useMemo(() => {
+    const grouped = new Map<string, OfficerLine>();
+    for (const row of data.status === 'ready' ? data.value.officers : []) {
+      if (officer && row.officer_id !== officer) continue;
+      const line = grouped.get(row.officer_id) ?? {id: row.officer_id, label: row.label, completed: 0, target: 0, records: 0};
+      line.completed += filters.shift === 'Morning' ? num(row.morning) : filters.shift === 'Evening' ? num(row.evening) : num(row.morning) + num(row.evening);
+      line.target += filters.shift ? 2 : 4;
+      line.records += num(row.recorded_count);
+      grouped.set(row.officer_id, line);
+    }
+    return [...grouped.values()];
+  }, [data, officer, filters.shift]);
+  const tableKey = JSON.stringify([key, filters.shift]);
   const logCentres = useMemo(() => writable.filter(c => selected.some(s => s.id === c.id)).map(c => c.id), [writable, selected]);
   const loadLog = useCallback(async (request: TableRequest) => {
-    if (!month) return {rows: [], total: 0};
+    if (!year) return {rows: [], total: 0};
     const needle = request.query.trim().toLowerCase();
-    const rows = (await service.log(logCentres, month)).filter(row => !needle || `${nameOf.get(row.centre_id) ?? ''} ${row.shift_code} ${row.status} ${row.feedback} ${row.next_action}`.toLowerCase().includes(needle));
+    const rows = (await Promise.all(elapsedMonths.map(month => service.log(logCentres, month)))).flat().filter(row => (!filters.shift || row.shift_code === filters.shift) && (!officer || row.officer_id === officer)).filter(row => !needle || `${nameOf.get(row.centre_id) ?? ''} ${row.shift_code} ${row.status} ${row.feedback} ${row.next_action}`.toLowerCase().includes(needle));
     const value = (row: VisitRow) => request.sort === 'centre' ? nameOf.get(row.centre_id) ?? row.centre_id : request.sort === 'shift' ? row.shift_code : request.sort === 'status' ? row.status : request.sort === 'feedback' ? row.feedback : request.sort === 'next' ? row.next_action : row.visit_date;
     rows.sort((a, b) => String(value(a)).localeCompare(String(value(b)), 'en', {numeric: true}) || a.id.localeCompare(b.id));
     if (request.reverse) rows.reverse();
     return {rows: rows.slice(request.offset, request.offset + request.limit), total: rows.length};
-  }, [service, tableKey, logCentres, month, nameOf]);
+  }, [service, tableKey, logCentres, year, nameOf]);
   const logTable = useServerTable<VisitRow>({key: JSON.stringify([tableKey, logCentres]), load: loadLog, initialSort: 'date', initialReverse: true, refreshKey});
 
   const officerColumns = useMemo<Column<OfficerLine>[]>(() => [
     {id: 'label', header: t('visit.officer'), value: r => r.label},
     {id: 'completed', header: t('visit.completedVisits'), value: r => (r.records ? r.completed : null), numeric: true},
-    {id: 'target', header: t('visit.monthlyTarget'), value: r => r.target, numeric: true},
+    {id: 'target', header: t('visit.periodTarget'), value: r => r.target, numeric: true},
   ], [t]);
-  const coverageColumns = useMemo<Column<SummaryRow>[]>(() => [
+  const coverageColumns = useMemo<Column<MonthlySummary>[]>(() => [
+    {id: 'month', header: t('visit.month'), value: r => r.month, cell: r => monthLabel(r.month)},
     {id: 'centre', header: t('common.centre'), value: r => nameOf.get(r.centre_id) ?? r.centre_id},
     {id: 'morning', header: t('visit.morningCompleted'), value: r => (num(r.recorded_count) ? num(r.morning) : null), numeric: true},
     {id: 'evening', header: t('visit.eveningCompleted'), value: r => (num(r.recorded_count) ? num(r.evening) : null), numeric: true},
-    {id: 'status', header: t('visit.standard'), value: r => (num(r.recorded_count) ? t(r.achieved ? 'visit.targetAchieved' : 'visit.targetMissed') : t('visit.noVerified'))},
-  ], [nameOf, t]);
+    {id: 'status', header: t('visit.standard'), value: r => (num(r.recorded_count) ? t((filters.shift === 'Morning' ? num(r.morning) >= r.target_morning : filters.shift === 'Evening' ? num(r.evening) >= r.target_evening : r.achieved) ? 'visit.targetAchieved' : 'visit.targetMissed') : t('visit.noVerified'))},
+  ], [nameOf, t, filters.shift]);
   const conductorName = useMemo(() => new Map((boot.status === 'ready' ? boot.value.conductors : []).map(c => [c.user_id, c.label])), [boot]);
   const logColumns = useMemo<Column<VisitRow>[]>(() => [
     {id: 'date', header: t('common.date'), value: r => r.visit_date},
@@ -138,13 +153,14 @@ export function Visits({backend, context, role, service: injected, tables: injec
     {id: 'feedback', header: t('visit.feedbackShort'), value: r => r.feedback},
     {id: 'conductor', header: t('visit.conductedBy'), sortable: false, value: r => conductorName.get(r.conducted_by ?? '') ?? t('common.unknown')},
     {id: 'next', header: t('visit.nextAction'), value: r => r.next_action},
-    {id: 'action', header: t('common.action'), sortable: false, value: () => t('common.delete'), cell: r => <Button variant="ghost" size="sm" className="text-bad" onClick={() => { setDeleting({...r, request: crypto.randomUUID()}); setDeleteReason(''); setDeleteError(''); }}>{t('common.delete')}</Button>},
+    {id: 'action', exportable: false, header: t('common.action'), sortable: false, value: () => t('common.delete'), cell: r => <Button variant="ghost" size="sm" className="text-bad" onClick={() => { setDeleting({...r, request: crypto.randomUUID()}); setDeleteReason(''); setDeleteError(''); }}>{t('common.delete')}</Button>},
   ], [nameOf, conductorName, t]);
 
   if (boot.status !== 'ready') return <AsyncState state={boot.status === 'error' ? 'error' : 'loading'} errorMessage={boot.status === 'error' ? boot.message : undefined} onRetry={() => setBootAttempt(n => n + 1)} loadingLabel={t('visit.preparing')} rows={5} />;
   const canRecord = role !== 'Teacher' && boot.value.assignments.length > 0 && entryCentres.length > 0;
   const entryEnabled = boot.value.capabilities.writes?.visit_entry === true;
   const msg = data.status === 'error' ? data.message : undefined;
+  const retry = () => { service.clear?.(); setRefreshKey(k => k + 1); };
   const heading = t(role === 'Leadership' ? 'visit.officerVisits' : 'visit.yourCentres');
 
   return (
@@ -154,41 +170,51 @@ export function Visits({backend, context, role, service: injected, tables: injec
       <p role="status" aria-live="polite" className={notice ? 'rounded-md bg-ok-soft p-3 text-sm text-ok' : 'sr-only'}>{notice}</p>
 
       <FilterPanel label={t('visit.filters')} active={JSON.stringify(filters) !== JSON.stringify(INITIAL_FILTERS)} onClear={() => setFilters(INITIAL_FILTERS)}>
-        {years?.some(item => item.status) && <AcademicYearFilter years={years.filter(item => item.starts_on <= today)} value={year?.id ?? ''} active={filters.year !== ''}
-          onChange={value => setFilters(current => ({ ...current, year: value, month: '' }))} />}
-        <Select active={filters.month !== ''} label={t('overview.reportingMonth')} value={month} options={months.map(m => [m, monthLabel(m)])} onChange={value => setFilters(f => ({...f, month: value}))} />
+        {years && <AcademicYearFilter years={years.filter(item => item.starts_on <= today)} value={year?.id ?? ''} active={filters.year !== ''}
+          onChange={value => setFilters(current => ({ ...current, year: value }))} />}
         {scope.length > 1 ? <CentreFilter label={t('common.centre')} value={filters.centre} options={scope} allLabel={english('common.allCentres')} onChange={value => setFilters(f => ({...f, centre: value}))} /> : null}
         <Select label={t('common.shift')} value={filters.shift} options={[['Morning', english('common.morning')], ['Evening', english('common.evening')]]} allLabel={english('common.bothShifts')} onChange={value => setFilters(f => ({...f, shift: value}))} />
         {role !== 'Cluster Officer' && officerChoices.length > 0 ? <Select label={t('visit.officer')} value={filters.officer} options={officerChoices.map(([id, label]) => [id, label])} allLabel={english('visit.allOfficers')} onChange={value => setFilters(f => ({...f, officer: value}))} /> : null}
       </FilterPanel>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Scorecard reference="5.1" label={t('visit.visitsCompleted')} value={data.status === 'ready' ? (actual === null ? null : formatCount(actual)) : null} hint={basis} state={data.status === 'ready' && actual === null ? 'unavailable' : cardState(data)} message={msg ?? t('visit.noneMonth')} />
+        <Scorecard reference="5.1" label={t('visit.visitsCompleted')} value={data.status === 'ready' ? (actual === null ? null : formatCount(actual)) : null} hint={[yearLabel, basis].filter(Boolean).join(' · ')} state={data.status === 'ready' && actual === null ? 'unavailable' : cardState(data)} message={msg ?? t('visit.noneYear')} />
         <Scorecard reference="5.2" label={t('visit.morningVisits')} value={morning === null ? null : formatCount(morning)} state={data.status === 'ready' && morning === null ? 'unavailable' : cardState(data)} message={msg ?? t('visit.noneRecorded')} />
         <Scorecard reference="5.3" label={t('visit.eveningVisits')} value={evening === null ? null : formatCount(evening)} state={data.status === 'ready' && evening === null ? 'unavailable' : cardState(data)} message={msg ?? t('visit.noneRecorded')} />
-        <Scorecard reference="5.4" label={t('visit.centresMeeting')} value={achieved === null ? null : formatCount(achieved)} hint={t(filters.shift ? 'visit.shiftTarget' : 'visit.bothTarget')} state={data.status === 'ready' && achieved === null ? 'unavailable' : cardState(data)} message={msg ?? t('visit.noneRecorded')} />
+        <Scorecard reference="5.4" label={t('visit.centreMonthsMeeting')} value={achieved === null ? null : formatCount(achieved)} hint={t(filters.shift ? 'visit.monthlyShiftTarget' : 'visit.monthlyBothTarget')} state={data.status === 'ready' && achieved === null ? 'unavailable' : cardState(data)} message={msg ?? t('visit.noneRecorded')} />
       </div>
-      <p className="rounded-md bg-brand-soft p-3 text-sm">{t('visit.rule')}</p>
-
       <div className="grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">
-        <DataTable<OfficerLine> reference="5.5" caption={t('visit.byOfficer')} columns={officerColumns} data={officerTable.rows} getRowId={r => r.id} exportName={context.capabilities?.export === true ? `MASS-visits-by-officer-${month}` : undefined} state={officerTable.result.status} server={officerTable.server} errorMessage={officerTable.error} emptyMessage={t('visit.noAssignments')} onRetry={officerTable.retry} />
-        <DataTable<SummaryRow> reference="5.6" caption={t('visit.coverage')} columns={coverageColumns} data={coverageTable.rows} getRowId={r => r.centre_id} exportName={context.capabilities?.export === true ? `MASS-visit-coverage-${month}` : undefined} state={coverageTable.result.status} server={coverageTable.server} errorMessage={coverageTable.error} emptyMessage={t('assessment.noCentres')} onRetry={coverageTable.retry} />
-      </div>
-
-      {role !== 'Teacher' ? (
-        <DataTable<VisitRow> reference="5.7" caption={t('visit.log')} columns={logColumns} data={logTable.rows} getRowId={r => r.id} exportName={context.capabilities?.export === true ? `MASS-visit-log-${month}` : undefined}
-          state={logTable.result.status} server={logTable.server} errorMessage={logTable.error} emptyMessage={t('visit.noMonth')} onRetry={logTable.retry}
-          headerActions={canRecord ? <Button size="sm" onClick={() => { setNotice(''); setRecording(true); }}>{t('visit.recordButton')}</Button> : null} />
-      ) : null}
-      <ChartCard reference="5.8" title={t('visit.shiftChart')} subtitle={basis} state={data.status === 'ready' ? observed ? 'ready' : 'empty' : data.status} emptyMessage={t('visit.noneMonth')} errorMessage={msg} onRetry={() => { service.clear?.(); setRefreshKey(k => k + 1); }}>
+      <ChartCard reference="5.5" title={t('visit.monthlyChart')} subtitle={yearLabel} state={data.status} errorMessage={msg} onRetry={retry}>
+        <ColumnChart axis={t('visit.visitsCompleted')} description={t('visit.monthlyChart')} items={months.map(month => {
+          const entries = data.status === 'ready' ? data.value.monthly.find(item => item.month === month)?.summary : undefined;
+          const known = entries?.some(row => num(row.recorded_count) > 0);
+          return {label: monthShort(month), value: known ? entries!.reduce((sum, row) => sum + (filters.shift === 'Morning' ? num(row.morning) : filters.shift === 'Evening' ? num(row.evening) : num(row.morning) + num(row.evening)), 0) : null};
+        })} />
+      </ChartCard>
+      <ChartCard reference="5.6" title={t('visit.shiftChart')} subtitle={basis} state={data.status === 'ready' ? observed ? 'ready' : 'empty' : data.status} emptyMessage={t('visit.noneYear')} errorMessage={msg} onRetry={() => { service.clear?.(); setRefreshKey(k => k + 1); }}>
         <ColumnChart axis={t('visit.visitsCompleted')} description={t('visit.shiftChart')} items={[
           ...(!filters.shift || filters.shift === 'Morning' ? [{label: t('common.morning'), value: morning}] : []),
           ...(!filters.shift || filters.shift === 'Evening' ? [{label: t('common.evening'), value: evening}] : []),
         ]} />
       </ChartCard>
+      </div>
+      <p className="rounded-md bg-brand-soft p-3 text-sm">{t('visit.rule')}</p>
 
-      {month && selected.length > 0 ? <HistoricalReports kind="visits" rpc={backend.rpc} centres={selected} month={month} shift={filters.shift || null} officer={officer} /> : null}
+      <div className="grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">
+        <DataTable<OfficerLine> reference="5.7" caption={t('visit.byOfficer')} columns={officerColumns} data={officerRows} getRowId={r => r.id} exportName={context.capabilities?.export === true ? `MASS-visits-by-officer-${yearLabel}` : undefined} state={data.status} errorMessage={msg} emptyMessage={t('visit.noAssignments')} onRetry={retry} />
+        <DataTable<MonthlySummary> reference="5.8" caption={t('visit.coverage')} columns={coverageColumns} data={rows ?? []} getRowId={r => r.month + ':' + r.centre_id} exportName={context.capabilities?.export === true ? `MASS-visit-coverage-${yearLabel}` : undefined} state={data.status} errorMessage={msg} emptyMessage={t('assessment.noCentres')} onRetry={retry} />
+      </div>
+
+
+
+
+      {elapsedMonths.length > 0 && selected.length > 0 ? <HistoricalReports kind="visits" rpc={backend.rpc} centres={selected} month={elapsedMonths[0]!} months={elapsedMonths} shift={filters.shift || null} officer={officer} /> : null}
       <p className="text-xs text-muted">{t('visit.footnote')}</p>
+      {role !== 'Teacher' ? (
+        <DataTable<VisitRow> reference="5.9" caption={t('visit.log')} columns={logColumns} data={logTable.rows} getRowId={r => r.id} exportName={context.capabilities?.export === true ? `MASS-visit-log-${yearLabel}` : undefined}
+          state={logTable.result.status} server={logTable.server} errorMessage={logTable.error} emptyMessage={t('visit.noneYear')} onRetry={logTable.retry}
+          headerActions={canRecord ? <Button size="sm" onClick={() => { setNotice(''); setRecording(true); }}>{t('visit.recordButton')}</Button> : null} />
+      ) : null}
 
       {recording && entryCentres.length ? <VisitDialog service={service} assignments={boot.value.assignments} centres={entryCentres.map(c => ({id: c.id, label: c.label}))} initialCentre={entryCentres.some(c => c.id === filters.centre) ? filters.centre : entryCentres[0]!.id} initialShift={filters.shift} today={today} recordYear={entryYear} enabled={entryEnabled} onSaved={afterSave} onClose={() => setRecording(false)} /> : null}
       {deleting ? <Dialog open onOpenChange={open => { if (!open && !deleteBusy) setDeleting(null); }}><DialogContent role="alertdialog" aria-describedby="delete-visit-help" onInteractOutside={event => event.preventDefault()}><div><DialogTitle>{t('visit.deleteTitle')}</DialogTitle><DialogDescription id="delete-visit-help">{t('visit.deleteHelp', {date: deleting.visit_date, centre: nameOf.get(deleting.centre_id) ?? deleting.centre_id})}</DialogDescription></div><label className="flex flex-col gap-1 text-xs font-semibold text-muted">{t('visit.deleteReason')}<Input value={deleteReason} maxLength={300} disabled={deleteBusy} onChange={event => setDeleteReason(event.target.value)} /></label><p role="alert" className="min-h-5 text-sm text-bad">{deleteError}</p><div className="flex justify-end gap-2"><Button variant="outline" disabled={deleteBusy} onClick={() => setDeleting(null)}>{t('common.cancel')}</Button><Button className="bg-bad hover:bg-bad" disabled={deleteBusy || !deleteReason.trim() || !entryEnabled} onClick={() => { setDeleteBusy(true); service.deleteVisit(deleting.request, deleting.id, deleting.row_version, deleteReason).then(() => { setDeleting(null); setDeleteBusy(false); void afterSave(t('visit.deleteSuccess')); }).catch(error => { setDeleteError(messageOf(error)); setDeleteBusy(false); }); }}>{t(deleteBusy ? 'common.deleting' : 'common.delete')}</Button></div>{entryEnabled ? null : <p className="text-xs text-muted">{t('common.activationPending')}</p>}</DialogContent></Dialog> : null}

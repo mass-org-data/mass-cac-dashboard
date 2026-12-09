@@ -103,7 +103,7 @@ export function Morarji({backend, context, service: injectedService, overview: i
   }, [overview, t]);
 
   if (boot.status !== 'ready') return <AsyncState state={boot.status === 'error' ? 'error' : 'loading'} errorMessage={boot.status === 'error' ? boot.message : undefined} onRetry={() => setBootAttempt(n => n + 1)} loadingLabel={t('morarji.preparing')} rows={5} />;
-  const morarjiEnabled = boot.value.capabilities.writes?.morarji === true;
+  const morarjiEnabled = boot.value.capabilities.writes?.morarji === true && year?.status === 'Active';
   const msg = report.status === 'error' ? report.message : undefined;
   const none = report.status === 'ready' && (stats?.morarji?.length ?? 0) === 0;
 
@@ -127,10 +127,10 @@ export function Morarji({backend, context, service: injectedService, overview: i
 
       <div className="grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">
         <ChartCard reference="6.5" title={t('morarji.yearOnYear')} subtitle={t('morarji.yearOnYearHelp')} state={asState(report)} errorMessage={msg} onRetry={() => setRefreshKey(k => k + 1)} emptyMessage={t('morarji.noOutcomes')}>
-          {trend.length ? <><ColumnChart axis={t('morarji.passedAxis')} description={t('morarji.passedDescription')} items={trend} /><p className="mt-2 text-xs text-muted">{t('morarji.yearCaution')}</p></> : <p className="text-sm text-muted">{t('morarji.noOutcomes')}</p>}
+          {trend.length ? <><ColumnChart compact axis={t('morarji.passedAxis')} description={t('morarji.passedDescription')} items={trend} /><p className="mt-2 text-xs text-muted">{t('morarji.yearCaution')}</p></> : <p className="text-sm text-muted">{t('morarji.noOutcomes')}</p>}
         </ChartCard>
         <ChartCard reference="6.6" title={t('morarji.yearSizes')} subtitle={t('morarji.yearSizesHelp')} state={asState(report)} errorMessage={msg} onRetry={() => setRefreshKey(k => k + 1)} emptyMessage={t('morarji.noYearRecords')}>
-          {yearGroups.length ? <GroupedColumnChart axis={t('morarji.studentsAxis')} description={t('morarji.yearSizes')} series={[t('morarji.inTraining'), t('morarji.appliedStatus'), t('morarji.tookExam'), t('morarji.passed')]} items={yearGroups} /> : <p className="text-sm text-muted">{t('morarji.noYearRecords')}</p>}
+          {yearGroups.length ? <GroupedColumnChart compact axis={t('morarji.studentsAxis')} description={t('morarji.yearSizes')} series={[t('morarji.inTraining'), t('morarji.appliedStatus'), t('morarji.tookExam'), t('morarji.passed')]} items={yearGroups} /> : <p className="text-sm text-muted">{t('morarji.noYearRecords')}</p>}
         </ChartCard>
       </div>
 

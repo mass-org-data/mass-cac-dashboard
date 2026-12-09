@@ -3,6 +3,7 @@ import {AsyncState, type LoadState} from '../components/AsyncState';
 import {ChartCard} from '../components/ChartCard';
 import {ColumnChart} from '../components/charts/ColumnChart';
 import {DataTable, type Column} from '../components/DataTable';
+import {StudentLearningTable} from '../components/StudentLearningTable';
 import {Scorecard, type ScorecardState} from '../components/Scorecard';
 import {Button} from '../components/ui/button';
 import {Dialog, DialogContent, DialogDescription, DialogTitle} from '../components/ui/dialog';
@@ -41,6 +42,7 @@ export function Assessments({backend, context, service: injected, overview: inje
   const today = useMemo(() => todayIst(), []);
   const [boot, setBoot] = useState<Slice<Boot>>({status: 'loading'});
   const [bootAttempt, setBootAttempt] = useState(0);
+  const [studentReports, setStudentReports] = useState(false);
   const [filters, setFilters] = useState<typeof INITIAL_FILTERS>(INITIAL_FILTERS);
   const [report, setReport] = useState<Slice<Report>>({status: 'loading'});
   const [refreshKey, setRefreshKey] = useState(0);
@@ -55,6 +57,10 @@ export function Assessments({backend, context, service: injected, overview: inje
   useEffect(() => {
     let live = true;
     setBoot({status: 'loading'});
+    void Promise.resolve().then(() => backend.rpc<{student_learning_reports?: boolean}>('get_attendance_register_capabilities', {})).then(
+      value => { if (live) setStudentReports(value?.student_learning_reports === true); },
+      () => { if (live) setStudentReports(false); },
+    );
     Promise.all([backend.readReferences(), backend.readCapabilities()]).then(([refs, capabilities]) => {
       if (!live) return;
       if (!capabilities.reviewedCharts) { setBoot({status: 'error', message: t('assessment.backendDisabled')}); return; }
@@ -125,11 +131,12 @@ export function Assessments({backend, context, service: injected, overview: inje
     {id: 'round', header: t('assessment.round'), value: r => `F${r.quarter}`},
     {id: 'students', header: t('assessment.studentsScores'), value: r => Number(r.students), numeric: true},
     {id: 'average', header: t('assessment.averageScore'), value: r => (r.average_score === null ? null : Number(Number(r.average_score).toFixed(1))), numeric: true, cell: r => (r.average_score === null ? t('common.unknown') : Number(r.average_score).toFixed(1))},
-    {id: 'action', header: t('common.action'), sortable: false, value: () => t('attendance.edit'), cell: r => writable.some(c => c.id === r.centre_id) ? <Button variant="ghost" size="sm" onClick={() => { setNotice(''); setEditing({centre: r.centre_id, shift: r.shift_code, quarter: r.quarter, date: r.assessment_date}); }}>{t('attendance.edit')}</Button> : null},
+    {id: 'action', exportable: false, header: t('common.action'), sortable: false, value: () => t('attendance.edit'), cell: r => writable.some(c => c.id === r.centre_id) ? <Button variant="ghost" size="sm" onClick={() => { setNotice(''); setEditing({centre: r.centre_id, shift: r.shift_code, quarter: r.quarter, date: r.assessment_date}); }}>{t('attendance.edit')}</Button> : null},
   ], [nameOf, writable, t]);
 
   if (boot.status !== 'ready') return <AsyncState state={boot.status === 'error' ? 'error' : 'loading'} errorMessage={boot.status === 'error' ? boot.message : undefined} onRetry={() => setBootAttempt(n => n + 1)} loadingLabel={t('assessment.preparing')} rows={5} />;
-  const canEnter = entryCentres.length > 0 && Boolean(entryYear && entryYear.starts_on <= today);
+  const teacher = context.role === 'Teacher';
+  const canEnter = (teacher || entryCentres.length > 0) && Boolean(entryYear && entryYear.starts_on <= today);
   const entryEnabled = boot.value.capabilities.writes?.assessment_entry === true;
   const reportMessage = report.status === 'error' ? report.message : undefined;
   const round_label = `F${round}`;
@@ -172,9 +179,13 @@ export function Assessments({backend, context, service: injected, overview: inje
         getRowId={r => `${r.centre_id}|${r.shift_code}|${r.quarter}`} exportName={context.capabilities?.export === true ? 'MASS-assessment-register' : undefined} state={registerTable.result.status} server={registerTable.server} errorMessage={registerTable.error} onRetry={registerTable.retry} emptyMessage={t('assessment.noSaved')}
         headerActions={canEnter ? <Button size="sm" onClick={() => { setNotice(''); setEntering(true); }}>{t('assessment.enter')}</Button> : null} />
       <p className="text-xs text-muted">{t('assessment.registerFootnote')}</p>
+      {studentReports && year && context.capabilities?.read_profiles !== false ? <StudentLearningTable
+        key={`${year.id}:${selection.centres.join(',')}:${round}`} rpc={backend.rpc} kind="assessment"
+        centre={selection.centres.length === 1 ? selection.centres[0] : null} year={year.id} round={round}
+        shift={selection.shift} grade={selection.grade} gender={selection.gender} refreshKey={refreshKey} /> : null}
 
-      {entering && entryYear && refs && entryCentres.length ? <EntryDialog service={service} refs={refs} year={entryYear} centres={entryCentres.map(c => ({id: c.id, label: c.label}))} initialCentre={entryCentres.some(c => c.id === filters.centre) ? filters.centre : entryCentres[0]!.id} today={today} enabled={entryEnabled} onSaved={afterSave} onClose={() => setEntering(false)} /> : null}
-      {editing && year && refs ? <EntryDialog service={service} refs={refs} year={year} centres={writable.map(c => ({id: c.id, label: c.label}))} initialCentre={editing.centre} today={today} enabled={entryEnabled} edit={editing} onDelete={() => { const row = registerTable.rows.find(r => r.centre_id === editing.centre && r.shift_code === editing.shift && r.quarter === editing.quarter); if (row) { setEditing(null); void openRegisterDeletion(row); } }} onSaved={afterSave} onClose={() => setEditing(null)} /> : null}
+      {entering && entryYear && refs ? <EntryDialog service={service} refs={refs} year={entryYear} centres={entryCentres} teacher={teacher} today={today} enabled={entryEnabled} onSaved={afterSave} onClose={() => setEntering(false)} /> : null}
+      {editing && year && refs ? <EntryDialog service={service} refs={refs} year={year} centres={writable} today={today} enabled={entryEnabled} edit={editing} onDelete={() => { const row = registerTable.rows.find(r => r.centre_id === editing.centre && r.shift_code === editing.shift && r.quarter === editing.quarter); if (row) { setEditing(null); void openRegisterDeletion(row); } }} onSaved={afterSave} onClose={() => setEditing(null)} /> : null}
       {deletingRegister ? <Dialog open onOpenChange={open => { if (!open && !deleteBusy) setDeletingRegister(null); }}><DialogContent role="alertdialog" aria-describedby="delete-assessment-register-help" onInteractOutside={event => event.preventDefault()}><div><DialogTitle>{t('assessment.deleteRegisterTitle')}</DialogTitle><DialogDescription id="delete-assessment-register-help">{t('assessment.deleteRegisterHelp', {count: deletingRegister.targets.reduce((n, x) => n + x.count, 0), round: `F${deletingRegister.row.quarter}`, date: deletingRegister.targets.map(x => x.date ?? t('common.unknown')).join(', ')})}</DialogDescription></div><label className="flex flex-col gap-1 text-xs font-semibold text-muted">{t('assessment.deleteReason')}<Input value={deleteReason} maxLength={300} disabled={deleteBusy} onChange={event => setDeleteReason(event.target.value)} /></label><p role="alert" className="min-h-5 text-sm text-bad">{deleteError}</p><div className="flex justify-end gap-2"><Button variant="outline" disabled={deleteBusy} onClick={() => setDeletingRegister(null)}>{t('common.cancel')}</Button><Button className="bg-bad hover:bg-bad" disabled={deleteBusy || !entryEnabled || !deleteReason.trim()} onClick={() => { setDeleteBusy(true); const d = deletingRegister; setDeleteError(''); (async () => { for (const target of d.targets) await service.deleteRegister(target.request, d.row.centre_id, d.row.shift_code, d.definition, target.date, target.token, deleteReason); })().then(() => { setDeletingRegister(null); setDeleteBusy(false); void afterSave(t('assessment.deleteRegisterSuccess')); }).catch(error => { setDeleteError(messageOf(error)); setDeleteBusy(false); }); }}>{t(deleteBusy ? 'common.deleting' : 'common.delete')}</Button></div>{entryEnabled ? null : <p className="text-xs text-muted">{t('common.activationPending')}</p>}</DialogContent></Dialog> : null}
     </div>
   );

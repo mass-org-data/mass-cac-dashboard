@@ -34,6 +34,8 @@ export interface Column<T> {
   searchable?: boolean;
   /** Set false for columns that cannot be sorted (the header is plain text). */
   sortable?: boolean;
+  /** Set false for interface-only columns, such as row actions. */
+  exportable?: boolean;
 }
 
 export interface DataTableProps<T> {
@@ -149,8 +151,9 @@ export function DataTable<T>({columns, data, caption, getRowId, exportName, stat
     setExporting(true);
     try {
       const records = server?.exportRows ? await server.exportRows() : (server ? table.getRowModel() : table.getSortedRowModel()).rows.map(row => row.original);
-      const rows = records.map(row => columns.map(column => asCsv(column.value(row))));
-      downloadCsv(exportName, buildCsv(columns.map(column => column.header), rows));
+      const exportColumns = columns.filter(column => column.exportable !== false);
+      const rows = records.map(row => exportColumns.map(column => asCsv(column.value(row))));
+      downloadCsv(exportName, buildCsv(exportColumns.map(column => column.header), rows));
     } finally { setExporting(false); }
   };
 

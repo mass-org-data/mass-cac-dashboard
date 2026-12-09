@@ -20,7 +20,12 @@ describe('Assessment entry dialog', () => {
       saved: vi.fn(async () => new Map()),
       save: vi.fn(async () => undefined),
     } as unknown as AssessmentsService;
-    render(<EntryDialog service={service} refs={refs} year={year} centres={[{id: 'c1', label: 'Centre 01'}]} initialCentre="c1" today="2026-11-14" enabled onSaved={vi.fn()} onClose={vi.fn()} />);
+    render(<EntryDialog service={service} refs={refs} year={year} centres={[{id: 'c1', label: 'Centre 01'}]} teacher today="2026-11-14" enabled onSaved={vi.fn()} onClose={vi.fn()} />);
+    expect(screen.getByText('Centre 01')).toBeVisible();
+    expect(screen.queryByRole('combobox', {name: 'Centre / village'})).not.toBeInTheDocument();
+    expect(screen.getByRole('button', {name: 'Continue'})).toBeDisabled();
+    await user.selectOptions(screen.getByLabelText('Shift'), 'Morning');
+    await user.type(screen.getByLabelText('Assessment date'), '2026-11-14');
     await user.click(screen.getByRole('button', {name: 'Continue'}));
     const marks = await screen.findByLabelText('Marks for Asha');
     await user.type(marks, '26');

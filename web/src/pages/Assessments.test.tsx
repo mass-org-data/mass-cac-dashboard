@@ -11,7 +11,7 @@ import {testTableService} from '../test/tableService';
 
 vi.mock('../lib/dates', async importOriginal => ({...(await importOriginal<typeof import('../lib/dates')>()), todayIst: () => '2026-11-14'}));
 
-const ctx = (roles: string[], write = true): ProgrammeContext => ({user_id: 'u1', role: roles[0], centres: [{id: 'c1', label: 'Centre 01', can_write: write}, {id: 'c2', label: 'Centre 02', can_write: write}]});
+const ctx = (roles: string[], write = true): ProgrammeContext => ({user_id: 'u1', role: roles[0], centres: [{id: 'c1', label: 'Centre 01', can_write: write}, ...(roles[0] === 'Teacher' ? [] : [{id: 'c2', label: 'Centre 02', can_write: write}])]});
 const refs = {academic_years: [{id: 'y1', starts_on: '2026-04-01', ends_before: '2027-04-01'}], assessment_periods: [1, 2, 3, 4].map(q => ({id: `p${q}`, academic_year_id: 'y1', quarter: q})), assessment_definitions: [1, 2, 3, 4].map(q => ({id: `d${q}`, period_id: `p${q}`, max_score: 25}))};
 const report: Report = {children: 40, grades: {}, genders: {}, attendance: {p: 0, a: 0, l: 0, excluded: 0, percentage: null},
   quarters: [{quarter: 1, n: 30, mean: 12, low: 3, developing: 10, good: 12, strong: 5, precision_review: 0}, {quarter: 2, n: 32, mean: 15.25, above20: 8, low: 2, developing: 8, good: 14, strong: 8, precision_review: 1}],
@@ -59,7 +59,7 @@ describe('Assessments page', () => {
     expect(screen.queryByText(/recorded score in both rounds/)).not.toBeInTheDocument();
   });
   it('lists the saved assessment register with unknown historical dates', async () => {
-    setup();
+    setup({role: 'Cluster Officer'});
     const table = await screen.findByRole('table', {name: 'Assessment register'});
     await waitFor(() => expect(within(table).getAllByRole('row').length).toBe(3));
     expect(within(table).getByText('Unknown', {selector: 'span'})).toBeInTheDocument();
@@ -91,18 +91,25 @@ describe('Assessments page', () => {
     expect(await screen.findByText(/has not enabled the reviewed reports/)).toBeInTheDocument();
   });
   it('gives Leadership inherited assessment entry', async () => {
+    const user = userEvent.setup();
     setup({role: 'Leadership'});
     await screen.findByText('32 of 40 enrolled students have a score');
     expect(screen.getByRole('button', {name: 'Enter marks'})).toBeInTheDocument();
     expect(screen.getByText(/Review one combined CAC test/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', {name: 'Enter marks'}));
+    const dialog = within(await screen.findByRole('dialog'));
+    expect(dialog.getByRole('heading')).toHaveFocus();
+    expect(dialog.getByRole('combobox', {name: /Centre|Center/})).toHaveValue('');
+    expect(dialog.getByRole('button', {name: 'Continue'})).toBeDisabled();
   });
   it('opens entry for review with saving off until the gate is on', async () => {
     const user = userEvent.setup();
     const {service} = setup();
     await screen.findByText('32 of 40 enrolled students have a score');
     await user.click(screen.getByRole('button', {name: 'Enter marks'}));
-    expect(await screen.findByText(/This date is in round F3/)).toBeInTheDocument();
     await user.selectOptions(within(await screen.findByRole('dialog')).getByLabelText('Shift'), 'Evening');
+    await user.type(screen.getByLabelText('Assessment date'), '2026-11-14');
+    expect(await screen.findByText(/This date is in round F3/)).toBeInTheDocument();
     await user.click(screen.getByRole('button', {name: 'Continue'}));
     expect(await screen.findByRole('table', {name: 'Students to score'})).toBeInTheDocument();
     expect(screen.getByRole('button', {name: 'Save assessment'})).toBeDisabled();
@@ -114,6 +121,7 @@ describe('Assessments page', () => {
     await screen.findByText('32 of 40 enrolled students have a score');
     await user.click(screen.getByRole('button', {name: 'Enter marks'}));
     await user.selectOptions(within(await screen.findByRole('dialog')).getByLabelText('Shift'), 'Evening');
+    await user.type(screen.getByLabelText('Assessment date'), '2026-11-14');
     await user.click(await screen.findByRole('button', {name: 'Continue'}));
     await screen.findByRole('table', {name: 'Students to score'});
     await user.type(screen.getByLabelText('Marks for Asha'), '30');

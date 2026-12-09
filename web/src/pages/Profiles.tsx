@@ -94,7 +94,7 @@ export function Profiles({backend, context, role, service: injected}: {backend: 
     {id: 'name', header: t('common.name'), value: r => r.name ?? t('common.nameMissing')},
     {id: 'gender', header: t('common.gender'), value: r => r.gender ?? t('common.unknown')},
     {id: 'newest', header: t('profile.enrolledFrom'), value: r => r.enrolled},
-    {id: 'action', header: t('common.action'), sortable: false, value: () => (canEdit ? t('attendance.edit') : t('attendance.viewOnly')),
+    {id: 'action', exportable: false, header: t('common.action'), sortable: false, value: () => (canEdit ? t('attendance.edit') : t('attendance.viewOnly')),
       cell: r => canEdit ? <div className="flex flex-wrap gap-1"><Button variant="ghost" size="sm" aria-label={t('profile.editLabel', {student: r.name ?? r.studentId})} onClick={() => { setNotice(''); setEditing(r); }}>{t('attendance.edit')}</Button></div> : <span className="text-xs text-muted">{t('attendance.viewOnly')}</span>},
   ], [nameOf, canEdit, t]);
 

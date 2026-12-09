@@ -4,6 +4,7 @@ import {useI18n} from '../i18n/I18n';
 import {DataTable, type Column} from './DataTable';
 import {ChartCard} from './ChartCard';
 import {ColumnChart} from './charts/ColumnChart';
+import {createLimiter} from '../../../src/live/limiter.js';
 
 type Centre = {id: string; label: string};
 type Filters = {centre_id: string; shift_code: 'Morning' | 'Evening'};
@@ -18,7 +19,7 @@ type Visit = Filters & {recorded_visits: number | string};
 type Selection = {rpc: Rpc; centres: Centre[]; month: string; shift: string | null};
 type Report =
   | (Selection & {kind: 'activity'; grade: string | null; gender: string | null})
-  | (Selection & {kind: 'visits'; officer: string | null});
+  | (Selection & {kind: 'visits'; officer: string | null; months?: string[]});
 
 type Result =
   | {status: 'loading'}
@@ -35,14 +36,15 @@ export function HistoricalReports(report: Report) {
     p_shift: report.shift,
     ...(report.kind === 'activity' ? {p_grade: report.grade, p_gender: report.gender} : {p_officer: report.officer}),
   });
+  const period = JSON.stringify(report.kind === 'visits' ? report.months : undefined);
 
   return <details className="rounded-lg border border-line bg-white p-4" onToggle={event => setOpen(event.currentTarget.open)}>
     <summary className="cursor-pointer text-sm font-semibold text-ink">{caption}</summary>
-    {open ? <HistoricalResults key={request} report={report} request={request} /> : null}
+    {open ? <HistoricalResults key={request + period} report={report} request={request} period={period} /> : null}
   </details>;
 }
 
-function HistoricalResults({report, request}: {report: Report; request: string}) {
+function HistoricalResults({report, request, period}: {report: Report; request: string; period: string | undefined}) {
   const {t} = useI18n();
   const [result, setResult] = useState<Result>({status: 'loading'});
   const [attempt, setAttempt] = useState(0);
@@ -58,11 +60,24 @@ function HistoricalResults({report, request}: {report: Report; request: string})
     let active = true;
     setResult({status: 'loading'});
     const method = kind === 'activity' ? 'monthly_activity_history_summary' : 'historical_visit_summary';
-    rpc<Activity[] | Visit[]>(method, params)
+    const months = period ? JSON.parse(period) as string[] : null;
+    const limit = createLimiter(2);
+    const load = months && kind === 'visits'
+      ? Promise.all(months.map(month => limit(() => rpc<Visit[]>(method, {...params, p_month: month + '-01'})) as Promise<Visit[]>)).then(parts => {
+        const grouped = new Map<string, Visit>();
+        for (const row of parts.flat()) {
+          const key = row.centre_id + ':' + row.shift_code;
+          const previous = grouped.get(key);
+          grouped.set(key, {...row, recorded_visits: Number(previous?.recorded_visits ?? 0) + Number(row.recorded_visits)});
+        }
+        return [...grouped.values()];
+      })
+      : rpc<Activity[] | Visit[]>(method, params);
+    load
       .then(rows => { if (active) setResult({status: 'ready', rows}); })
       .catch(() => { if (active) setResult({status: 'error'}); });
     return () => { active = false; };
-  }, [rpc, kind, request, attempt]);
+  }, [rpc, kind, request, period, attempt]);
 
   const centreNames = new Map(report.centres.map(centre => [centre.id, centre.label]));
   const shiftLabel = (shift: Filters['shift_code']) => t(shift === 'Morning' ? 'common.morning' : 'common.evening');

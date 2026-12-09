@@ -72,3 +72,15 @@ it('localizes every admin tab in Kannada', async () => {
   }
   await screen.findByRole('table', {name:'ಬಳಕೆದಾರರ ನಿರ್ವಹಣೆ'});
 });
+
+it('restores active donor centre names using the selected academic year and retains zero-centre rows', async () => {
+  const user = userEvent.setup(); setup();
+  await user.click(screen.getByRole('tab', {name:'Donor Management'}));
+  const table = await screen.findByRole('table', {name:'Donor Management'});
+  expect(within(table).getByRole('columnheader', {name:/Centre names/})).toBeVisible();
+  expect(within(table).getByRole('row', {name:/Active Sponsor/})).toHaveTextContent('Ajjampura');
+  expect(within(table).getByRole('row', {name:/Historical Sponsor/})).not.toHaveTextContent('Ajjampura');
+  await user.selectOptions(screen.getByLabelText('Academic year'), 'y1');
+  expect(within(table).getByRole('row', {name:/Historical Sponsor/})).toHaveTextContent('Ajjampura');
+  expect(within(table).getByRole('row', {name:/Active Sponsor/})).not.toHaveTextContent('Ajjampura');
+});

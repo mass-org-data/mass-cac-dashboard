@@ -11,7 +11,7 @@ const stages = ['applied', 'appeared', 'passed'] as const;
 type Stage = typeof stages[number];
 const stageLabel = {applied: 'morarji.appliedStatus', appeared: 'morarji.appearedStatus', passed: 'morarji.passed'} as const;
 const valueLabel = (value: boolean | null) => value === null ? 'common.notRecorded' : value ? 'common.yes' : 'common.no';
-const cycle = (value: boolean | null) => value === null ? true : value === true ? false : null;
+const tone = (value: boolean | null) => value === null ? 'bg-paper text-muted' : value ? 'bg-ok-soft text-ok' : 'bg-bad-soft text-bad';
 const visible = (stage: Stage, value: Outcome) =>
   stage === 'applied' || (value.applied === true && (stage === 'appeared' || value.appeared === true));
 const normalized = (value: Outcome): Outcome => ({
@@ -19,10 +19,8 @@ const normalized = (value: Outcome): Outcome => ({
   appeared: visible('appeared', value) ? value.appeared : null,
   passed: visible('passed', value) ? value.passed : null,
 });
-type Draft = {row: RosterRow; value: Outcome; request: string};
-const isChanged = (draft: Draft) => stages.some(stage => draft.row[stage] !== normalized(draft.value)[stage]);
-const clearsSaved = (draft: Draft) =>
-  (['appeared', 'passed'] as const).some(stage => draft.row[stage] !== null && !visible(stage, draft.value));
+type Draft = {row: RosterRow; value: Outcome; request: string; adding: boolean};
+const displayName = (row: RosterRow) => row.name ?? row.student_id;
 
 export function MorarjiRoster({year, yearLabel, centres, trainingOnly, onTrainingChange, service, writable, enabled, exportAllowed, refreshKey, onSaved}: {
   year: string; yearLabel: string; centres: string[]; trainingOnly: boolean; onTrainingChange: (value: boolean) => void;
@@ -30,8 +28,9 @@ export function MorarjiRoster({year, yearLabel, centres, trainingOnly, onTrainin
   refreshKey: number; onSaved: () => void;
 }) {
   const {t} = useI18n();
-  const [drafts, setDrafts] = useState<Record<string, Draft>>({});
-  const [confirming, setConfirming] = useState<Draft>();
+  const [finding, setFinding] = useState(false);
+  const [draft, setDraft] = useState<Draft>();
+  const [confirmClear, setConfirmClear] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<'conflict' | 'save'>();
   const inFlight = useRef(false);
@@ -39,47 +38,34 @@ export function MorarjiRoster({year, yearLabel, centres, trainingOnly, onTrainin
   const table = useServerTable({key: year, load, initialSort: 'student', refreshKey});
   const {server, busy, rows} = table;
   useEffect(() => {
-    if (!busy && server && !rows.length && server.pageIndex>0) {
-      server.onPageChange(Math.max(0, Math.ceil(server.total/PAGE_SIZE)-1));
-    }
+    if (!busy && server && !rows.length && server.pageIndex > 0) server.onPageChange(Math.max(0, Math.ceil(server.total / PAGE_SIZE) - 1));
   }, [busy, rows.length, server]);
 
-  function change(row: RosterRow, stage: Stage) {
-    const request = crypto.randomUUID();
+  const editable = (row: RosterRow) => enabled && row.editable && writable.has(row.centre);
+  const open = (row: RosterRow, adding: boolean) => {
     setError(undefined);
-    setDrafts(previous => {
-      const draft = previous[row.id] ?? {row, value: row, request};
-      const value = {...draft.value, [stage]: cycle(draft.value[stage])};
-      return {...previous, [row.id]: {row: draft.row, value, request}};
-    });
-  }
+    setFinding(false);
+    setConfirmClear(false);
+    setDraft({row, value: adding ? {applied: true, appeared: null, passed: null} : row, request: crypto.randomUUID(), adding});
+  };
 
-  function forget(id: string) {
-    setDrafts(previous => {
-      const next = {...previous};
-      delete next[id];
-      return next;
-    });
-    setError(undefined);
-  }
+  const clearedStages = draft ? (['appeared', 'passed'] as const).filter(stage => draft.row[stage] !== null && !visible(stage, draft.value)) : [];
+  const changed = draft && stages.some(stage => draft.row[stage] !== normalized(draft.value)[stage]);
 
-  async function save(draft: Draft, confirmClear: boolean) {
-    if (inFlight.current) return;
+  async function save() {
+    if (!draft || inFlight.current) return;
+    if (clearedStages.length && !confirmClear) { setConfirmClear(true); return; }
     inFlight.current = true;
     setSaving(true);
     setError(undefined);
     try {
       await service.save(year, draft.row, normalized(draft.value), draft.request, confirmClear);
-      forget(draft.row.id);
-      setConfirming(undefined);
+      setDraft(undefined);
+      table.retry();
       onSaved();
     } catch (failure) {
       const conflict = typeof failure === 'object' && failure !== null && 'code' in failure && failure.code === 'PT409';
-      if (conflict) {
-        forget(draft.row.id);
-        setConfirming(undefined);
-        table.retry();
-      }
+      if (conflict) { setDraft(undefined); table.retry(); }
       setError(conflict ? 'conflict' : 'save');
     } finally {
       inFlight.current = false;
@@ -87,65 +73,84 @@ export function MorarjiRoster({year, yearLabel, centres, trainingOnly, onTrainin
     }
   }
 
-  const editable = (row: RosterRow) => enabled && row.editable && writable.has(row.centre);
-  const displayName = (row: RosterRow) => row.name ?? row.student_id ?? t('common.nameMissing');
   const columns: Column<RosterRow>[] = [
-    {id: 'student', header: t('common.student'), value: row => [row.name, row.student_id].filter(Boolean).join(' · ') || null,
+    {id: 'student', header: t('common.student'), value: row => displayName(row),
       cell: row => <>{row.name ?? t('common.nameMissing')}{row.student_id && <span className="block text-xs text-muted">{row.student_id}</span>}</>},
-    ...(centres.length>1 ? [{id: 'centre', header: t('common.centre'), value: (row: RosterRow) => row.centre_label}] : []),
+    ...(centres.length > 1 ? [{id: 'centre', header: t('common.centre'), value: (row: RosterRow) => row.centre_label}] : []),
     ...stages.map(stage => ({
       id: stage, header: t(stageLabel[stage]),
-      value: (row: RosterRow) => visible(stage,row) ? t(valueLabel(row[stage])) : null,
-      cell: (row: RosterRow) => {
-        const value = drafts[row.id]?.value ?? row;
-        if (!visible(stage,value)) return <span aria-hidden="true">—</span>;
-        const label = t(valueLabel(value[stage]));
-        if (!editable(row)) return label;
-        return <Button size="sm" variant="outline" disabled={saving || busy} onClick={() => change(row,stage)}
-          aria-label={t('morarji.cycleStatus', {stage: t(stageLabel[stage]), student: displayName(row), status: label})}>
-          {label}
-        </Button>;
-      },
+      value: (row: RosterRow) => visible(stage, row) ? t(valueLabel(row[stage])) : null,
+      cell: (row: RosterRow) => visible(stage, row)
+        ? <span className={'inline-block rounded-full px-2 py-1 text-xs font-semibold ' + tone(row[stage])}>{t(valueLabel(row[stage]))}</span>
+        : <span aria-hidden="true">—</span>,
     })),
-    {id: 'action', header: t('common.action'), value: () => null, sortable: false, searchable: false,
-      cell: row => {
-        const draft = drafts[row.id];
-        if (!editable(row) || !draft || !isChanged(draft)) return null;
-        return <div className="flex flex-wrap gap-1">
-          <Button size="sm" disabled={busy || saving || (!row.membership && draft.value.applied!==true)}
-            aria-label={t('morarji.saveStudent', {student: displayName(row)})}
-            onClick={() => { setError(undefined); if (clearsSaved(draft)) setConfirming(draft); else void save(draft,false); }}>
-            {t('morarji.save')}
-          </Button>
-          <Button size="sm" variant="ghost" disabled={saving} onClick={() => forget(row.id)}>{t('common.cancel')}</Button>
-        </div>;
-      }},
+    {id: 'action', exportable: false, header: t('common.action'), value: () => null, sortable: false, searchable: false,
+      cell: row => editable(row) && row.membership ? <Button variant="outline" size="sm" disabled={busy} onClick={() => open(row, false)}>{t('attendance.edit')}</Button> : null},
   ];
+
   return <div className="space-y-2">
-    {error && !confirming && <p role="alert">{t(error === 'conflict' ? 'morarji.versionConflict' : 'morarji.saveFailed')}</p>}
+    {error && !draft && <p role="alert">{t(error === 'conflict' ? 'morarji.versionConflict' : 'morarji.saveFailed')}</p>}
     <DataTable reference="6.8" caption={t('morarji.roster')} columns={columns} data={rows} getRowId={row => row.id}
       state={table.result.status} errorMessage={table.error} emptyMessage={t(trainingOnly ? 'morarji.noTraining' : 'morarji.noRecords')}
-      onRetry={table.retry} server={server} searchLabel={t('morarji.searchRoster')}
-      exportName={exportAllowed ? `MASS-morarji-${yearLabel}` : undefined}
-      headerActions={<label className="inline-flex min-h-11 items-center gap-2 text-sm font-medium">
-        <input className="size-5 accent-brand" type="checkbox" checked={trainingOnly} disabled={saving}
-          onChange={event => onTrainingChange(event.currentTarget.checked)} />
-        {t('morarji.trainingOnly')}
-      </label>} />
-    <Dialog open={Boolean(confirming)} onOpenChange={open => { if (!open && !saving) setConfirming(undefined); }}>
-      {confirming && <DialogContent role="alertdialog" onInteractOutside={event => event.preventDefault()}>
-        <DialogTitle>{t('morarji.clearTitle')}</DialogTitle>
-        <DialogDescription>{t('morarji.clearHelp', {
-          student: displayName(confirming.row),
-          stages: (['appeared','passed'] as const).filter(stage => confirming.row[stage] !== null && !visible(stage,confirming.value))
-            .map(stage => t(stageLabel[stage])).join(', '),
-        })}</DialogDescription>
+      onRetry={table.retry} server={server} searchLabel={t('morarji.searchRoster')} exportName={exportAllowed ? 'MASS-morarji-' + yearLabel : undefined}
+      headerActions={<div className="flex flex-wrap items-center gap-3">
+        <label className="inline-flex min-h-11 items-center gap-2 text-sm font-medium">
+          <input className="size-5 accent-brand" type="checkbox" checked={trainingOnly} onChange={event => onTrainingChange(event.currentTarget.checked)} />
+          {t('morarji.trainingOnly')}
+        </label>
+        {enabled && centres.some(centre => writable.has(centre)) && <Button size="sm" onClick={() => setFinding(true)}>{t('morarji.addStudent')}</Button>}
+      </div>} />
+    <Dialog open={finding} onOpenChange={setFinding}>
+      {finding && <DialogContent>
+        <DialogTitle>{t('morarji.addStudent')}</DialogTitle>
+        <DialogDescription>{t('morarji.addStudentHelp')}</DialogDescription>
+        <EligibleStudents year={year} centres={centres.filter(centre => writable.has(centre))} service={service}
+          choose={row => open(row, true)} />
+      </DialogContent>}
+    </Dialog>
+    <Dialog open={Boolean(draft)} onOpenChange={open => { if (!open && !saving) setDraft(undefined); }}>
+      {draft && <DialogContent role={confirmClear ? 'alertdialog' : 'dialog'} onInteractOutside={event => event.preventDefault()} onEscapeKeyDown={event => { if (saving) event.preventDefault(); }}>
+        <DialogTitle>{t(confirmClear ? 'morarji.clearTitle' : draft.adding ? 'morarji.addStudent' : 'morarji.editOutcome')}</DialogTitle>
+        <DialogDescription>{confirmClear ? t('morarji.clearHelp', {
+          student: displayName(draft.row) ?? t('common.nameMissing'),
+          stages: clearedStages.map(stage => t(stageLabel[stage])).join(', '),
+        }) : ([displayName(draft.row) ?? t('common.nameMissing'), draft.row.centre_label, yearLabel].join(' · '))}</DialogDescription>
+        {!confirmClear && !draft.adding && stages.filter(stage => visible(stage, draft.value)).map(stage => (
+          <label key={stage} className="grid gap-1 text-sm">
+            {t(stageLabel[stage])}
+            <select className="min-h-11 rounded-md border border-line bg-white p-2" disabled={saving} value={String(draft.value[stage])}
+              onChange={event => {
+                const selection = event.currentTarget.value;
+                const value = selection === 'null' ? null : selection === 'true';
+                setDraft({...draft, value: {...draft.value, [stage]: value}, request: crypto.randomUUID()});
+              }}>
+              {[null, true, false].map(option => <option key={String(option)} value={String(option)}>{t(valueLabel(option))}</option>)}
+            </select>
+          </label>
+        ))}
         {error && <p role="alert">{t('morarji.saveFailed')}</p>}
         <div className="flex flex-wrap justify-end gap-2">
-          <Button variant="outline" disabled={saving} onClick={() => setConfirming(undefined)}>{t('common.cancel')}</Button>
-          <Button disabled={saving} onClick={() => void save(confirming,true)}>{t(saving ? 'common.saving' : 'morarji.clearAndSave')}</Button>
+          <Button variant="outline" disabled={saving} onClick={() => confirmClear ? setConfirmClear(false) : setDraft(undefined)}>{t('common.cancel')}</Button>
+          <Button disabled={saving || !changed} onClick={() => void save()}>
+            {t(saving ? 'common.saving' : confirmClear ? 'morarji.clearAndSave' : draft.adding ? 'morarji.recordApplied' : 'morarji.save')}
+          </Button>
         </div>
       </DialogContent>}
     </Dialog>
   </div>;
+}
+
+function EligibleStudents({year, centres, service, choose}: {year: string; centres: string[]; service: MorarjiService; choose: (row: RosterRow) => void}) {
+  const {t} = useI18n();
+  const key = centres.join(',');
+  const load = useCallback((request: TableRequest) => service.page(year, centres, false, request), [service, year, key]);
+  const table = useServerTable({key, load, initialSort: 'student'});
+  const columns: Column<RosterRow>[] = [
+    {id: 'student', header: t('common.student'), value: row => displayName(row), cell: row => <>{displayName(row) ?? t('common.nameMissing')}{row.name && row.student_id && <span className="block text-xs text-muted">{row.student_id}</span>}</>},
+    {id: 'centre', header: t('common.centre'), value: row => row.centre_label},
+    {id: 'action', header: t('common.action'), value: () => null, sortable: false,
+      cell: row => row.editable && !row.membership ? <Button variant="outline" size="sm" onClick={() => choose(row)}>{t('morarji.selectStudent')}</Button> : null},
+  ];
+  return <DataTable caption={t('morarji.gradeFiveStudents')} columns={columns} data={table.rows} getRowId={r => r.id}
+    state={table.result.status} errorMessage={table.error} server={table.server} onRetry={table.retry} searchLabel={t('morarji.searchRoster')} />;
 }

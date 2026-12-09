@@ -50,12 +50,12 @@ function Shell({backend, inviteSaved}: {backend: LiveBackend; inviteSaved: boole
   return (
     <div className="relative flex h-dvh flex-col overflow-hidden">
       <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-line bg-white px-4 py-2">
-        <div className="flex items-center gap-3">
+        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
           <button type="button" aria-label={t('menu.open')} aria-expanded={mobileOpen} aria-controls="side-menu" onClick={() => setMobileOpen(true)} className="inline-flex size-11 items-center justify-center rounded-md border border-line md:hidden"><Menu aria-hidden="true" className="size-5" /></button>
-          <img src="./mass-logo.jpg" alt="MASS" className="h-14 w-auto sm:h-[4.5rem]" />
-          <strong className="text-brand-dark">{t('app.centres')}</strong>
+          <img src="./mass-logo.jpg" alt="MASS" className="h-10 w-auto shrink-0 sm:h-[4.5rem]" />
+          <strong className="min-w-0 text-sm text-brand-dark sm:text-base">{t('app.centres')}</strong>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
           <span className="text-sm font-semibold">{state.role}</span>
           {hasSampleCentres ? <label className="flex items-center gap-2 text-sm">
             <span>{t('scope.centres')}</span>

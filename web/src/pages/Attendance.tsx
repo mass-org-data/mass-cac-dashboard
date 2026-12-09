@@ -4,6 +4,7 @@ import {ChartCard} from '../components/ChartCard';
 import {ColumnChart} from '../components/charts/ColumnChart';
 import {LineChart} from '../components/charts/LineChart';
 import {DataTable, type Column} from '../components/DataTable';
+import {StudentLearningTable} from '../components/StudentLearningTable';
 import {Scorecard} from '../components/Scorecard';
 import {Button} from '../components/ui/button';
 import {RegisterDialog, type Selection} from '../attendance/RegisterDialog';
@@ -132,13 +133,13 @@ export function Attendance({backend, context, service: injected, overview: injec
   };
   const columns = useMemo<Column<RegisterRow>[]>(() => [
     {id: 'centre', header: t('common.centre'), value: r => nameOf.get(r.centre_id) ?? r.centre_id},
-    {id: 'shift', header: t('common.shift'), value: r => r.shift_code},
+    {id: 'shift', header: t('common.shift'), value: r => r.shift_code, cell: r => t(r.shift_code === 'Both shifts' ? 'common.bothShifts' : r.shift_code === 'Morning' ? 'common.morning' : 'common.evening')},
     {id: 'date', header: t('common.date'), value: r => r.attendance_date},
     {id: 'session', header: t('register.sessionType'), value: sessionLabel},
     {id: 'present', header: t('attendance.presentCount'), value: r => attendanceSummaryDisplay(r).ratio, numeric: true},
     {id: 'percentage', header: t('attendance.presentPercent'), value: r => attendanceSummaryDisplay(r).percentage, numeric: true, cell: r => { const d = attendanceSummaryDisplay(r); return <>{d.percentage}{d.incomplete ? <span className="block text-xs text-muted">{t('attendance.incomplete')}</span> : null}</>; }},
     {id: 'last_edited_at', header: t('attendance.lastEdited'), value: r => r.last_edited_at ?? null, cell: r => <time dateTime={r.last_edited_at ?? undefined} title={formatDateTime(r.last_edited_at)}>{formatRelativeTime(r.last_edited_at)}</time>},
-    {id: 'action', header: t('attendance.edit'), sortable: false, value: r => r.session_type === 'Holiday' ? t('attendance.recordedHoliday') : writable.some(c => c.id === r.centre_id) && canWrite ? t('attendance.edit') : t('attendance.viewOnly'),
+    {id: 'action', exportable: false, header: t('attendance.edit'), sortable: false, value: r => r.session_type === 'Holiday' ? t('attendance.recordedHoliday') : writable.some(c => c.id === r.centre_id) && canWrite ? t('attendance.edit') : t('attendance.viewOnly'),
       cell: r => r.session_type === 'Holiday' ? t('attendance.recordedHoliday')
         : writable.some(c => c.id === r.centre_id) && canWrite
           ? <Button variant="ghost" size="sm" className="-ml-3" aria-label={t('attendance.editLabel', {centre: nameOf.get(r.centre_id) ?? r.centre_id, shift: r.shift_code, date: r.attendance_date})} onClick={() => openEditor({centre: r.centre_id, shift: r.shift_code, date: r.attendance_date, sessionType: r.session_type as Selection['sessionType'], activitySubtype: r.session_subtype as Selection['activitySubtype']})}>{t('attendance.edit')}</Button>
@@ -219,6 +220,10 @@ export function Attendance({backend, context, service: injected, overview: injec
         </div>
       )}
       <p className="text-xs text-muted">{t('attendance.registerFootnote')}</p>
+      {caps.student_learning_reports && query && year && !future && context.capabilities?.read_profiles !== false ? <StudentLearningTable
+        key={`${year.id}:${queryKey}`} rpc={backend.rpc} kind="attendance"
+        centre={query.centres.length === 1 ? query.centres[0] : null} year={year.id} month={month}
+        shift={query.shift} grade={query.grade} gender={query.gender} refreshKey={refreshKey} /> : null}
 
       {editor && caps ? <RegisterDialog service={service} capabilities={caps} centres={entryCentres.filter(c => c.id !== editor.centre).concat(writable.filter(c => c.id === editor.centre)).map(c => ({id: c.id, label: c.label}))} initial={editor} today={today} recordYear={entryYear} onSaved={afterSave} onClose={() => setEditor(null)} /> : null}
     </div>

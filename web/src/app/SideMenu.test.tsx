@@ -36,7 +36,7 @@ describe('side menu', () => {
   it('omits role-inapplicable screens and keeps server-disabled profile access unavailable', () => {
     expect(unavailableReason('Leadership', 'profiles', {read_profiles: true})).toBeNull();
     const view = render(<Harness role="Teacher" />);
-    expect(labels()).toEqual(['1. Overview', '2. Student profiles', '3. Attendance', '4. Assessments', '5. Morarji scholarship', 'About', 'Report an issue']);
+    expect(labels()).toEqual(['1. Overview', '2. Student profiles', '3. Attendance', '4. Assessments', '5. Morarji scholarship', 'About', 'Report Issues']);
     const nav = within(screen.getByRole('navigation', {name: 'Primary'}));
     expect(nav.queryByText('Annual donor summary')).not.toBeInTheDocument();
     expect(nav.queryByText('Visits')).not.toBeInTheDocument();
@@ -73,14 +73,14 @@ describe('side menu', () => {
     const onNavigate = vi.fn();
     render(<Harness onNavigate={onNavigate} />);
     const about = screen.getByRole('link', {name: 'About'});
-    const report = screen.getByRole('link', {name: 'Report an issue (opens in a new tab)'});
+    const report = screen.getByRole('link', {name: 'Report Issues (opens in a new tab)'});
     expect(about.closest('li')?.nextElementSibling).toContainElement(report);
     expect(report).toHaveAttribute('target', '_blank');
     expect(report).toHaveAttribute('rel', 'noopener noreferrer');
-    expect(within(report).getByText('Report an issue')).not.toHaveClass('md:sr-only');
+    expect(within(report).getByText('Report Issues')).not.toHaveClass('md:sr-only');
     await user.click(screen.getByRole('button', {name: 'Collapse menu'}));
-    expect(report).toHaveAttribute('title', 'Report an issue');
-    expect(within(report).getByText('Report an issue')).toHaveClass('md:sr-only');
+    expect(report).toHaveAttribute('title', 'Report Issues');
+    expect(within(report).getByText('Report Issues')).toHaveClass('md:sr-only');
     expect(onNavigate).not.toHaveBeenCalled();
   });
 
