@@ -1,12 +1,16 @@
-import {render, screen, within} from '@testing-library/react';
+import {render, screen, within, waitFor} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type {ReactNode} from 'react';
-import {describe, expect, it, vi} from 'vitest';
+import {beforeEach, describe, expect, it, vi} from 'vitest';
 import {App} from './App';
 import {SAMPLE_CENTRE_IDS} from './centreScope';
 import type {ProgrammeContext} from '../session/controller';
 
 const session = vi.hoisted(() => ({context: null as ProgrammeContext | null}));
+const restrictedPages = vi.hoisted(() => ({visits: vi.fn(() => <p>Visits page mounted</p>), donors: vi.fn(() => <p>Donor page mounted</p>), admin: vi.fn(() => <p>Admin page mounted</p>)}));
+vi.mock('../pages/Visits', () => ({Visits: restrictedPages.visits}));
+vi.mock('../pages/AnnualDonor', () => ({AnnualDonor: restrictedPages.donors}));
+vi.mock('../admin/AdminPage', () => ({AdminPage: restrictedPages.admin}));
 
 vi.mock('../session/backend', () => ({createLiveBackend: () => ({})}));
 vi.mock('../session/controller', () => ({createSessionController: () => ({})}));
@@ -32,10 +36,46 @@ const mass = {id: SAMPLE_CENTRE_IDS.mass, label: 'Sample - Mass', can_write: tru
 const kirti = {id: SAMPLE_CENTRE_IDS.kirti, label: 'Sample - Kirti', can_write: true};
 const config = {mode: 'live'};
 
+beforeEach(() => {
+  window.history.replaceState(null, '', '/#/overview');
+  vi.clearAllMocks();
+});
+
 function load(role: string, centres: ProgrammeContext['centres']) {
   session.context = {user_id: 'test-user', role, centres, capabilities: {export: role === 'Leadership'}};
   return render(<App config={config} />);
 }
+
+describe('Role-safe retained routes', () => {
+  it.each(['visits', 'donors', 'admin'])('lands Teacher on Overview without mounting retained %s', async route => {
+    window.history.replaceState(null, '', `/#/${route}`);
+    load('Teacher', [kirti]);
+    expect(screen.getByRole('heading', {name: '1. Overview'})).toBeInTheDocument();
+    expect(screen.getByRole('region', {name: 'Report selection'})).toHaveTextContent(kirti.label);
+    expect(restrictedPages.visits).not.toHaveBeenCalled();
+    expect(restrictedPages.donors).not.toHaveBeenCalled();
+    expect(restrictedPages.admin).not.toHaveBeenCalled();
+    await waitFor(() => expect(window.location.hash).toBe('#/overview'));
+  });
+
+  it.each(['Leadership', 'Cluster Officer'])('preserves authorized Visits navigation for %s', role => {
+    window.history.replaceState(null, '', '/#/visits');
+    load(role, [real]);
+    expect(screen.getByText('Visits page mounted')).toBeInTheDocument();
+    expect(window.location.hash).toBe('#/visits');
+  });
+
+  it('handles a new Teacher context before the previous role page can mount again', async () => {
+    window.history.replaceState(null, '', '/#/visits');
+    const view = load('Cluster Officer', [real]);
+    restrictedPages.visits.mockClear();
+    session.context = {user_id: 'teacher-user', role: 'Teacher', centres: [kirti]};
+    view.rerender(<App config={config} />);
+    expect(screen.getByRole('region', {name: 'Report selection'})).toHaveTextContent(kirti.label);
+    expect(restrictedPages.visits).not.toHaveBeenCalled();
+    await waitFor(() => expect(window.location.hash).toBe('#/overview'));
+  });
+});
 
 describe('Production sample-centre scope', () => {
   it('defaults Leadership to programme centres, isolates the sample selection and restores official export on return', async () => {
