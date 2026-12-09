@@ -39,3 +39,13 @@ PR #51: https://github.com/mass-org-data/mass-cac-dashboard/pull/51 (draft, stag
 Reviewed migration SHA-256 (LF): 785328dd78e500bb719b31017424e8b6b69214ff38375707233343ceffdd4708. No hosted SQL was changed. Final read-only inspection found the prior two canonical migrations installed and Important Day absent.
 
 Tracker: seven missing threads reconciled into rows 98–104, with original text/context/link and Open status. Notes on Important Day, Google pause, location discovery, Masaraguppi and rehearsal were updated. Existing notes and statuses were preserved; verification checkboxes were not promoted without complete browser evidence. Metadata readback confirmed unique IDs and wrapped notes; Google-rendered sheet visual inspection was unavailable.
+
+## Final read-only browser/API evidence
+
+Documentation commit f5940b3 also passed frontend, portable-sql and Vercel checks; its Ready protected Preview is https://mass-cac-dashboard-gacegan8m-mass-data-dashboard.vercel.app/. Protected release.json confirms f5940b38d3d616466a98a84f8fd5cc66b3bc51b9 and the Preview project.
+
+The exact local build connected to live Preview passed responsive page reads at 375/768/1440px for Overview, Profiles, Assessments, Morarji and About as all three roles, plus Annual Donor Summary as Leadership. These are page-layout/read checks, not saved-record rehearsal.
+
+Leadership catalog and directory API reads passed. A real Edge Function preflight allowed the protected Preview origin. An exact-build origin-fixture browser then passed both Admin tables' live names/counts, 375/768/1440px overflow checks and opening/dismissing Manage Account without saving. The fixture serves local static assets at the Preview origin to test real API CORS; it is explicitly not direct protected-deployment browser acceptance. That final deployed-browser check remains pending.
+
+No hosted programme writes, coordinate requests, OAuth changes or feature-gate changes were made. Main remains eeefb203e3cf385f04f5d34833addd3bd1553318 and staging remains 1330580c4ff046d24a4f578fdaee3706bfe4547d.
