@@ -22,3 +22,10 @@ it('requires one centre, distinguishes a recorded zero, and delegates search and
   await user.click(screen.getByRole('button', {name: /Marks/}));
   await waitFor(() => expect(rpc).toHaveBeenLastCalledWith('student_learning_page', expect.objectContaining({p_sort: 'score'})));
 });
+
+it('keeps attendance names visible without displaying permanent IDs', async () => {
+  const rpc = vi.fn(async () => ({total: 1, rows: [{id:'child', student_id:'ST_PRIVATE', full_name:'Asha', grade_label:'5', shift_code:'Evening', present:2, absent:1, leave:0}]}));
+  render(<StudentLearningTable rpc={rpc as Rpc} kind="attendance" centre="centre" year="year" month="2026-11" shift={null} grade={null} gender={null} refreshKey={0} />);
+  expect(await screen.findByText('Asha')).toBeVisible();
+  expect(screen.queryByText('ST_PRIVATE')).not.toBeInTheDocument();
+});

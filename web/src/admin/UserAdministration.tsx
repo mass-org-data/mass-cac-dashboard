@@ -1,3 +1,4 @@
+import {CentreNames} from './CentreNames';
 import {useEffect, useRef, useState, type FormEvent} from 'react';
 import {AsyncState} from '../components/AsyncState';
 import {Button} from '../components/ui/button';
@@ -190,12 +191,14 @@ export function UserAdministration({call, actor, centres, onChanged}: {call?: Ad
       if (key !== 'admin.unavailable') { setChange(undefined); if (change.login !== undefined) closeCredentialForm(); refresh(value => value + 1); }
     } finally { inFlight.current = false; setBusy(false); }
   }
+  const activeCentres = (item: AdministrationUser) => [...new Set(item.assignments.filter(a => a.status === 'Active' && centres.some(c => c.id === a.centre)).map(a => a.centre))].map(id => centres.find(c => c.id === id)!).sort((a, b) => a.label.localeCompare(b.label, 'en', {numeric: true}));
   const columns: Column<AdministrationUser>[] = [
     {id: 'name', header: t('admin.displayName'), value: item => item.displayName ?? item.email},
     {id: 'email', header: t('admin.loginId'), value: item => item.email},
     {id: 'role', header: t('role.label'), value: item => t(roleLabels[item.role])},
     {id: 'status', header: t('admin.status'), value: item => t(item.status === 'Active' ? 'admin.active' : 'admin.inactive')},
-    {id: 'centres', header: t('admin.activeCentres'), value: item => new Set(item.assignments.filter(assignment => assignment.status === 'Active' && centres.some(centre => centre.id === assignment.centre)).map(assignment => assignment.centre)).size},
+    {id: 'centres', header: t('admin.activeCentres'), value: item => activeCentres(item).length},
+    {id: 'centreNames', header: t('admin.centreNames'), value: item => activeCentres(item).map(c => c.label).join('\n'), cell: item => <CentreNames centres={activeCentres(item)} />},
     {id: 'action', header: t('common.action'), sortable: false, searchable: false, value: () => null,
       cell: item => <Button variant="outline" aria-haspopup="dialog" onClick={event => { accountTrigger.current = event.currentTarget; setSelected(item.id); }}>{t('admin.viewAccount')}</Button>},
   ];

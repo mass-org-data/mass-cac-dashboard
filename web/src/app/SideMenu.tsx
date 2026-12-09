@@ -51,7 +51,7 @@ export function SideMenu({role, capabilities, route, onNavigate, collapsed, onTo
     <>
       {mobileOpen ? <button type="button" aria-label={t('menu.close')} onClick={onCloseMobile} className="fixed inset-0 z-30 bg-ink/50 md:hidden" /> : null}
       <aside id="side-menu" aria-label={t('menu.label')} data-collapsed={collapsed} data-open={mobileOpen}
-        className={cn('fixed inset-y-0 left-0 z-40 flex w-64 -translate-x-full flex-col border-r border-line bg-white px-3 py-4 shadow-xl transition-transform data-[open=true]:translate-x-0',
+        className={cn('fixed inset-y-0 left-0 z-40 flex w-64 max-w-[calc(100vw-1rem)] -translate-x-full flex-col border-r border-line bg-white px-3 py-4 shadow-xl transition-transform data-[open=true]:translate-x-0',
           'md:static md:z-auto md:h-full md:translate-x-0 md:shadow-none md:transition-[width]', collapsed ? 'md:w-[4.5rem]' : 'md:w-64')}>
         <p className={cn('mb-3 px-3 text-xs font-bold uppercase tracking-[0.2em] text-muted', collapsed && 'md:sr-only')}>{t('menu.programme')}</p>
         <nav aria-label={t('menu.primary')} className="min-h-0 flex-1 overflow-y-auto">

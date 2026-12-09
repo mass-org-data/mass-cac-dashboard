@@ -183,6 +183,7 @@ export function Visits({backend, context, role, service: injected, tables: _inje
         <Scorecard reference="5.3" label={t('visit.eveningVisits')} value={evening === null ? null : formatCount(evening)} state={data.status === 'ready' && evening === null ? 'unavailable' : cardState(data)} message={msg ?? t('visit.noneRecorded')} />
         <Scorecard reference="5.4" label={t('visit.centreMonthsMeeting')} value={achieved === null ? null : formatCount(achieved)} hint={t(filters.shift ? 'visit.monthlyShiftTarget' : 'visit.monthlyBothTarget')} state={data.status === 'ready' && achieved === null ? 'unavailable' : cardState(data)} message={msg ?? t('visit.noneRecorded')} />
       </div>
+      <div className="grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">
       <ChartCard reference="5.5" title={t('visit.monthlyChart')} subtitle={yearLabel} state={data.status} errorMessage={msg} onRetry={retry}>
         <ColumnChart axis={t('visit.visitsCompleted')} description={t('visit.monthlyChart')} items={months.map(month => {
           const entries = data.status === 'ready' ? data.value.monthly.find(item => item.month === month)?.summary : undefined;
@@ -190,27 +191,30 @@ export function Visits({backend, context, role, service: injected, tables: _inje
           return {label: monthShort(month), value: known ? entries!.reduce((sum, row) => sum + (filters.shift === 'Morning' ? num(row.morning) : filters.shift === 'Evening' ? num(row.evening) : num(row.morning) + num(row.evening)), 0) : null};
         })} />
       </ChartCard>
-      <p className="rounded-md bg-brand-soft p-3 text-sm">{t('visit.rule')}</p>
-
-      <div className="grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">
-        <DataTable<OfficerLine> reference="5.6" caption={t('visit.byOfficer')} columns={officerColumns} data={officerRows} getRowId={r => r.id} exportName={context.capabilities?.export === true ? `MASS-visits-by-officer-${yearLabel}` : undefined} state={data.status} errorMessage={msg} emptyMessage={t('visit.noAssignments')} onRetry={retry} />
-        <DataTable<MonthlySummary> reference="5.7" caption={t('visit.coverage')} columns={coverageColumns} data={rows ?? []} getRowId={r => r.month + ':' + r.centre_id} exportName={context.capabilities?.export === true ? `MASS-visit-coverage-${yearLabel}` : undefined} state={data.status} errorMessage={msg} emptyMessage={t('assessment.noCentres')} onRetry={retry} />
-      </div>
-
-      {role !== 'Teacher' ? (
-        <DataTable<VisitRow> reference="5.8" caption={t('visit.log')} columns={logColumns} data={logTable.rows} getRowId={r => r.id} exportName={context.capabilities?.export === true ? `MASS-visit-log-${yearLabel}` : undefined}
-          state={logTable.result.status} server={logTable.server} errorMessage={logTable.error} emptyMessage={t('visit.noneYear')} onRetry={logTable.retry}
-          headerActions={canRecord ? <Button size="sm" onClick={() => { setNotice(''); setRecording(true); }}>{t('visit.recordButton')}</Button> : null} />
-      ) : null}
-      <ChartCard reference="5.9" title={t('visit.shiftChart')} subtitle={basis} state={data.status === 'ready' ? observed ? 'ready' : 'empty' : data.status} emptyMessage={t('visit.noneYear')} errorMessage={msg} onRetry={() => { service.clear?.(); setRefreshKey(k => k + 1); }}>
+      <ChartCard reference="5.6" title={t('visit.shiftChart')} subtitle={basis} state={data.status === 'ready' ? observed ? 'ready' : 'empty' : data.status} emptyMessage={t('visit.noneYear')} errorMessage={msg} onRetry={() => { service.clear?.(); setRefreshKey(k => k + 1); }}>
         <ColumnChart axis={t('visit.visitsCompleted')} description={t('visit.shiftChart')} items={[
           ...(!filters.shift || filters.shift === 'Morning' ? [{label: t('common.morning'), value: morning}] : []),
           ...(!filters.shift || filters.shift === 'Evening' ? [{label: t('common.evening'), value: evening}] : []),
         ]} />
       </ChartCard>
+      </div>
+      <p className="rounded-md bg-brand-soft p-3 text-sm">{t('visit.rule')}</p>
+
+      <div className="grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">
+        <DataTable<OfficerLine> reference="5.7" caption={t('visit.byOfficer')} columns={officerColumns} data={officerRows} getRowId={r => r.id} exportName={context.capabilities?.export === true ? `MASS-visits-by-officer-${yearLabel}` : undefined} state={data.status} errorMessage={msg} emptyMessage={t('visit.noAssignments')} onRetry={retry} />
+        <DataTable<MonthlySummary> reference="5.8" caption={t('visit.coverage')} columns={coverageColumns} data={rows ?? []} getRowId={r => r.month + ':' + r.centre_id} exportName={context.capabilities?.export === true ? `MASS-visit-coverage-${yearLabel}` : undefined} state={data.status} errorMessage={msg} emptyMessage={t('assessment.noCentres')} onRetry={retry} />
+      </div>
+
+
+
 
       {elapsedMonths.length > 0 && selected.length > 0 ? <HistoricalReports kind="visits" rpc={backend.rpc} centres={selected} month={elapsedMonths[0]!} months={elapsedMonths} shift={filters.shift || null} officer={officer} /> : null}
       <p className="text-xs text-muted">{t('visit.footnote')}</p>
+      {role !== 'Teacher' ? (
+        <DataTable<VisitRow> reference="5.9" caption={t('visit.log')} columns={logColumns} data={logTable.rows} getRowId={r => r.id} exportName={context.capabilities?.export === true ? `MASS-visit-log-${yearLabel}` : undefined}
+          state={logTable.result.status} server={logTable.server} errorMessage={logTable.error} emptyMessage={t('visit.noneYear')} onRetry={logTable.retry}
+          headerActions={canRecord ? <Button size="sm" onClick={() => { setNotice(''); setRecording(true); }}>{t('visit.recordButton')}</Button> : null} />
+      ) : null}
 
       {recording && entryCentres.length ? <VisitDialog service={service} assignments={boot.value.assignments} centres={entryCentres.map(c => ({id: c.id, label: c.label}))} initialCentre={entryCentres.some(c => c.id === filters.centre) ? filters.centre : entryCentres[0]!.id} initialShift={filters.shift} today={today} recordYear={entryYear} enabled={entryEnabled} onSaved={afterSave} onClose={() => setRecording(false)} /> : null}
       {deleting ? <Dialog open onOpenChange={open => { if (!open && !deleteBusy) setDeleting(null); }}><DialogContent role="alertdialog" aria-describedby="delete-visit-help" onInteractOutside={event => event.preventDefault()}><div><DialogTitle>{t('visit.deleteTitle')}</DialogTitle><DialogDescription id="delete-visit-help">{t('visit.deleteHelp', {date: deleting.visit_date, centre: nameOf.get(deleting.centre_id) ?? deleting.centre_id})}</DialogDescription></div><label className="flex flex-col gap-1 text-xs font-semibold text-muted">{t('visit.deleteReason')}<Input value={deleteReason} maxLength={300} disabled={deleteBusy} onChange={event => setDeleteReason(event.target.value)} /></label><p role="alert" className="min-h-5 text-sm text-bad">{deleteError}</p><div className="flex justify-end gap-2"><Button variant="outline" disabled={deleteBusy} onClick={() => setDeleting(null)}>{t('common.cancel')}</Button><Button className="bg-bad hover:bg-bad" disabled={deleteBusy || !deleteReason.trim() || !entryEnabled} onClick={() => { setDeleteBusy(true); service.deleteVisit(deleting.request, deleting.id, deleting.row_version, deleteReason).then(() => { setDeleting(null); setDeleteBusy(false); void afterSave(t('visit.deleteSuccess')); }).catch(error => { setDeleteError(messageOf(error)); setDeleteBusy(false); }); }}>{t(deleteBusy ? 'common.deleting' : 'common.delete')}</Button></div>{entryEnabled ? null : <p className="text-xs text-muted">{t('common.activationPending')}</p>}</DialogContent></Dialog> : null}

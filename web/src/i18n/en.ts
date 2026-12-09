@@ -1,5 +1,5 @@
 export const en = {
-  'issueReport.link': 'Report an issue',
+  'issueReport.link': 'Report Issues',
   'issueReport.newTab': '(opens in a new tab)',
   'history.activity': "Historical activity participation",
   'history.visits': "Historical visit records",
@@ -638,6 +638,7 @@ export const en = {
   'studentReport.selectCentre': 'Select one centre to view student records.',
   'assessment.selectShift': 'Select a shift',
   'assessment.assignedCentreRequired': 'Ask Administration to confirm your assigned centre before entering marks.',
+  'admin.centreNames': 'Centre names',
   'admin.activeCentres': 'Active centres',
   'admin.manageAccountHelp': 'Review this account and its centre assignment history.',
   'morarji.addStudent': 'Add CAC student',

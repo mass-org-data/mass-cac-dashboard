@@ -46,7 +46,7 @@ export function StudentLearningTable({rpc, kind, centre, year, month, round, shi
   const caption = t(assessment ? 'assessment.byStudent' : 'attendance.byStudent');
   const reference = assessment ? '4.8' : '3.7';
   const columns: Column<StudentLearningRow>[] = [
-    {id: 'name', header: t('common.student'), value: row => row.full_name, cell: row => <>{row.full_name ?? t('common.nameMissing')} <span className="block text-xs text-muted">{row.student_id}</span></>},
+    {id: 'name', header: t('common.student'), value: row => row.full_name, cell: row => <>{row.full_name ?? t('common.nameMissing')} {assessment ? <span className="block text-xs text-muted">{row.student_id}</span> : null}</>},
     {id: 'grade', header: t('common.grade'), value: row => row.grade_label, numeric: true},
     {id: 'shift', header: t('common.shift'), value: row => row.shift_code, cell: row => t(row.shift_code === 'Morning' ? 'common.morning' : 'common.evening')},
   ];

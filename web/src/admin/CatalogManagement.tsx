@@ -1,3 +1,4 @@
+import {CentreNames} from './CentreNames';
 import {useRef, useState, type FormEvent} from 'react';
 import {DataTable, type Column} from '../components/DataTable';
 import {Button} from '../components/ui/button';
@@ -36,9 +37,7 @@ export function CatalogManagement({tab, call, catalog, onSaved}: {tab: Tab; call
   const centreById = new Map(catalog.centres.map(item => [item.id, item]));
   const isActive = (item: {status: string}) => item.status === 'Active';
   const statusLabel = (item: {status: string}) => t(isActive(item) ? 'admin.active' : 'admin.inactive');
-  const donorCentreCount = (item: CatalogDonor) => new Set(assignments
-    .filter(assignment => assignment.donor === item.id && centreById.get(assignment.centre)?.status === 'Active')
-    .map(assignment => assignment.centre)).size;
+  const donorCentres = (item: CatalogDonor) => [...new Set(assignments.filter(a => a.donor === item.id && centreById.get(a.centre)?.status === 'Active').map(a => a.centre))].map(id => centreById.get(id)!).sort((a, b) => a.label.localeCompare(b.label, 'en', {numeric: true}));
 
   function open(mode: Edit['mode'], row?: Edit['row']) {
     setError(undefined);
@@ -69,7 +68,8 @@ export function CatalogManagement({tab, call, catalog, onSaved}: {tab: Tab; call
   const donorColumns: Column<CatalogDonor>[] = [
     {id: 'name', header: t('overview.donor'), value: item => item.label},
     {id: 'status', header: t('admin.status'), value: statusLabel},
-    {id: 'centres', header: t('admin.activeCentres'), value: donorCentreCount, numeric: true},
+    {id: 'centres', header: t('admin.activeCentres'), value: item => donorCentres(item).length, numeric: true},
+    {id: 'centreNames', header: t('admin.centreNames'), value: item => donorCentres(item).map(c => c.label).join('\n'), cell: item => <CentreNames centres={donorCentres(item)} />},
     {id: 'actions', header: t('common.action'), value: () => null, sortable: false, cell: rowActions},
   ];
   const yearColumns: Column<CatalogYear>[] = [

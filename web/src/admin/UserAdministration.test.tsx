@@ -64,3 +64,14 @@ it('creates a direct account and clears the one-time credential receipt when dis
   expect(screen.queryByText('one-time-test-only')).not.toBeInTheDocument();
   expect(screen.queryByLabelText('New password')).not.toBeInTheDocument();
 });
+
+it('shows distinct active centre names in alphabetical order alongside their count', async () => {
+  const assignments = [{id:'a',centre:'c2',status:'Active',version:1},{id:'b',centre:'c1',status:'Active',version:1},{id:'c',centre:'c2',status:'Active',version:1},{id:'d',centre:'retired',status:'Active',version:1}];
+  const data = {...directory,users:[{...directory.users[1],assignments}]};
+  const call = vi.fn(async () => data);
+  render(<UserAdministration call={call as unknown as AdministrationCall} actor="one" centres={[{id:'c2',label:'Zulu'},{id:'c1',label:'Alpha'}]} />);
+  const row = await screen.findByRole('row', {name:/second@example/});
+  expect(within(row).getAllByRole('listitem').map(item=>item.textContent)).toEqual(['Alpha','Zulu']);
+  expect(within(row).getByRole('cell',{name:'2'})).toBeVisible();
+  expect(row).not.toHaveTextContent('retired');
+});

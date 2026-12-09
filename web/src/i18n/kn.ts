@@ -6,7 +6,7 @@ import {en, type MessageKey} from './en';
  * Latin numerals are intentional and approved.
  */
 export const kn: Record<MessageKey, string> = {
-  'issueReport.link': 'ಸಮಸ್ಯೆಯನ್ನು ವರದಿ ಮಾಡಿ',
+  'issueReport.link': 'ಸಮಸ್ಯೆಗಳನ್ನು ವರದಿ ಮಾಡಿ',
   'issueReport.newTab': '(ಹೊಸ ಟ್ಯಾಬ್‌ನಲ್ಲಿ ತೆರೆಯುತ್ತದೆ)',
   'register.reasonSessionChangePlaceholder': en['register.reasonSessionChangePlaceholder'],
   'history.activity': en['history.activity'],
@@ -645,6 +645,7 @@ export const kn: Record<MessageKey, string> = {
   'studentReport.selectCentre': 'ವಿದ್ಯಾರ್ಥಿ ದಾಖಲೆಗಳನ್ನು ನೋಡಲು ಒಂದು ಕೇಂದ್ರವನ್ನು ಆಯ್ಕೆಮಾಡಿ.',
   'assessment.selectShift': 'ಪಾಳಿಯನ್ನು ಆಯ್ಕೆಮಾಡಿ',
   'assessment.assignedCentreRequired': 'ಅಂಕಗಳನ್ನು ನಮೂದಿಸುವ ಮೊದಲು ನಿಮ್ಮ ನಿಯೋಜಿತ ಕೇಂದ್ರವನ್ನು ದೃಢೀಕರಿಸಲು ಆಡಳಿತವನ್ನು ಸಂಪರ್ಕಿಸಿ.',
+  'admin.centreNames': 'ಕೇಂದ್ರಗಳ ಹೆಸರುಗಳು',
   'admin.activeCentres': 'ಸಕ್ರಿಯ ಕೇಂದ್ರಗಳು',
   'admin.manageAccountHelp': 'ಈ ಖಾತೆ ಮತ್ತು ಅದರ ಕೇಂದ್ರ ನಿಯೋಜನೆಯ ಇತಿಹಾಸವನ್ನು ಪರಿಶೀಲಿಸಿ.',
   'morarji.addStudent': 'CAC ವಿದ್ಯಾರ್ಥಿಯನ್ನು ಸೇರಿಸಿ',
