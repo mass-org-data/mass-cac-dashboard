@@ -49,3 +49,27 @@ The exact local build connected to live Preview passed responsive page reads at 
 Leadership catalog and directory API reads passed. A real Edge Function preflight allowed the protected Preview origin. An exact-build origin-fixture browser then passed both Admin tables' live names/counts, 375/768/1440px overflow checks and opening/dismissing Manage Account without saving. The fixture serves local static assets at the Preview origin to test real API CORS; it is explicitly not direct protected-deployment browser acceptance. That final deployed-browser check remains pending.
 
 No hosted programme writes, coordinate requests, OAuth changes or feature-gate changes were made. Main remains eeefb203e3cf385f04f5d34833addd3bd1553318 and staging remains 1330580c4ff046d24a4f578fdaee3706bfe4547d.
+
+## Approved Preview installation and hosted acceptance — 9 December
+
+This section supersedes the earlier installation hold. The owner explicitly approved applying Important Day to Preview only and testing save, reopen, correction and deletion with synthetic records for all three roles.
+
+Installed on Preview nilzfsahxoxibvrwsqkd: 20261209084207_important_day_attendance.sql. SHA-256 unchanged: 785328dd78e500bb719b31017424e8b6b69214ff38375707233343ceffdd4708. The dry run included the migration, activation seal and canonical ledger insert, then rolled back; the new table/ledger were absent and the prior register definition hash was restored. The same payload committed as one transaction. The stored canonical statement equals the reviewed file exactly.
+
+Postflight verified mass_core_owner-owned SECURITY DEFINER APIs with pg_catalog search_path, authenticated execution only, anonymous/service denial, forced RLS on the private immutable journal, and no direct authenticated journal access. All feature rows and approval references have the same hash before/after installation and testing. No feature gates were changed.
+
+### Signed-in synthetic lifecycle
+
+| Role | Synthetic date | Save / reopen | Correction | Deletion |
+| --- | --- | --- | --- | --- |
+| Leadership | 2026-12-03 | Passed | Passed | Passed |
+| Cluster Officer | 2026-12-04 | Passed | Passed | Passed |
+| Teacher | 2026-12-07 | Passed | Passed | Passed |
+
+Each role used Synthetic Centre 01 within its server-authorized scope. The test chose uniquely named, explicitly TEST-prefixed students from Morning and Evening. Each new event saved one P and one A; the other 22 roster entries stayed unknown. Reopening restored the celebration name and marks. Correction changed the selected P to A with an explicit reason. Confirmed deletion removed both test marks using the normal form workflow. API rereads verified each state. Replaying the initial save request returned its original result without a new event action; a new request using the stale token returned PT409. Anonymous access and Teacher foreign-centre reads/writes were denied with 42501.
+
+The browser served the exact build from clean commit 3b6a2cb at the existing Preview origin, with real Preview Auth and APIs and no mocked programme responses. Static assets were supplied by a local origin fixture; this is explicitly not a direct Vercel-protected deployment browser claim. The published deployment identity and Preview project were checked separately. No Vercel protection or Auth configuration was changed.
+
+Classroom attendance summaries and annual learning metrics were compared before/after every role's saves, corrections and cleanup and stayed identical. Final audit: nine immutable Important Day actions, three per role, each with one deletion action; no remaining Important Day marks. Attendance fact count returned from 200866 to 200866. The immutable history and deletion receipts remain as approved. No existing student profiles, enrolments, marks or other programme records were edited.
+
+Main and staging were not merged or pushed; Production was not accessed or changed. PRs50/51 remain open. Google sign-in stays paused, non-CAC intake deferred, and coordinates off.
