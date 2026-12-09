@@ -2,6 +2,8 @@
 
 ## Preview feedback rollout (9 December 2026)
 
+- Direct protected Preview acceptance completed at 39f556e on 9 December: all three roles passed Important Day save/reopen/correction/confirmed deletion on deployed assets. Leadership passed both Admin names/counts tables and unsaved Manage Account; CO Visits plots loaded. Cleanup: zero Important Day marks, attendance count 200866, eighteen retained audit actions, gates unchanged. Separate unresolved issue: Teacher sign-in from retained #/visits returns to sign-in; #/overview succeeds. PR51 remains draft/open, not merge-ready. See the final section of IMPORTANT-DAY-ATTENDANCE.md. Main and Production untouched.
+
 - Interface PR #50 targets staging at beef7d2. Protected Preview https://mass-cac-dashboard-1sp2j6mcq-mass-data-dashboard.vercel.app/ is Ready; frontend, portable-sql and Vercel checks passed. It retains a56dd82 and all prior December feedback. No merge performed.
 - Interface changes: paired Visits plots with visit log last, active centre names plus counts in both Admin tables, Attendance 3.7 names without displayed IDs, matching Report Issues navigation, pictorial MASS favicon and bounded mobile UI.
 - Important Day PR #51 remains draft/unmerged against staging. With owner approval on 9 December, Preview nilzfsahxoxibvrwsqkd received reviewed migration 20261209084207_important_day_attendance.sql, activation seal and canonical ledger entry in one transaction after a rolled-back dry run. Stored SQL matched the reviewed file; API ownership/ACL/search_path, forced RLS and unchanged gates passed. All three roles received the important_day capability.

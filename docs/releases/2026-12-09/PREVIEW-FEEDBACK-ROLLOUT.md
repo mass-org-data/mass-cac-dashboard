@@ -26,6 +26,8 @@ All other resolved tracker rows without complete browser evidence remain verific
 
 ## Acceptance
 
+Protected acceptance update (9 December): direct testing on PR51 at 39f556e verified Leadership's User/Donor centre names and matching active counts, unsaved Manage Account open/close, CO Visits plots and all-role Important Day save/reopen/correction/deletion. This closes the deployed Admin evidence gap below. Cleanup and the separate unresolved Teacher sign-in from retained #/visits are recorded in IMPORTANT-DAY-ATTENDANCE.md. Broad integrated rehearsal remains open; no Vercel thread status, main or Production change occurred.
+
 Evidence will distinguish component/isolated SQL checks, exact-build browser checks against Preview APIs, and protected deployed-browser checks. Unperformed hosted writes remain explicitly pending.
 
 ## Interface release evidence — 9 December
