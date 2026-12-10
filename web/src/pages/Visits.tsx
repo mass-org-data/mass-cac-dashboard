@@ -161,12 +161,10 @@ export function Visits({backend, context, role, service: injected, tables: _inje
   const entryEnabled = boot.value.capabilities.writes?.visit_entry === true;
   const msg = data.status === 'error' ? data.message : undefined;
   const retry = () => { service.clear?.(); setRefreshKey(k => k + 1); };
-  const heading = t(role === 'Leadership' ? 'visit.officerVisits' : 'visit.yourCentres');
 
   return (
     <div className="space-y-6">
       {officerBlocked ? <p role="alert" className="rounded-md bg-warn-soft p-4 text-sm text-warn">{t('visit.noAssignment')}</p> : null}
-      <p className="text-sm text-muted">{t('visit.intro', {heading})}</p>
       <p role="status" aria-live="polite" className={notice ? 'rounded-md bg-ok-soft p-3 text-sm text-ok' : 'sr-only'}>{notice}</p>
 
       <FilterPanel label={t('visit.filters')} active={JSON.stringify(filters) !== JSON.stringify(INITIAL_FILTERS)} onClear={() => setFilters(INITIAL_FILTERS)}>
@@ -185,10 +183,10 @@ export function Visits({backend, context, role, service: injected, tables: _inje
       </div>
       <div className="grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">
       <ChartCard reference="5.5" title={t('visit.monthlyChart')} subtitle={yearLabel} state={data.status} errorMessage={msg} onRetry={retry}>
-        <ColumnChart axis={t('visit.visitsCompleted')} description={t('visit.monthlyChart')} items={months.map(month => {
+        <ColumnChart diagonalLabels axis={t('visit.visitsCompleted')} description={t('visit.monthlyChart')} items={months.map(month => {
           const entries = data.status === 'ready' ? data.value.monthly.find(item => item.month === month)?.summary : undefined;
           const known = entries?.some(row => num(row.recorded_count) > 0);
-          return {label: monthShort(month), value: known ? entries!.reduce((sum, row) => sum + (filters.shift === 'Morning' ? num(row.morning) : filters.shift === 'Evening' ? num(row.evening) : num(row.morning) + num(row.evening)), 0) : null};
+          return {label: monthShort(month).replace(/^Sept$/, 'Sep'), value: known ? entries!.reduce((sum, row) => sum + (filters.shift === 'Morning' ? num(row.morning) : filters.shift === 'Evening' ? num(row.evening) : num(row.morning) + num(row.evening)), 0) : null};
         })} />
       </ChartCard>
       <ChartCard reference="5.6" title={t('visit.shiftChart')} subtitle={basis} state={data.status === 'ready' ? observed ? 'ready' : 'empty' : data.status} emptyMessage={t('visit.noneYear')} errorMessage={msg} onRetry={() => { service.clear?.(); setRefreshKey(k => k + 1); }}>
@@ -209,7 +207,6 @@ export function Visits({backend, context, role, service: injected, tables: _inje
 
 
       {elapsedMonths.length > 0 && selected.length > 0 ? <HistoricalReports kind="visits" rpc={backend.rpc} centres={selected} month={elapsedMonths[0]!} months={elapsedMonths} shift={filters.shift || null} officer={officer} /> : null}
-      <p className="text-xs text-muted">{t('visit.footnote')}</p>
       {role !== 'Teacher' ? (
         <DataTable<VisitRow> reference="5.9" caption={t('visit.log')} columns={logColumns} data={logTable.rows} getRowId={r => r.id} exportName={context.capabilities?.export === true ? `MASS-visit-log-${yearLabel}` : undefined}
           state={logTable.result.status} server={logTable.server} errorMessage={logTable.error} emptyMessage={t('visit.noneYear')} onRetry={logTable.retry}

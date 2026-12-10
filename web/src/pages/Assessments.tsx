@@ -142,8 +142,7 @@ export function Assessments({backend, context, service: injected, overview: inje
   const round_label = `F${round}`;
 
   return (
-    <div className="space-y-6">
-      <p className="text-sm text-muted">{t('assessment.operationalIntro')}</p>
+    <div className="space-y-4">
       <p role="status" aria-live="polite" className={notice ? 'rounded-md bg-ok-soft p-3 text-sm text-ok' : 'sr-only'}>{notice}</p>
 
       <FilterPanel label={t('assessment.filters')} active={JSON.stringify(filters) !== JSON.stringify(INITIAL_FILTERS)} onClear={() => setFilters(INITIAL_FILTERS)}>
@@ -161,7 +160,6 @@ export function Assessments({backend, context, service: injected, overview: inje
         <Scorecard reference="4.2" label={t('assessment.averageStudent')} value={q?.mean != null ? q.mean.toFixed(1) : null} state={stats && q?.mean == null ? 'unavailable' : cardState(report)} message={stats && q?.mean == null ? t('assessment.noScoresRound') : reportMessage} />
         <Scorecard reference="4.3" label={t('assessment.withoutScore')} value={stats && stats.children > 0 ? formatPercent(((stats.children - (q?.n ?? 0)) / stats.children) * 100) : null} hint={stats ? t('assessment.withoutOf', {count: formatCount(stats.children - (q?.n ?? 0)), total: formatCount(stats.children)}) : undefined} state={cardState(report)} message={reportMessage} />
       </div>
-      <p className="rounded-md bg-brand-soft p-3 text-sm"><strong>{t('assessment.ruleLead')}</strong> {t('assessment.ruleBody')}</p>
 
       <div className="grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">
         <ChartCard reference="4.4" title={t('assessment.currentPerformance')} subtitle={t('assessment.records25', {round: round_label})} state={asState(report)} errorMessage={reportMessage} onRetry={() => setRefreshKey(k => k + 1)} emptyMessage={t('assessment.noScoresRound')}>
@@ -178,7 +176,6 @@ export function Assessments({backend, context, service: injected, overview: inje
       <DataTable<RegisterRow> reference="4.7" caption={t('assessment.register')} columns={registerColumns} data={registerTable.rows}
         getRowId={r => `${r.centre_id}|${r.shift_code}|${r.quarter}`} exportName={context.capabilities?.export === true ? 'MASS-assessment-register' : undefined} state={registerTable.result.status} server={registerTable.server} errorMessage={registerTable.error} onRetry={registerTable.retry} emptyMessage={t('assessment.noSaved')}
         headerActions={canEnter ? <Button size="sm" onClick={() => { setNotice(''); setEntering(true); }}>{t('assessment.enter')}</Button> : null} />
-      <p className="text-xs text-muted">{t('assessment.registerFootnote')}</p>
       {studentReports && year && context.capabilities?.read_profiles !== false ? <StudentLearningTable
         key={`${year.id}:${selection.centres.join(',')}:${round}`} rpc={backend.rpc} kind="assessment"
         centre={selection.centres.length === 1 ? selection.centres[0] : null} year={year.id} round={round}

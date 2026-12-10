@@ -95,7 +95,7 @@ describe('Assessments page', () => {
     setup({role: 'Leadership'});
     await screen.findByText('32 of 40 enrolled students have a score');
     expect(screen.getByRole('button', {name: 'Enter marks'})).toBeInTheDocument();
-    expect(screen.getByText(/Review one combined CAC test/)).toBeInTheDocument();
+    expect(screen.queryByText(/Review one combined CAC test/)).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', {name: 'Enter marks'}));
     const dialog = within(await screen.findByRole('dialog'));
     expect(dialog.getByRole('heading')).toHaveFocus();

@@ -22,7 +22,7 @@ const labels = () => within(screen.getByRole('navigation', {name: 'Primary'})).g
 describe('side menu', () => {
   it('shows the numbered screens in the original menu style, with the active one marked', () => {
     render(<Harness role="Cluster Officer" initial="attendance" />);
-    expect(screen.getByText('Programme')).toBeInTheDocument();
+    expect(screen.getByText('Views')).toBeInTheDocument();
     expect(labels().slice(0, 5)).toEqual(['1. Overview', '2. Student profiles', '3. Attendance', '4. Assessments', '5. Visits']);
     expect(screen.getByRole('link', {name: '3. Attendance'})).toHaveAttribute('aria-current', 'page');
     expect(screen.getByRole('link', {name: '1. Overview'})).not.toHaveAttribute('aria-current');
