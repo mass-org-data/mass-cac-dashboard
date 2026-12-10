@@ -15,7 +15,7 @@ import type {Capabilities, LiveBackend, References} from '../session/backend';
 import type {ProgrammeContext} from '../session/controller';
 import {createTableService, type TableRequest, type TableService} from '../tables/service';
 import {useServerTable} from '../tables/useServerTable';
-import {intlLocale, useI18n} from '../i18n/I18n';
+import {useI18n} from '../i18n/I18n';
 import {CentreFilter, FilterPanel, FilterSelect as Select, english} from '../components/FilterPanel';
 
 const FROM_QUARTER = 1;
@@ -33,7 +33,7 @@ const cardState = <T,>(slice: Slice<T>): ScorecardState => slice.status === 'rea
 const INITIAL_FILTERS = {year: '', centre: '', donor: '', shift: '', grade: '', gender: ''};
 
 export function Overview({backend, context, role, service: injected, tables: injectedTables}: {backend: LiveBackend; context: ProgrammeContext; role: string; service?: OverviewService; tables?: TableService}) {
-  const {t, language} = useI18n();
+  const {t} = useI18n();
   const service = useMemo(() => injected ?? sharedOverview(backend), [backend, injected]);
   const tables = useMemo(() => injectedTables ?? createTableService(backend.rpc), [backend, injectedTables]);
   const [boot, setBoot] = useState<Slice<Bootstrap>>({status: 'loading'});
@@ -165,7 +165,7 @@ export function Overview({backend, context, role, service: injected, tables: inj
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Scorecard reference="1.1" label={t(role === 'Cluster Officer' ? 'overview.assignedCentres' : 'overview.selectionCentres')} value={formatCount(selected.length)} />
           <Scorecard reference="1.2" label={t('overview.enrolled')} value={stats ? formatCount(stats.children) : null} state={cardState(report)} message={reportMessage}
-            hint={year && reportOn ? t('overview.enrolmentPeriod', {year: year.starts_on.slice(0, 4) + '–' + year.ends_before.slice(0, 4), date: new Intl.DateTimeFormat(intlLocale(language), {dateStyle: 'medium', timeZone: 'UTC'}).format(new Date(reportOn))}) : undefined} />
+            hint={year ? year.starts_on.slice(0, 4) + '–' + year.ends_before.slice(0, 4) : undefined} />
           <Scorecard reference="1.3" label={t('common.girls')} value={stats && population > 0 ? formatPercent((girls / population) * 100) : null} hint={stats ? t('overview.studentCount', {count: formatCount(girls)}) : undefined} state={cardState(report)} message={reportMessage} />
           <Scorecard reference="1.4" label={t('common.boys')} value={stats && population > 0 ? formatPercent((boys / population) * 100) : null} hint={stats ? t('overview.studentCount', {count: formatCount(boys)}) : undefined} state={cardState(report)} message={reportMessage} />
           <Scorecard reference="1.5" label={t('overview.donorsRepresented')} value={formatCount(donorCount)} />
