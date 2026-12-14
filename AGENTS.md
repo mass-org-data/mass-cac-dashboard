@@ -1,5 +1,12 @@
 # MASS CAC Dashboard agent context
 
+## PR52 verification gaps (14 December 2026)
+
+- Tracker rows85,86,92–94,101–103 and row53's scoped combined-session rehearsal are verified on protected PR52 Preview. All three roles saved corrections and reopened combined Monthly Meeting/Activity Day participation. Leadership CSV data/filename checks, role-correct export/navigation, Assessment defaults, mobile page overflow, Report Issues and favicon checks passed. See docs/releases/2026-12-14/PREVIEW-VERIFICATION-GAPS.md for exact scope and limitations.
+- Fixed one chart regression in b702929: grouped chart value labels now match Overview14px without increasing compact plot height or altering calculations. Ready Preview: https://mass-cac-dashboard-5xksy5aw6-mass-data-dashboard.vercel.app/. Leadership/CO chart checks passed; Teacher's no-eligible-Grade5 empty state is correct. Local web272/272, typecheck/static/build and CI passed.
+- Synthetic checks created48 participation marks on14 Dec in Synthetic Centre01, then removed exactly those marks through the existing role- and version-checked deletion API. Attendance returned to200866, no test marks remain and gate hash1655cc7b1ddd1e49c834446b9b9a762b is unchanged. Fourteen immutable session actions and cleanup audit history remain. No raw SQL write, migration, permission/Auth/configuration or gate change. Sessions signed out and tabs closed.
+- PR52 remains draft/open against staging. Main/Production untouched; staging remains f5bfc04. Deferred Assessment backend/Morarji/non-CAC/OAuth/location/Masaraguppi items and Vercel thread statuses remain unchanged. Do not equate scoped acceptance with fresh hosted saves in every other module or completion of all historical verification backlog rows.
+
 ## Phase 1 Preview cleanup (14 December 2026)
 
 - Draft PR52 targets staging on codex/preview-feedback-phase-1. Functional commit037e1b0 is Ready at https://mass-cac-dashboard-qlr6umrup-mass-data-dashboard.vercel.app/. It implements tracker rows105,106,110–112,114–115 only: Views navigation heading, year-only student-total hint, reduced Assessment text/spacing, helper rules moved into About and separated twelve-month Visits labels.
