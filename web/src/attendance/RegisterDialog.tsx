@@ -3,7 +3,7 @@ import {Button} from '../components/ui/button';
 import {Dialog, DialogContent, DialogDescription, DialogTitle} from '../components/ui/dialog';
 import {Input} from '../components/ui/input';
 import {AsyncState} from '../components/AsyncState';
-import {ACTIVITY_SUBTYPES, applyRead, buildSave, canSubmit, initialEditor, isDirty, isStudentSession, markedCount, sessionChanged, validate, type ActivitySubtype, type Code, type EditorState, type SessionType} from './editor';
+import {ACTIVITY_SUBTYPES, applyRead, buildSave, canSubmit, initialEditor, isDirty, isStudentSession, markedCount, unmarked, sessionChanged, validate, type ActivitySubtype, type Code, type EditorState, type SessionType} from './editor';
 import type {AttendanceService, RegisterCapabilities} from './service';
 import {isInRecordYear, lastYearDay, type RecordYear} from '../lib/dates';
 import {cn} from '../lib/utils';
@@ -13,6 +13,7 @@ import {CentreCombobox} from '../components/CentreCombobox';
 
 export interface Selection {centre: string; shift: string; date: string; sessionType?: SessionType; activitySubtype?: ActivitySubtype}
 interface Props {
+  teacher?: boolean;
   service: AttendanceService;
   capabilities: RegisterCapabilities;
   centres: Array<{id: string; label: string}>;
@@ -27,7 +28,7 @@ interface Props {
 
 const messageOf = (error: unknown) => (error instanceof Error && error.message ? error.message : 'The request could not be completed.');
 
-export function RegisterDialog({service, capabilities, centres, initial, today, recordYear, onSaved, onClose, confirm = message => window.confirm(message)}: Props) {
+export function RegisterDialog({teacher = false, service, capabilities, centres, initial, today, recordYear, onSaved, onClose, confirm = message => window.confirm(message)}: Props) {
   const {t} = useI18n();
   const [state, setState] = useState<EditorState>(() => initialEditor(initial));
   const [status, setStatus] = useState<'loading' | 'ready' | 'error' | 'saving' | 'committed'>('loading');
@@ -131,12 +132,14 @@ export function RegisterDialog({service, capabilities, centres, initial, today, 
 
   return (
     <Dialog open onOpenChange={open => { if (!open) requestClose(); }}>
-      <DialogContent aria-describedby="register-help" onInteractOutside={event => event.preventDefault()}>
+      <DialogContent className="overflow-hidden" aria-describedby="register-help" onInteractOutside={event => event.preventDefault()}>
         <div>
           <DialogTitle>{t(state.recorded ? 'register.edit' : 'register.add')}</DialogTitle>
           <DialogDescription id="register-help">{t('register.help')}</DialogDescription>
         </div>
 
+        <p className="shrink-0 rounded-md bg-brand-soft p-2 text-sm font-semibold">{[centres.find(c => c.id === state.centre)?.label, t(state.sessionType === 'Classroom' ? 'register.classroom' : state.sessionType === 'Holiday' ? 'register.holiday' : state.sessionType === 'Monthly Meeting' ? 'register.monthlyMeeting' : state.sessionType === 'Important Day' ? 'register.importantDay' : 'register.activityDay'), state.shift === 'Both shifts' ? t('common.bothShifts') : state.shift, state.date].join(' · ')}</p>
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pr-1">
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="flex flex-col gap-1 text-xs font-semibold text-muted">{t('register.sessionType')}
             <select value={state.sessionType} disabled={busy || sessionLocked} onChange={event => changeSession(event.target.value as SessionType)} className="min-h-11 rounded-md border border-line bg-white px-2 text-sm font-normal text-ink">
@@ -153,7 +156,7 @@ export function RegisterDialog({service, capabilities, centres, initial, today, 
               {ACTIVITY_SUBTYPES.map(value => <option key={value} value={value}>{value}</option>)}
             </select>
           </label> : null}
-          <CentreCombobox label={t('common.centre')} value={state.centre} options={centres} disabled={busy || single} onChange={value => changeContext('centre', value)} />
+          {teacher ? <div className="text-sm"><span className="block text-xs font-semibold text-muted">{t('common.centre')}</span><p className="py-3 font-semibold">{centres.find(c => c.id === state.centre)?.label}</p></div> : <CentreCombobox label={t('common.centre')} value={state.centre} options={centres} disabled={busy || single} onChange={value => changeContext('centre', value)} />}
           <label className="flex flex-col gap-1 text-xs font-semibold text-muted">{t('common.shift')}
             <select value={state.shift} disabled={busy || important} onChange={event => changeContext('shift', event.target.value)} className="min-h-11 rounded-md border border-line bg-white px-2 text-sm font-normal text-ink">
               {studentSession && (capabilities.combined_student_sessions || important) && !sessionChanged(state) ? <option value="Both shifts">{t('common.bothShifts')}</option> : null}
@@ -219,6 +222,8 @@ export function RegisterDialog({service, capabilities, centres, initial, today, 
           </label>
         ) : null}
 
+        </div>
+        {!busy && !canSubmit(state) ? <p aria-live="polite" className="text-sm text-muted">{!holiday && !important && unmarked(state).length ? t('audit.remaining', {count: unmarked(state).length}) : validate(state, capabilities)}</p> : null}
         <p role="alert" aria-live="polite" className="min-h-5 text-sm text-bad">{state.deleting ? '' : formError}</p>
         <div className="flex flex-wrap justify-end gap-2">
           {state.recorded > 0 && !holiday && (!studentSession || important) ? <Button variant="outline" className="mr-auto border-bad text-bad" disabled={busy} onClick={() => { setFormError(''); setState(s => ({...s, deleting: true, confirmDelete: false})); }}>{t('common.delete')}</Button> : null}

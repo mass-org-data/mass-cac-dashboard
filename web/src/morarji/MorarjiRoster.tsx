@@ -52,6 +52,12 @@ export function MorarjiRoster({year, yearLabel, centres, trainingOnly, onTrainin
   const clearedStages = draft ? (['appeared', 'passed'] as const).filter(stage => draft.row[stage] !== null && !visible(stage, draft.value)) : [];
   const changed = draft && stages.some(stage => draft.row[stage] !== normalized(draft.value)[stage]);
 
+  const closeDraft = () => {
+    if (saving) return;
+    if (changed && !window.confirm(t('audit.discard'))) return;
+    setDraft(undefined);
+  };
+
   async function save() {
     if (!draft || inFlight.current) return;
     if (clearedStages.length && !confirmClear) { setConfirmClear(true); return; }
@@ -85,7 +91,7 @@ export function MorarjiRoster({year, yearLabel, centres, trainingOnly, onTrainin
         : <span aria-hidden="true">—</span>,
     })),
     {id: 'action', exportable: false, header: t('common.action'), value: () => null, sortable: false, searchable: false,
-      cell: row => editable(row) && row.membership ? <Button variant="outline" size="sm" disabled={busy} onClick={() => open(row, false)}>{t('attendance.edit')}</Button> : null},
+      cell: row => editable(row) && row.membership ? <Button variant="outline" size="sm" disabled={busy} onClick={() => open(row, false)}>{t('attendance.edit')}</Button> : <span className="text-xs text-muted">{t('audit.readOnly')}</span>},
   ];
 
   return <div className="space-y-2">
@@ -108,7 +114,7 @@ export function MorarjiRoster({year, yearLabel, centres, trainingOnly, onTrainin
           choose={row => open(row, true)} />
       </DialogContent>}
     </Dialog>
-    <Dialog open={Boolean(draft)} onOpenChange={open => { if (!open && !saving) setDraft(undefined); }}>
+    <Dialog open={Boolean(draft)} onOpenChange={open => { if (!open) closeDraft(); }}>
       {draft && <DialogContent role={confirmClear ? 'alertdialog' : 'dialog'} onInteractOutside={event => event.preventDefault()} onEscapeKeyDown={event => { if (saving) event.preventDefault(); }}>
         <DialogTitle>{t(confirmClear ? 'morarji.clearTitle' : draft.adding ? 'morarji.addStudent' : 'morarji.editOutcome')}</DialogTitle>
         <DialogDescription>{confirmClear ? t('morarji.clearHelp', {
@@ -130,7 +136,7 @@ export function MorarjiRoster({year, yearLabel, centres, trainingOnly, onTrainin
         ))}
         {error && <p role="alert">{t('morarji.saveFailed')}</p>}
         <div className="flex flex-wrap justify-end gap-2">
-          <Button variant="outline" disabled={saving} onClick={() => confirmClear ? setConfirmClear(false) : setDraft(undefined)}>{t('common.cancel')}</Button>
+          <Button variant="outline" disabled={saving} onClick={() => confirmClear ? setConfirmClear(false) : closeDraft()}>{t('common.cancel')}</Button>
           <Button disabled={saving || !changed} onClick={() => void save()}>
             {t(saving ? 'common.saving' : confirmClear ? 'morarji.clearAndSave' : draft.adding ? 'morarji.recordApplied' : 'morarji.save')}
           </Button>
@@ -149,7 +155,7 @@ function EligibleStudents({year, centres, service, choose}: {year: string; centr
     {id: 'student', header: t('common.student'), value: row => displayName(row), cell: row => <>{displayName(row) ?? t('common.nameMissing')}{row.name && row.student_id && <span className="block text-xs text-muted">{row.student_id}</span>}</>},
     {id: 'centre', header: t('common.centre'), value: row => row.centre_label},
     {id: 'action', header: t('common.action'), value: () => null, sortable: false,
-      cell: row => row.editable && !row.membership ? <Button variant="outline" size="sm" onClick={() => choose(row)}>{t('morarji.selectStudent')}</Button> : null},
+      cell: row => row.editable && !row.membership ? <Button variant="outline" size="sm" onClick={() => choose(row)}>{t('morarji.selectStudent')}</Button> : <span className="text-xs text-muted">{t(row.membership ? 'audit.alreadyAdded' : 'audit.readOnly')}</span>},
   ];
   return <DataTable caption={t('morarji.gradeFiveStudents')} columns={columns} data={table.rows} getRowId={r => r.id}
     state={table.result.status} errorMessage={table.error} server={table.server} onRetry={table.retry} searchLabel={t('morarji.searchRoster')} />;

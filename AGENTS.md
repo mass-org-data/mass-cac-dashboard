@@ -1,5 +1,9 @@
 # MASS CAC Dashboard agent context
 
+## Accepted auditor suggestions (14 December 2026)
+
+Local branch `codex/accepted-auditor-suggestions` implements the Accepted UI decisions from the Auditor Suggestions tab, preserving Hold/Declined decisions and server rules. Review and per-row limits: `docs/releases/2026-12-14/AUDITOR-SUGGESTIONS.md`. Class 10 field applicability is pending MASS confirmation. The current low-attendance thresholds are explained, not changed. Automatic approval review blocked the public repository push; no connector workaround, PR, merge or deployment was performed. Preview remains on staging; Production/database/Auth/configuration/feature gates are unchanged. Local web274/274, frontend127/127, typecheck/lint/static/build passed; browser visual acceptance could not run because Chromium's underlying binary is absent.
+
 ## PR #52 staging acceptance (14 December 2026)
 
 - The owner approved merging PR #52 into staging. Merge commit `b99e031f6eb930e3207cf83c43a5eacea552805a` contains the reviewed head `8e58a510f30ea03c4291d8564309710fef15ccaa`; the staging tree matches that head. PR #52 is merged/closed. Earlier draft/open statements below are historical and superseded here.

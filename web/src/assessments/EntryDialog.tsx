@@ -15,9 +15,9 @@ const messageOf = (error: unknown) => (error instanceof Error && error.message ?
 type Year = References['academic_years'][number];
 /** Opening a saved register: its centre, shift and round are fixed; `date` is its latest observed date (null when unknown). */
 export interface EditTarget {centre: string; shift: string; quarter: number; date: string | null}
-interface Props {service: AssessmentsService; refs: References; year: Year; centres: Array<{id: string; label: string}>; teacher?: boolean; today: string; enabled: boolean; edit?: EditTarget; onDelete?: () => void; onSaved: (message: string) => Promise<void> | void; onClose: () => void}
+interface Props {service: AssessmentsService; refs: References; year: Year; centres: Array<{id: string; label: string}>; teacher?: boolean; leadership?: boolean; today: string; enabled: boolean; edit?: EditTarget; onDelete?: () => void; onSaved: (message: string) => Promise<void> | void; onClose: () => void}
 
-export function EntryDialog({service, refs, year, centres, teacher = false, today, enabled, edit, onDelete, onSaved, onClose}: Props) {
+export function EntryDialog({service, refs, year, centres, teacher = false, leadership = false, today, enabled, edit, onDelete, onSaved, onClose}: Props) {
   const {t} = useI18n();
   const [step, setStep] = useState<'start' | 'roster'>(edit ? 'roster' : 'start');
   const assigned = teacher && centres.length === 1 ? centres[0] : undefined;
@@ -84,11 +84,12 @@ export function EntryDialog({service, refs, year, centres, teacher = false, toda
   const centreLabel = centres.find(c => c.id === centre)?.label ?? '';
   return (
     <Dialog open onOpenChange={open => { if (!open && status !== 'saving') onClose(); }}>
-      <DialogContent aria-describedby="entry-help" onOpenAutoFocus={event => { event.preventDefault(); title.current?.focus(); }} onInteractOutside={event => event.preventDefault()}>
+      <DialogContent className="overflow-hidden" aria-describedby="entry-help" onOpenAutoFocus={event => { event.preventDefault(); title.current?.focus(); }} onInteractOutside={event => event.preventDefault()}>
         <div>
           <DialogTitle ref={title} tabIndex={-1}>{step === 'start' ? t('assessment.start') : t(edit ? 'assessment.editMarks' : 'assessment.enterMarks', {round: mapped?.label ?? ''})}</DialogTitle>
           <DialogDescription id="entry-help">{step === 'start' ? t('assessment.startHelp') : t('assessment.rosterHelp', {centre: centreLabel, date: `${shift} · ${date}`})}</DialogDescription>
         </div>
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pr-1">
         {enabled ? null : <p role="status" className="rounded-md bg-warn-soft p-3 text-sm text-warn">{t('common.activationPending')}</p>}
         {step === 'start' ? (
           <>
@@ -122,7 +123,7 @@ export function EntryDialog({service, refs, year, centres, teacher = false, toda
                           <td className="border-b border-line px-3 py-1">{s.grade}</td>
                           <td className="border-b border-line px-3 py-1">{s.name || t('common.nameMissing')}</td>
                           <td className="border-b border-line px-3 py-1">{s.gender ?? t('common.unknown')}</td>
-                          <td className="border-b border-line px-3 py-1"><Input type="number" inputMode="decimal" min={0} max={MAX_SCORE} step="any" aria-invalid={invalidEnrolment === s.enrolment || undefined} aria-label={t('assessment.marksFor', {student: s.name || s.studentId})} value={entered[s.enrolment] ?? ''} disabled={busy || (year.status === 'Inactive' && !saved.has(s.enrolment))} onChange={event => { setInvalidEnrolment(current => current === s.enrolment ? null : current); setEntered(v => ({...v, [s.enrolment]: event.target.value})); }} /></td>
+                          <td className="border-b border-line px-3 py-1"><Input type="number" inputMode="decimal" min={0} max={MAX_SCORE} step="any" aria-invalid={invalidEnrolment === s.enrolment || (leadership && entered[s.enrolment]?.trim() !== '' && (Number(entered[s.enrolment]) < 0 || Number(entered[s.enrolment]) > MAX_SCORE)) || undefined} aria-label={t('assessment.marksFor', {student: s.name || s.studentId})} value={entered[s.enrolment] ?? ''} disabled={busy || (year.status === 'Inactive' && !saved.has(s.enrolment))} onChange={event => { setInvalidEnrolment(current => current === s.enrolment ? null : current); setEntered(v => ({...v, [s.enrolment]: event.target.value})); }} />{leadership && entered[s.enrolment]?.trim() && (!Number.isFinite(Number(entered[s.enrolment])) || Number(entered[s.enrolment]) < 0 || Number(entered[s.enrolment]) > MAX_SCORE) ? <p role="alert" className="mt-1 text-xs text-bad">{t('audit.invalidMarks', {max: MAX_SCORE})}</p> : null}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -134,6 +135,7 @@ export function EntryDialog({service, refs, year, centres, teacher = false, toda
             )}
           </AsyncState>
         )}
+        </div>
         <p role="alert" aria-live="polite" className="min-h-5 text-sm text-bad">{load === 'error' && step === 'roster' ? '' : error}</p>
         <div className="flex flex-wrap items-center justify-end gap-2">
           {edit && onDelete ? <Button variant="outline" className="mr-auto border-bad text-bad" onClick={onDelete} disabled={status === 'saving'}>{t('common.delete')}</Button> : null}

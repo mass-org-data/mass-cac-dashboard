@@ -80,7 +80,7 @@ function AccountAccess({user, own, centres, selectChange, resetPassword}: {
         <RoleSelect role={role} setRole={setRole} />
         <Button variant="outline" disabled={role === user.role || roleConflict} onClick={() => ask('role', 'admin.confirmRole', {role})}>{t('admin.changeRole')}</Button>
         <Button variant="outline" disabled={!user.email} onClick={() => resetPassword(user)}>{t('admin.resetPassword')}</Button>
-        <Button variant="outline"
+        <Button variant="outline" className="ml-4 border-bad text-bad"
           onClick={() => user.status === 'Active' ? ask('deactivate', 'admin.confirmDeactivate') : ask('reactivate', 'admin.confirmReactivate')}>
           {t(user.status === 'Active' ? 'admin.deactivate' : 'admin.reactivate')}
         </Button>
@@ -93,7 +93,7 @@ function AccountAccess({user, own, centres, selectChange, resetPassword}: {
       {user.assignments.length > 0 && <ul className="divide-y divide-line">
         {user.assignments.map(item => <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
           <span><strong>{item.label}</strong> · {t(item.status === 'Active' ? 'admin.active' : 'admin.inactive')} · {formatDate(item.startsAt)}{item.endsAt ? ' – ' + formatDate(item.endsAt) : ''}</span>
-          {!user.pending && item.status === 'Active' && <Button variant="outline" onClick={() => ask('unassign', 'admin.confirmUnassign', {assignment: item.id, assignmentVersion: item.version})}>{t('admin.endAssignment')}</Button>}
+          {!user.pending && item.status === 'Active' && <Button variant="outline" className="border-bad text-bad" onClick={() => ask('unassign', 'admin.confirmUnassign', {assignment: item.id, assignmentVersion: item.version})}>{t('admin.endAssignment')}</Button>}
         </li>)}
       </ul>}
       {!user.pending && canAssign && available.length > 0 && <div className="flex flex-wrap items-end gap-2">
