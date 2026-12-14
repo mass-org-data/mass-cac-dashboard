@@ -1,5 +1,13 @@
 # MASS CAC Dashboard agent context
 
+## PR #52 staging acceptance (14 December 2026)
+
+- The owner approved merging PR #52 into staging. Merge commit `b99e031f6eb930e3207cf83c43a5eacea552805a` contains the reviewed head `8e58a510f30ea03c4291d8564309710fef15ccaa`; the staging tree matches that head. PR #52 is merged/closed. Earlier draft/open statements below are historical and superseded here.
+- Protected staging Preview https://preview-mass-cac-dashboard.vercel.app/ was Ready and directly verified at that merge commit. Immutable deployment: https://mass-cac-dashboard-pv4mkc7mn-mass-data-dashboard.vercel.app/, `dpl_H5FRpXavbBcuvhN96yAFCCMeuQx2`. Served `release.json` confirmed Preview Supabase `nilzfsahxoxibvrwsqkd`; known build-time `vercel.json` dirty metadata remains recorded.
+- Leadership, Cluster Officer and Teacher passed signed-in staging smoke checks. Overview loaded without unavailable cards; Assessment entry retained role-correct centre defaults; Visits showed twelve angled month labels; Leadership Morarji values used 14px labels and Teacher retained its valid scoped empty state. About's relocated disclosure and Report Issues were present. CO/Teacher retained restricted navigation and no CSV controls on checked pages. Teacher sign-in after CO sign-out from Visits landed safely on Overview. No page overflow or browser console errors were observed in checked flows. No programme writes were made; earlier branch-Preview save/correction/reopen evidence was not repeated on staging.
+- Reviewed PR-head frontend, portable-sql, Vercel and Preview Comments checks passed. Staging deployment succeeded; CI is configured for PRs/main pushes rather than staging pushes. All test sessions were signed out and temporary tabs closed. Detailed evidence: `docs/releases/2026-12-14/PREVIEW-VERIFICATION-GAPS.md`.
+- Main remains `eeefb203e3cf385f04f5d34833addd3bd1553318`; Production was not accessed or changed. Deferred Assessment backend, Morarji/non-CAC, Google OAuth, location and Masaraguppi decisions remain deferred. No migration, Auth/configuration, permission or feature-gate change accompanied the merge; Vercel thread statuses remain owner-managed.
+
 ## PR52 verification gaps (14 December 2026)
 
 - Tracker rows85,86,92–94,101–103 and row53's scoped combined-session rehearsal are verified on protected PR52 Preview. All three roles saved corrections and reopened combined Monthly Meeting/Activity Day participation. Leadership CSV data/filename checks, role-correct export/navigation, Assessment defaults, mobile page overflow, Report Issues and favicon checks passed. See docs/releases/2026-12-14/PREVIEW-VERIFICATION-GAPS.md for exact scope and limitations.

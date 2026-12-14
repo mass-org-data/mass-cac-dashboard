@@ -44,3 +44,21 @@ Local single-worker web tests passed 272/272; typecheck, static checks and build
 Tracker F/G cells for the eight listed items and row53 were updated with scoped evidence; existing notes and owner-managed Vercel statuses were retained. Deferred rows50,89,91,99,104,107–109,113 were not implemented or marked complete. Google sign-in stays paused, coordinates off, external Morarji intake excluded and the Assessment all-centre backend deferred.
 
 PR52 remains draft/open targeting staging. Main remains eeefb203e3cf385f04f5d34833addd3bd1553318 and staging remains f5bfc042fab94bac8bf5bfbbc69d557c5125c3f6. No merge, Production access or Production change occurred.
+
+## Staging merge and acceptance — 14 December 2026
+
+This section supersedes the earlier open/unmerged status. With explicit owner approval, PR #52 was marked ready and merge-committed into `staging` on 14 December at 08:32:40 UTC (14:02:40 IST). Merge commit: `b99e031f6eb930e3207cf83c43a5eacea552805a`; reviewed head: `8e58a510f30ea03c4291d8564309710fef15ccaa`. The resulting staging tree matches the reviewed head. PR #52 is merged/closed.
+
+The staging alias https://preview-mass-cac-dashboard.vercel.app/ was Ready at the merge commit. Immutable URL: https://mass-cac-dashboard-pv4mkc7mn-mass-data-dashboard.vercel.app/; deployment `dpl_H5FRpXavbBcuvhN96yAFCCMeuQx2`. Vercel metadata identifies branch staging and the exact merge SHA. Direct browser inspection of served `release.json` confirms that SHA, Preview environment, React interface and Supabase `nilzfsahxoxibvrwsqkd`. The known build-time `vercel.json` dirty flag remains; this is not claimed as a pristine hosted checkout.
+
+| Role | Direct signed-in staging evidence |
+| --- | --- |
+| Leadership | Overview cards/charts loaded without Unavailable failures. Views navigation, year-only student-total label and simplified Assessment page were present. Assessment entry had an empty centre lookup, heading focus, unselected shift and disabled Continue; cancelled without saving. Visits retained annual filters and all twelve angled April–March labels including Sep; no page overflow. Morarji charts used 14px values and 13px axis/category labels. About's Assessment and visit details disclosure expanded to the relocated explanations. |
+| Cluster Officer | Verified context retained nine centres and omitted Administration/Annual Donor navigation. Overview, Assessments, Visits and Morarji loaded without unavailable failures or alerts, with no page overflow and no CSV controls on those checked pages. Assessment entry retained empty centre/shift/date defaults and was cancelled. Signed out while on Visits for the Teacher route test. |
+| Teacher | Sign-in from the retained Visits URL landed on Overview. Only authorized navigation was present; Visits, Admin and Donor links were absent. Overview loaded without unavailable failures. Assessment entry displayed Synthetic Centre 01 as fixed text, with shift/date required; cancelled without saving. Morarji showed its valid no-eligible-outcomes/Grade 5 empty state. Attendance and About loaded, with no alerts or page overflow in checked flows. |
+
+Report Issues remained available on sign-in and below About. The browser log reported zero console errors across the test flows. All accounts were signed out and temporary tabs closed. These were read-only smoke checks: no programme records were saved, corrected or deleted, and the earlier branch-Preview combined-session lifecycle was not repeated. Staging checks do not claim fresh verification of every historical backlog item or every modal at every viewport.
+
+The final reviewed PR head passed frontend, portable-sql, Vercel and Preview Comments checks. The merge's Vercel deployment status succeeded. GitHub CI is configured for pull requests and main pushes, so no new staging-push frontend/SQL run is claimed. This documentation-only follow-up does not change runtime code.
+
+Main remains `eeefb203e3cf385f04f5d34833addd3bd1553318`. No Production access or change, database migration, Auth/control-plane change, permission change or gate change occurred. Deferred rows 50, 89, 91, 99, 104, 107–109 and 113 remain deferred; Vercel thread statuses remain owner-managed. The owner separately authorized recording this acceptance and committing/pushing the documentation to staging.
