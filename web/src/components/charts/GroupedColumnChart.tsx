@@ -37,7 +37,7 @@ export function GroupedColumnChart({items, series, axis, description, compact = 
                     <g key={name}>
                       <title>{`${item.label} · ${name}: ${value ?? 'Not recorded'}`}</title>
                       {value === null ? null : <rect x={x + 1} y={baseline - h} width={barWidth - 2} height={h} rx={3} fill={COLOURS[i % COLOURS.length]} />}
-                      <text x={x + barWidth / 2} y={baseline - h - 5} textAnchor="middle" fontSize="11" fontWeight="600" fill="var(--color-ink)">{value ?? '—'}</text>
+                      <text x={x + barWidth / 2} y={baseline - h - 8} textAnchor="middle" fontSize="14" fontWeight="600" fill="var(--color-ink)">{value ?? '—'}</text>
                     </g>
                   );
                 })}
