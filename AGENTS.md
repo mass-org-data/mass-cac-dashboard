@@ -1,5 +1,11 @@
 # MASS CAC Dashboard agent context
 
+## Phase 1 Preview cleanup (14 December 2026)
+
+- Draft PR52 targets staging on codex/preview-feedback-phase-1. Functional commit037e1b0 is Ready at https://mass-cac-dashboard-qlr6umrup-mass-data-dashboard.vercel.app/. It implements tracker rows105,106,110–112,114–115 only: Views navigation heading, year-only student-total hint, reduced Assessment text/spacing, helper rules moved into About and separated twelve-month Visits labels.
+- Direct protected Preview checks passed as Leadership, Cluster Officer and Teacher (started10 Dec; Teacher completion14 Dec after workspace-credit interruption). Desktop/390px chart/layout checks passed. Teacher has no Visits/Admin/Donor links. No programme writes occurred. Local single-worker web272/272, focused34/34, typecheck/lint/static/build and functional CI passed. Details: docs/releases/2026-12-14/PREVIEW-PHASE-1-CLEANUP.md.
+- PR52 remains draft/open, unmerged. Tracker Phase1 rows are verified; Vercel threads remain owner-managed. Assessment backend/row113 and Morarji/rows107–109 remain deferred. No database, permission, Auth, gate or hosted configuration change. Main and Production untouched; staging remains f5bfc04.
+
 ## Preview feedback rollout (9 December 2026)
 
 ### Current staging handover
