@@ -53,3 +53,16 @@ it('does not turn an empty filtered selection into an unrestricted read', async 
   render(<StudentLearningTable rpc={rpc as Rpc} kind="attendance" centre={null} centres={[]} allCentresSupported year="year" month="2026-11" shift={null} grade={null} gender={null} refreshKey={0} />);
   await waitFor(()=>expect(rpc).toHaveBeenCalledWith('student_learning_page_v2',expect.objectContaining({p_centres:[]})));
 });
+
+it('keeps the search editable after no matches and restores rows when cleared', async () => {
+  const user=userEvent.setup();
+  const rpc=vi.fn(async (_name:string,args:Record<string,unknown>)=>args.p_query ? {total:0,rows:[]} : {total:1,rows:[{id:'e1',student_id:'ST_1',full_name:'Asha',centre_label:'Centre One',grade_label:'4',shift_code:'Morning',present:0,absent:1,leave:0}]});
+  render(<StudentLearningTable rpc={rpc as Rpc} kind="attendance" centre={null} centres={['c1','c2']} allCentresSupported year="year" month="2026-11" shift={null} grade={null} gender={null} refreshKey={0} />);
+  expect(await screen.findByText('Asha')).toBeVisible();
+  await user.type(screen.getByRole('searchbox'),'never-match');
+  await waitFor(()=>expect(screen.queryByText('Asha')).not.toBeInTheDocument());
+  expect(screen.getByRole('searchbox')).toHaveValue('never-match');
+  expect(screen.getByRole('note')).toHaveTextContent('never-match');
+  await user.clear(screen.getByRole('searchbox'));
+  expect(await screen.findByText('Asha')).toBeVisible();
+});
