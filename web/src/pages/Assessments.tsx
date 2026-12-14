@@ -43,6 +43,7 @@ export function Assessments({backend, context, service: injected, overview: inje
   const [boot, setBoot] = useState<Slice<Boot>>({status: 'loading'});
   const [bootAttempt, setBootAttempt] = useState(0);
   const [studentReports, setStudentReports] = useState(false);
+  const [allCentreReports, setAllCentreReports] = useState(false);
   const [filters, setFilters] = useState<typeof INITIAL_FILTERS>(INITIAL_FILTERS);
   const [report, setReport] = useState<Slice<Report>>({status: 'loading'});
   const [refreshKey, setRefreshKey] = useState(0);
@@ -57,9 +58,9 @@ export function Assessments({backend, context, service: injected, overview: inje
   useEffect(() => {
     let live = true;
     setBoot({status: 'loading'});
-    void Promise.resolve().then(() => backend.rpc<{student_learning_reports?: boolean}>('get_attendance_register_capabilities', {})).then(
-      value => { if (live) setStudentReports(value?.student_learning_reports === true); },
-      () => { if (live) setStudentReports(false); },
+    void Promise.resolve().then(() => backend.rpc<{student_learning_reports?: boolean; student_learning_all_centres?: boolean}>('get_attendance_register_capabilities', {})).then(
+      value => { if (live) { setStudentReports(value?.student_learning_reports === true); setAllCentreReports(value?.student_learning_all_centres === true); } },
+      () => { if (live) { setStudentReports(false); setAllCentreReports(false); } },
     );
     Promise.all([backend.readReferences(), backend.readCapabilities()]).then(([refs, capabilities]) => {
       if (!live) return;
@@ -179,7 +180,7 @@ export function Assessments({backend, context, service: injected, overview: inje
  />
       {studentReports && year && context.capabilities?.read_profiles !== false ? <StudentLearningTable
         key={`${year.id}:${selection.centres.join(',')}:${round}`} rpc={backend.rpc} kind="assessment"
-        centre={selection.centres.length === 1 ? selection.centres[0] : null} year={year.id} round={round}
+        centre={selection.centres.length === 1 ? selection.centres[0] : null} centres={selection.centres} allCentresSupported={allCentreReports} year={year.id} round={round}
         shift={selection.shift} grade={selection.grade} gender={selection.gender} refreshKey={refreshKey} /> : null}
 
       {entering && entryYear && refs ? <EntryDialog leadership={context.role === 'Leadership'} service={service} refs={refs} year={entryYear} centres={entryCentres} teacher={teacher} today={today} enabled={entryEnabled} onSaved={afterSave} onClose={() => setEntering(false)} /> : null}

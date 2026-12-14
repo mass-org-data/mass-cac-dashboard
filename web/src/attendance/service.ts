@@ -8,6 +8,7 @@ export interface RegisterCapabilities {
   important_day?: boolean;
   combined_student_sessions?: boolean;
   student_learning_reports?: boolean;
+  student_learning_all_centres?: boolean;
   version: number; enabled: boolean; session_entry?: boolean; student_sessions?: boolean; register_paging?: boolean; present_distribution?: boolean; holiday_code?: boolean; register_timestamps?: boolean; all_session_registers?: boolean; session_conversion?: boolean;
 }
 export interface Filters {month: string; centres: string[]; shift: string | null; grade: string | null; gender: string | null}

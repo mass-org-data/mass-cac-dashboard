@@ -6,7 +6,7 @@ export const user=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
 export async function fixture({metadata=true,centreEvents=true,review=true}={}) {
  let pendingMetadata='',pendingFeedback='',pendingCentreEvents='',pendingReview='',pendingPermissionRead='',pendingPermissionWrite='',pendingDestructive='',pendingAdministration='',pendingLegacyRetirement='';const pendingLate=[];
  const db=new PGlite();await db.waitReady;
- const read=name=>fs.readFileSync(new URL('../../'+name,import.meta.url),'utf8');
+ const read=name=>fs.readFileSync(new URL('../../'+name,import.meta.url),'utf8').replace(/\r\n/g,'\n');
  await db.exec(read('tests/core/bootstrap.sql'));
  for(const file of fs.readdirSync(new URL('../../supabase/migrations/',import.meta.url)).filter(n=>n.endsWith('.sql')).sort()){
   if(file.includes('swapneel_review_workflows')){pendingReview=read('supabase/migrations/'+file);continue;}
@@ -20,7 +20,7 @@ export async function fixture({metadata=true,centreEvents=true,review=true}={}) 
   if(file.includes('permission_legacy_retirement')){pendingLegacyRetirement=read('supabase/migrations/'+file);continue;}
   // The complete release harness applies the round-3 migration. These focused
   // legacy register fixtures intentionally stop at their historical API layer.
-  if(file.includes('vercel_feedback_sessions_profiles_reporting')||file.includes('attendance_session_register_reconciliation')||file.startsWith('20261127')||file.includes('morarji_grade_five_roster')||file.includes('morarji_historical_membership_reporting')||file.includes('morarji_historical_roster_visibility')||file.includes('confirmed_weekday_low_attendance')||file.includes('daily_coverage_hash_join')||file.includes('student_reports_and_combined_events')||file.includes('enforce_registration_grade_shift')||file.includes('important_day_attendance'))continue;
+  if(file.includes('vercel_feedback_sessions_profiles_reporting')||file.includes('attendance_session_register_reconciliation')||file.startsWith('20261127')||file.includes('morarji_grade_five_roster')||file.includes('morarji_historical_membership_reporting')||file.includes('morarji_historical_roster_visibility')||file.includes('confirmed_weekday_low_attendance')||file.includes('daily_coverage_hash_join')||file.includes('student_reports_and_combined_events')||file.includes('enforce_registration_grade_shift')||file.includes('important_day_attendance')||file.includes('all_centre_student_reports'))continue;
   if(file.includes('enrolment_promoted_status')||file.includes('visit_conducted_by')){pendingLate.push(read('supabase/migrations/'+file));continue;}
   const sql=read('supabase/migrations/'+file);
   if(file.includes('attendance_register_workflow')){

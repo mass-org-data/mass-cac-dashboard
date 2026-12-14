@@ -1,5 +1,12 @@
 # MASS CAC Dashboard agent context
 
+## All-centre student reporting prepared (14 December 2026)
+
+- Owner approved showing student tables across all authorised centres when no centre is selected, preserving Teacher scope. Branch `codex/all-centre-student-tables` starts at staging `e5c3ea5`. Profiles and the existing Morarji roster already accept scoped centre selections; their workflows remain unchanged. Attendance 3.7 and Assessment 4.8 now support an additive capability-gated read API with centre labels, server search/sort/paging and preserved filters.
+- Reviewed migration `20261214105241_all_centre_student_reports.sql` adds `student_learning_page_v2`; original single-centre API remains untouched. Local SQL tests cover all three roles, foreign-centre/anonymous denial, empty selections, paging, legacy value parity, unchanged gates and rollback. React 276/276, frontend 127/127, typecheck/lint/static/build, portable SQL and focused attendance/staff suites passed. Windows fixture SQL is normalized to canonical LF for activation guards. Python activation tests could not run because Python is unavailable.
+- Preview inspection confirms this migration/API is absent. Do not claim live all-centre acceptance: obtain separate approval for the concrete Preview migration and install with seal/canonical ledger in one transaction before signed-in verification. No hosted mutation, PR opening or merge is included in preparation. See `docs/releases/2026-12-14/ALL-CENTRE-STUDENT-TABLES.md`.
+- Keep offline entry and Morarji redesign on hold. Main, Production, Auth/configuration and feature gates remain untouched. Vercel threads remain owner-managed.
+
 ## Auditor suggestions published to staging (14 December 2026)
 
 Owner-authorized publication and PR #53 staging merge completed at 5836a0b2c4eafbbd951335222ff7a06668d1a198. Reviewed head 3fded2b8240c7ad4d2a9460f6e4d37c25f2812fc passed frontend, portable-sql and Vercel checks. Shared Preview release metadata matched the merge and Preview Supabase. Scoped CO desktop checks passed for reporting periods/alignment, register placement, persistent attendance context/actions, profile/visit focus, Assessment action and Morarji discard protection; no programme records were saved. No fresh hosted Leadership/Teacher/mobile/Kannada/save acceptance is claimed. See docs/releases/2026-12-14/AUDITOR-SUGGESTIONS.md. Class 10 applicability remains pending; Hold/Declined decisions and Production/database/Auth/settings/gates are unchanged. Earlier local-only/blocked statements below are historical and superseded.

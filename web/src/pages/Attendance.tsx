@@ -224,7 +224,7 @@ export function Attendance({backend, context, role, service: injected, overview:
 
       {caps.student_learning_reports && query && year && !future && context.capabilities?.read_profiles !== false ? <StudentLearningTable
         key={`${year.id}:${queryKey}`} rpc={backend.rpc} kind="attendance"
-        centre={query.centres.length === 1 ? query.centres[0] : null} year={year.id} month={month}
+        centre={query.centres.length === 1 ? query.centres[0] : null} centres={query.centres} allCentresSupported={caps.student_learning_all_centres === true} year={year.id} month={month}
         shift={query.shift} grade={query.grade} gender={query.gender} refreshKey={refreshKey} /> : null}
 
       {editor && caps ? <RegisterDialog teacher={role === 'Teacher'} service={service} capabilities={caps} centres={entryCentres.filter(c => c.id !== editor.centre).concat(writable.filter(c => c.id === editor.centre)).map(c => ({id: c.id, label: c.label}))} initial={editor} today={today} recordYear={entryYear} onSaved={afterSave} onClose={() => setEditor(null)} /> : null}

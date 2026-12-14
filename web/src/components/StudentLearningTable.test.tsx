@@ -29,3 +29,27 @@ it('keeps attendance names visible without displaying permanent IDs', async () =
   expect(await screen.findByText('Asha')).toBeVisible();
   expect(screen.queryByText('ST_PRIVATE')).not.toBeInTheDocument();
 });
+
+it('pages all selected authorised centres on the server and shows the centre column', async () => {
+  const user = userEvent.setup();
+  const rpc = vi.fn(async () => ({total: 21, rows: [{id:'e2:d1', student_id:'ST_2', full_name:'Ravi', centre_id:'c2', centre_label:'Centre Two', grade_label:'5', shift_code:'Evening', quarter:2, score:null, max_score:25}]}));
+  const props = {rpc:rpc as Rpc, kind:'assessment' as const, year:'year', round:2, shift:null, grade:null, gender:null, refreshKey:0, allCentresSupported:true};
+  const {rerender} = render(<StudentLearningTable {...props} centre={null} centres={['c1','c2']} />);
+  expect(await screen.findByText('Centre Two')).toBeVisible();
+  expect(screen.getByText('Not recorded')).toBeVisible();
+  expect(rpc).toHaveBeenLastCalledWith('student_learning_page_v2',expect.objectContaining({p_centres:['c1','c2'],p_offset:0,p_limit:10}));
+  await user.click(screen.getByRole('button',{name:'Next page'}));
+  await waitFor(()=>expect(rpc).toHaveBeenLastCalledWith('student_learning_page_v2',expect.objectContaining({p_offset:10})));
+  fireEvent.change(screen.getByRole('searchbox'),{target:{value:'Centre Two'}});
+  await waitFor(()=>expect(rpc).toHaveBeenLastCalledWith('student_learning_page_v2',expect.objectContaining({p_query:'Centre Two',p_offset:0})));
+  await user.click(screen.getByRole('button',{name:/^Centre,/}));
+  await waitFor(()=>expect(rpc).toHaveBeenLastCalledWith('student_learning_page_v2',expect.objectContaining({p_sort:'centre'})));
+  rerender(<StudentLearningTable {...props} centre="c1" centres={['c1']} />);
+  await waitFor(()=>expect(rpc).toHaveBeenLastCalledWith('student_learning_page_v2',expect.objectContaining({p_centres:['c1'],p_offset:0,p_query:''})));
+});
+
+it('does not turn an empty filtered selection into an unrestricted read', async () => {
+  const rpc=vi.fn(async()=>({total:0,rows:[]}));
+  render(<StudentLearningTable rpc={rpc as Rpc} kind="attendance" centre={null} centres={[]} allCentresSupported year="year" month="2026-11" shift={null} grade={null} gender={null} refreshKey={0} />);
+  await waitFor(()=>expect(rpc).toHaveBeenCalledWith('student_learning_page_v2',expect.objectContaining({p_centres:[]})));
+});
