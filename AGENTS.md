@@ -1,5 +1,9 @@
 # MASS CAC Dashboard agent context
 
+## Auditor suggestions published to staging (14 December 2026)
+
+Owner-authorized publication and PR #53 staging merge completed at 5836a0b2c4eafbbd951335222ff7a06668d1a198. Reviewed head 3fded2b8240c7ad4d2a9460f6e4d37c25f2812fc passed frontend, portable-sql and Vercel checks. Shared Preview release metadata matched the merge and Preview Supabase. Scoped CO desktop checks passed for reporting periods/alignment, register placement, persistent attendance context/actions, profile/visit focus, Assessment action and Morarji discard protection; no programme records were saved. No fresh hosted Leadership/Teacher/mobile/Kannada/save acceptance is claimed. See docs/releases/2026-12-14/AUDITOR-SUGGESTIONS.md. Class 10 applicability remains pending; Hold/Declined decisions and Production/database/Auth/settings/gates are unchanged. Earlier local-only/blocked statements below are historical and superseded.
+
 ## Accepted auditor suggestions (14 December 2026)
 
 Local branch `codex/accepted-auditor-suggestions` implements the Accepted UI decisions from the Auditor Suggestions tab, preserving Hold/Declined decisions and server rules. Review and per-row limits: `docs/releases/2026-12-14/AUDITOR-SUGGESTIONS.md`. Class 10 field applicability is pending MASS confirmation. The current low-attendance thresholds are explained, not changed. Automatic approval review blocked the public repository push; no connector workaround, PR, merge or deployment was performed. Preview remains on staging; Production/database/Auth/configuration/feature gates are unchanged. Local web274/274, frontend127/127, typecheck/lint/static/build passed; browser visual acceptance could not run because Chromium's underlying binary is absent.
