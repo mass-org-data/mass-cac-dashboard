@@ -40,3 +40,5 @@ After approval of this concrete migration:
 6. Add exact commit/Preview/role evidence to tracker row 113 and this release record. Keep the Vercel thread open for its owner.
 
 No PR opening, staging merge, main update or Production action is included in preparation. This record distinguishes local implementation from hosted installation and acceptance.
+
+Implementation commit `be3f8d6eaa67fa8e63dbb65f1dcf40bd383ffcae` was pushed to the isolated branch. Protected Preview is Ready at https://mass-cac-dashboard-clvrpsadk-mass-data-dashboard.vercel.app/ (`dpl_93s5qaYjAguQaujVSo6HzR142jYK`). Direct browser inspection of `release.json` confirmed that commit, Preview environment and Preview Supabase, retaining the known build-time `vercel.json` dirty flag. This is deployment identity verification, not signed-in all-centre acceptance. Tracker row 113 now records the approved expanded scope and pending installation; its verified checkbox remains false and Vercel status remains Open.
