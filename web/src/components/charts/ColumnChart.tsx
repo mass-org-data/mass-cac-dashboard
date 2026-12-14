@@ -12,13 +12,13 @@ export function niceTicks(max: number, count = 4): {top: number; ticks: number[]
 const fill = {brand: 'var(--color-brand-dark)', accent: 'var(--color-warn)'} as const;
 
 /** Accessible SVG column chart. Unknown values draw no bar and read "not recorded". */
-export function ColumnChart({items, axis = 'Students', description, maximum, compact = false}: {items: ColumnItem[]; axis?: string; description: string; maximum?: number; compact?: boolean}) {
+export function ColumnChart({items, axis = 'Students', description, maximum, compact = false, diagonalLabels = false}: {items: ColumnItem[]; axis?: string; description: string; maximum?: number; compact?: boolean; diagonalLabels?: boolean}) {
   const scale = maximum === undefined
     ? niceTicks(Math.max(0, ...items.map(item => item.value ?? 0)))
     : {top: maximum, ticks: Array.from({length: 6}, (_, index) => maximum * index / 5)};
   const {top, ticks} = scale;
   const width = 380, left = 44, right = 12, plot = compact ? 84 : 168;
-  const baseline = plot + 34, height = baseline + (compact ? 35 : 76);
+  const baseline = plot + 34, height = baseline + (compact && !diagonalLabels ? 35 : 76);
   const step = (width - left - right) / Math.max(1, items.length);
   const barWidth = Math.min(34, step * 0.62);
   const summary = items.map(item => `${item.label} ${item.value ?? 'not recorded'}`).join(', ');
@@ -38,7 +38,7 @@ export function ColumnChart({items, axis = 'Students', description, maximum, com
               <title>{`${item.label}: ${item.value ?? 'Not recorded'}`}</title>
               {item.value === null ? null : <rect x={x - barWidth / 2} y={baseline - barHeight} width={barWidth} height={barHeight} rx={4} fill={fill[item.tone ?? 'brand']} />}
               <text x={x} y={baseline - barHeight - 8} textAnchor="middle" fontSize="14" fontWeight="600" fill="var(--color-ink)">{item.value ?? '—'}</text>
-              <text x={x} y={baseline + 22} textAnchor="middle" fontSize="13" fill="var(--color-muted)">{item.label}</text>
+              <text x={x} y={baseline + 22} textAnchor={diagonalLabels ? 'end' : 'middle'} transform={diagonalLabels ? `rotate(-45 ${x} ${baseline + 22})` : undefined} fontSize="13" fill="var(--color-muted)">{item.label}</text>
             </g>
           );
         })}

@@ -24,10 +24,20 @@ export function About({context, role}: {context: ProgrammeContext; role: string}
         <section aria-labelledby="about-rules" className={section}>
           <h2 id="about-rules" className="mb-2 text-lg font-semibold">{t('about.rulesTitle')}</h2>
           <p className="text-sm">{t('about.rulesBody')}</p>
+          <details className="mt-3 text-sm">
+            <summary className="min-h-11 cursor-pointer py-2 font-semibold">{t('about.moreReportingRules')}</summary>
+            <div className="space-y-3 pt-2">
+              <p><strong>{t('assessment.ruleLead')}</strong> {t('assessment.ruleBody')}</p>
+              <p>{t('assessment.registerFootnote')}</p>
+              <p>{t('visit.intro', {heading: t('visit.officerVisits')})}</p>
+              <p>{t('visit.footnote')}</p>
+            </div>
+          </details>
         </section>
         <section aria-labelledby="about-coverage" className={section}>
           <h2 id="about-coverage" className="mb-2 text-lg font-semibold">{t('about.coverageTitle')}</h2>
           <p className="text-sm">{t('about.coverageBody')}</p>
+          <p className="mt-3 text-sm">{t('about.enrolmentBasis')}</p>
         </section>
       </div>
       <section aria-labelledby="about-export" className={section}>

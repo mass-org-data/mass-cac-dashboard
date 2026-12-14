@@ -11,7 +11,7 @@ describe('About page', () => {
     render(<About context={ctx([{id: 'c1', roles: ['Teacher']}])} role="Teacher" />);
     expect(screen.getByText(/Present ÷ recorded classroom attendance, where L means Leave/)).toBeInTheDocument();
     expect(screen.getByText(/H, MM and historical WO are excluded/)).toBeInTheDocument();
-    expect(screen.getByText(/maximum of 25 marks/)).toBeInTheDocument();
+    expect(screen.getByText(/^Attendance uses /)).toHaveTextContent('maximum of 25 marks');
     expect(screen.getByText(/never as zero/)).toBeInTheDocument();
   });
   it('lists the one server role with its effective centre count', () => {
