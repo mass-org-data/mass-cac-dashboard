@@ -138,3 +138,19 @@ it('renders results without editing when the Morarji gate is disabled', async ()
   expect(within(await table()).queryByRole('button',{name:'Edit'})).not.toBeInTheDocument();
   expect(screen.queryByRole('button',{name:'Add CAC student'})).not.toBeInTheDocument();
 });
+
+it('keeps changed outcomes when discard is declined and closes only after confirmation', async () => {
+  const user = userEvent.setup();
+  const {save} = setup('Cluster Officer');
+  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+  await user.click(stage(within(await table()).getByText('Anu').closest('tr')!, 'Edit'));
+  await user.selectOptions(screen.getByRole('combobox', {name: 'Passed'}), 'true');
+  await user.click(screen.getByRole('button', {name: 'Cancel'}));
+  expect(confirm).toHaveBeenCalledWith('Discard unsaved Morarji outcome changes?');
+  expect(screen.getByRole('combobox', {name: 'Passed'})).toHaveValue('true');
+  expect(save).not.toHaveBeenCalled();
+  confirm.mockReturnValue(true);
+  await user.click(screen.getByRole('button', {name: 'Close'}));
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  confirm.mockRestore();
+});

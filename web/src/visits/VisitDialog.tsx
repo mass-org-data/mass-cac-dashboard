@@ -22,6 +22,7 @@ export function VisitDialog({service, assignments, centres, initialCentre, initi
   const [conductors, setConductors] = useState<Conductor[] | null>(null);
   const [conductedBy, setConductedBy] = useState('');
   const [status, setStatus] = useState<'ready' | 'saving' | 'committed'>('ready');
+  const heading = useRef<HTMLHeadingElement>(null);
   const id = useRef(newId());
   const set = (field: keyof VisitForm, value: string) => setForm(f => ({...f, [field]: value}));
   const busy = status !== 'ready';
@@ -46,9 +47,9 @@ export function VisitDialog({service, assignments, centres, initialCentre, initi
   };
   return (
     <Dialog open onOpenChange={open => { if (!open && status !== 'saving') onClose(); }}>
-      <DialogContent aria-describedby="visit-help" onInteractOutside={event => event.preventDefault()}>
+      <DialogContent onOpenAutoFocus={event => { event.preventDefault(); heading.current?.focus(); }} aria-describedby="visit-help" onInteractOutside={event => event.preventDefault()}>
         <div>
-          <DialogTitle>{t('visit.record')}</DialogTitle>
+          <DialogTitle ref={heading} tabIndex={-1}>{t('visit.record')}</DialogTitle>
           <DialogDescription id="visit-help">{t('visit.help')}</DialogDescription>
         </div>
         {enabled ? null : <p role="status" className="rounded-md bg-warn-soft p-3 text-sm text-warn">{t('common.activationPending')}</p>}

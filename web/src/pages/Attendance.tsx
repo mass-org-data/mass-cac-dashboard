@@ -20,7 +20,7 @@ import {createTableService, type TableRequest, type TableService} from '../table
 import {useServerTable} from '../tables/useServerTable';
 import {useI18n} from '../i18n/I18n';
 import type {MessageKey} from '../i18n/en';
-import {AcademicYearFilter, CentreFilter, FilterPanel, FilterSelect as Select, english} from '../components/FilterPanel';
+import {AcademicYearFilter, CentreFilter, FixedCentre, FilterPanel, FilterSelect as Select, english} from '../components/FilterPanel';
 
 type Slice<T> = {status: 'loading'} | {status: 'ready'; value: T} | {status: 'error'; message: string};
 const messageOf = (error: unknown) => (error instanceof Error && error.message ? error.message : 'This could not be loaded.');
@@ -34,7 +34,7 @@ const BANDS: Array<[MessageKey, (days: number) => boolean]> = [['attendance.belo
 
 const INITIAL_FILTERS = {year: '', month: '', centre: '', shift: '', grade: '', gender: ''};
 
-export function Attendance({backend, context, service: injected, overview: injectedOverview, tables: injectedTables}: {backend: LiveBackend; context: ProgrammeContext; role: string; service?: AttendanceService; overview?: OverviewService; tables?: TableService}) {
+export function Attendance({backend, context, role, service: injected, overview: injectedOverview, tables: injectedTables}: {backend: LiveBackend; context: ProgrammeContext; role: string; service?: AttendanceService; overview?: OverviewService; tables?: TableService}) {
   const {t} = useI18n();
   const service = useMemo(() => injected ?? createAttendanceService(backend.rpc), [backend, injected]);
   const overview = useMemo(() => injectedOverview ?? sharedOverview(backend), [backend, injectedOverview]);
@@ -185,7 +185,7 @@ export function Attendance({backend, context, service: injected, overview: injec
         {years?.some(item => item.status) && <AcademicYearFilter years={years.filter(item => item.starts_on <= today)} value={year?.id ?? ''} active={filters.year !== ''}
           onChange={value => setFilters(current => ({ ...current, year: value, month: '' }))} />}
         <Select active={filters.month !== ''} label={t('overview.reportingMonth')} value={month} options={months.map(m => [m, monthLabel(m)])} onChange={value => setFilters(f => ({...f, month: value}))} />
-        {scope.length > 1 ? <CentreFilter label={t('common.centre')} value={filters.centre} options={scope} allLabel={english('common.allCentres')} onChange={value => setFilters(f => ({...f, centre: value}))} /> : null}
+        {scope.length > 1 ? <CentreFilter label={t('common.centre')} value={filters.centre} options={scope} allLabel={english('common.allCentres')} onChange={value => setFilters(f => ({...f, centre: value}))} /> : scope.length === 1 ? <FixedCentre label={t('common.centre')} value={scope[0]!.label} /> : null}
         <Select label={t('common.shift')} value={filters.shift} options={[['Morning', english('common.morning')], ['Evening', english('common.evening')]]} allLabel={english('common.bothShifts')} onChange={value => setFilters(f => ({...f, shift: value}))} />
         <Select label={t('common.grade')} value={filters.grade} options={Array.from({length: 10}, (_, i) => [String(i + 1), String(i + 1)] as [string, string])} allLabel={english('common.allGrades')} onChange={value => setFilters(f => ({...f, grade: value}))} />
         <Select label={t('common.gender')} value={filters.gender} options={[['Girl', english('common.girls')], ['Boy', english('common.boys')], ['Unknown', english('common.unknown')]]} allLabel={english('common.allGenders')} onChange={value => setFilters(f => ({...f, gender: value}))} />
@@ -193,8 +193,19 @@ export function Attendance({backend, context, service: injected, overview: injec
 
       <div className="grid gap-4 sm:grid-cols-2">
         <Scorecard reference="3.1" label={t('attendance.studentRate')} value={stats ? formatPercent(stats.attendance.percentage) : null} state={future ? 'unavailable' : stats ? 'ready' : report.status === 'error' ? 'error' : 'loading'} message={future ? t('common.future') : report.status === 'error' ? report.message : undefined} />
-        <Scorecard reference="3.2" label={t('attendance.low')} value={lowCount === null ? null : formatCount(lowCount)} hint={t('attendance.lowHelp')} state={future ? 'unavailable' : distribution.status === 'ready' ? 'ready' : distribution.status === 'error' ? 'error' : 'loading'} message={future ? t('common.future') : distribution.status === 'error' ? distribution.message : undefined} tone="alert" />
+        <Scorecard reference="3.2" label={t('attendance.low')} value={lowCount === null ? null : formatCount(lowCount)} hint={<>{t('attendance.lowHelp')}<span className="mt-1 block">{t('audit.lowComparison')}</span></>} state={future ? 'unavailable' : distribution.status === 'ready' ? 'ready' : distribution.status === 'error' ? 'error' : 'loading'} message={future ? t('common.future') : distribution.status === 'error' ? distribution.message : undefined} tone="alert" />
       </div>
+
+      {register.status === 'error' ? <AsyncState state="error" errorMessage={register.message} onRetry={() => setRefreshKey(k => k + 1)} /> : (
+        <div aria-busy={registerBusy} className={registerBusy ? 'opacity-60 transition-opacity' : undefined}>
+        <DataTable<RegisterRow>
+          reference="3.6" caption={t('attendance.register')} columns={columns} data={register.status === 'ready' ? register.value.rows : []} getRowId={r => `${r.centre_id}|${r.shift_code}|${r.attendance_date}|${r.session_type}|${r.session_subtype ?? ''}`}
+          exportName={context.capabilities?.export === true ? `MASS-attendance-register-${month}` : undefined} state={register.status === 'ready' ? 'ready' : 'loading'} emptyMessage={t('attendance.noSaved')} server={server}
+          headerActions={canWrite && entryCentres.length > 0 && (!entryYear || entryYear.starts_on <= today) ? <Button size="sm" onClick={() => openEditor()}>{t('attendance.add')}</Button> : null}
+        />
+        </div>
+      )}
+      <p className="text-xs text-muted">{t('attendance.registerFootnote')}</p>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <ChartCard reference="3.3" title={t('attendance.overTime')} subtitle={t('attendance.overTimeHelp')} state={asState(series)} errorMessage={series.status === 'error' ? series.message : undefined} onRetry={() => setRefreshKey(k => k + 1)}>
@@ -211,22 +222,12 @@ export function Attendance({backend, context, service: injected, overview: injec
         state={future ? 'empty' : centreTable.result.status} server={centreTable.server} emptyMessage={future ? t('common.future') : t('overview.noCentres')} errorMessage={centreTable.error} onRetry={centreTable.retry}
       />
 
-      {register.status === 'error' ? <AsyncState state="error" errorMessage={register.message} onRetry={() => setRefreshKey(k => k + 1)} /> : (
-        <div aria-busy={registerBusy} className={registerBusy ? 'opacity-60 transition-opacity' : undefined}>
-        <DataTable<RegisterRow>
-          reference="3.6" caption={t('attendance.register')} columns={columns} data={register.status === 'ready' ? register.value.rows : []} getRowId={r => `${r.centre_id}|${r.shift_code}|${r.attendance_date}|${r.session_type}|${r.session_subtype ?? ''}`}
-          exportName={context.capabilities?.export === true ? `MASS-attendance-register-${month}` : undefined} state={register.status === 'ready' ? 'ready' : 'loading'} emptyMessage={t('attendance.noSaved')} server={server}
-          headerActions={canWrite && entryCentres.length > 0 && (!entryYear || entryYear.starts_on <= today) ? <Button size="sm" onClick={() => openEditor()}>{t('attendance.add')}</Button> : null}
-        />
-        </div>
-      )}
-      <p className="text-xs text-muted">{t('attendance.registerFootnote')}</p>
       {caps.student_learning_reports && query && year && !future && context.capabilities?.read_profiles !== false ? <StudentLearningTable
         key={`${year.id}:${queryKey}`} rpc={backend.rpc} kind="attendance"
         centre={query.centres.length === 1 ? query.centres[0] : null} year={year.id} month={month}
         shift={query.shift} grade={query.grade} gender={query.gender} refreshKey={refreshKey} /> : null}
 
-      {editor && caps ? <RegisterDialog service={service} capabilities={caps} centres={entryCentres.filter(c => c.id !== editor.centre).concat(writable.filter(c => c.id === editor.centre)).map(c => ({id: c.id, label: c.label}))} initial={editor} today={today} recordYear={entryYear} onSaved={afterSave} onClose={() => setEditor(null)} /> : null}
+      {editor && caps ? <RegisterDialog teacher={role === 'Teacher'} service={service} capabilities={caps} centres={entryCentres.filter(c => c.id !== editor.centre).concat(writable.filter(c => c.id === editor.centre)).map(c => ({id: c.id, label: c.label}))} initial={editor} today={today} recordYear={entryYear} onSaved={afterSave} onClose={() => setEditor(null)} /> : null}
     </div>
   );
 }

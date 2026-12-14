@@ -124,7 +124,7 @@ describe('Attendance page', () => {
     expect(within(centreTable).getByText('Unknown')).toBeInTheDocument();
   });
 
-  it('keeps scorecards and charts above both tables, with the attendance register last', async () => {
+  it('places the attendance register after scorecards and before charts', async () => {
     setup();
     const trend = await screen.findByRole('img', {name: /Attendance by month/});
     const bands = await screen.findByRole('img', {name: /Students by days present/});
@@ -132,7 +132,8 @@ describe('Attendance page', () => {
     const attendanceTable = await register();
     expect(trend.compareDocumentPosition(centreTable) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(bands.compareDocumentPosition(centreTable) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(centreTable.compareDocumentPosition(attendanceTable) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(attendanceTable.compareDocumentPosition(trend) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByRole('group', {name: 'Student attendance rate'}).compareDocumentPosition(attendanceTable) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getByText('3.3', {selector: 'span'})).toBeInTheDocument();
     expect(screen.getByText('3.6', {selector: 'span'})).toBeInTheDocument();
   });

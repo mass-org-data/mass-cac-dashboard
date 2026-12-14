@@ -56,3 +56,7 @@ export function AcademicYearFilter({years, value, active, onChange}: {
       year.starts_on.slice(0, 4) + '–' + year.ends_before.slice(0, 4) + (year.status === 'Inactive' ? ' (' + t('admin.inactive') + ')' : ''),
     ])} onChange={onChange} />;
 }
+
+export function FixedCentre({label, value}: {label: string; value: string}) {
+  return <div className="flex min-w-40 flex-col gap-1 text-xs font-semibold text-muted"><span>{label}</span><p className="flex min-h-11 items-center text-sm font-semibold text-ink">{value}</p></div>;
+}

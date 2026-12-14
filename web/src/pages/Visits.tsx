@@ -150,9 +150,9 @@ export function Visits({backend, context, role, service: injected, tables: _inje
     {id: 'centre', header: t('common.centre'), value: r => nameOf.get(r.centre_id) ?? r.centre_id},
     {id: 'shift', header: t('common.shift'), value: r => r.shift_code},
     {id: 'status', header: t('common.status'), value: r => r.status},
-    {id: 'feedback', header: t('visit.feedbackShort'), value: r => r.feedback},
+    {id: 'feedback', header: t('visit.feedbackShort'), value: r => r.feedback, cell: r => r.feedback ? <details className="min-w-36 max-w-72 whitespace-normal break-words"><summary className="min-h-11 cursor-pointer py-2 font-semibold text-brand-dark">{t('audit.details')}</summary><p>{r.feedback}</p></details> : t('common.notRecorded')},
     {id: 'conductor', header: t('visit.conductedBy'), sortable: false, value: r => conductorName.get(r.conducted_by ?? '') ?? t('common.unknown')},
-    {id: 'next', header: t('visit.nextAction'), value: r => r.next_action},
+    {id: 'next', header: t('visit.nextAction'), value: r => r.next_action, cell: r => r.next_action ? <details className="min-w-36 max-w-72 whitespace-normal break-words"><summary className="min-h-11 cursor-pointer py-2 font-semibold text-brand-dark">{t('audit.details')}</summary><p>{r.next_action}</p></details> : t('common.notRecorded')},
     {id: 'action', exportable: false, header: t('common.action'), sortable: false, value: () => t('common.delete'), cell: r => <Button variant="ghost" size="sm" className="text-bad" onClick={() => { setDeleting({...r, request: crypto.randomUUID()}); setDeleteReason(''); setDeleteError(''); }}>{t('common.delete')}</Button>},
   ], [nameOf, conductorName, t]);
 
