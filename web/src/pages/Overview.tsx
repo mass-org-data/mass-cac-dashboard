@@ -117,7 +117,6 @@ export function Overview({backend, context, role, service: injected, tables: inj
     : lowCount === null ? t('overview.lowAttendanceMissing', {month: monthLabel(lowAttendance.value.month)})
     : t('overview.lowAttendanceBasis', {month: monthLabel(lowAttendance.value.month), classified: formatCount(lowAttendance.value.report?.bands?.classified), unclassified: formatCount(lowAttendance.value.report?.bands?.unclassified)});
 
-  const yearPeriod = year ? t('audit.period', {year: year.starts_on.slice(0, 4) + '–' + year.ends_before.slice(0, 4)}) : '';
 
   const stats: Report | null = report.status === 'ready' ? report.value : null;
   const quarter = stats?.quarters.find(q => q.quarter === TO_QUARTER);
@@ -165,28 +164,27 @@ export function Overview({backend, context, role, service: injected, tables: inj
 
       {selected.length === 0 ? <AsyncState state="empty" emptyMessage={t('overview.noCentres')} /> : <>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <Scorecard period={yearPeriod} reference="1.1" label={t(role === 'Cluster Officer' ? 'overview.assignedCentres' : 'overview.selectionCentres')} value={formatCount(selected.length)} />
-          <Scorecard period={yearPeriod} reference="1.2" label={t('overview.enrolled')} value={stats ? formatCount(stats.children) : null} state={cardState(report)} message={reportMessage}
-            hint={year ? year.starts_on.slice(0, 4) + '–' + year.ends_before.slice(0, 4) : undefined} />
-          <Scorecard period={yearPeriod} reference="1.3" label={t('common.girls')} value={stats && population > 0 ? formatPercent((girls / population) * 100) : null} hint={stats ? t('overview.studentCount', {count: formatCount(girls)}) : undefined} state={cardState(report)} message={reportMessage} />
-          <Scorecard period={yearPeriod} reference="1.4" label={t('common.boys')} value={stats && population > 0 ? formatPercent((boys / population) * 100) : null} hint={stats ? t('overview.studentCount', {count: formatCount(boys)}) : undefined} state={cardState(report)} message={reportMessage} />
-          <Scorecard period={yearPeriod} reference="1.5" label={t('overview.donorsRepresented')} value={formatCount(donorCount)} />
-          <Scorecard period={yearPeriod} reference="1.6" label={t('overview.engagementRate')}
+          <Scorecard reference="1.1" label={t(role === 'Cluster Officer' ? 'overview.assignedCentres' : 'overview.selectionCentres')} value={formatCount(selected.length)} />
+          <Scorecard reference="1.2" label={t('overview.enrolled')} value={stats ? formatCount(stats.children) : null} state={cardState(report)} message={reportMessage} />
+          <Scorecard reference="1.3" label={t('common.girls')} value={stats && population > 0 ? formatPercent((girls / population) * 100) : null} hint={stats ? t('overview.studentCount', {count: formatCount(girls)}) : undefined} state={cardState(report)} message={reportMessage} />
+          <Scorecard reference="1.4" label={t('common.boys')} value={stats && population > 0 ? formatPercent((boys / population) * 100) : null} hint={stats ? t('overview.studentCount', {count: formatCount(boys)}) : undefined} state={cardState(report)} message={reportMessage} />
+          <Scorecard reference="1.5" label={t('overview.donorsRepresented')} value={formatCount(donorCount)} />
+          <Scorecard reference="1.6" label={t('overview.engagementRate')}
             value={learning.status === 'ready' && learning.value.engagement_expected > 0 ? formatPercent(learning.value.engagement_rate) : null}
             hint={learning.status === 'ready' ? learning.value.engagement_expected > 0
               ? `${t('overview.engagementBasis', {present: formatCount(learning.value.engagement_present), expected: formatCount(learning.value.engagement_expected)})} ${t('overview.engagementHistory', {count: formatCount(learning.value.historical_expected ?? 0), missing: formatCount(learning.value.historical_missing ?? 0)})}${learning.value.activity_months?.length ? ` ${learning.value.activity_months.map(monthLabel).join(', ')}.` : ''}`
               : t('overview.engagementMissing') : undefined}
             state={cardState(learning)} message={learning.status === 'error' ? learning.message : undefined} />
-          <Scorecard period={lowAttendance.status === 'ready' && lowAttendance.value.month ? monthLabel(lowAttendance.value.month) : yearPeriod} reference="1.7" label={t('overview.lowAttendance')} value={lowAttendance.status === 'ready' ? formatCount(lowCount) : null}
+          <Scorecard period={lowAttendance.status === 'ready' && lowAttendance.value.month ? monthLabel(lowAttendance.value.month) : undefined} reference="1.7" label={t('overview.lowAttendance')} value={lowAttendance.status === 'ready' ? formatCount(lowCount) : null}
             state={cardState(lowAttendance)} hint={<>{lowHint}<span className="mt-1 block">{t('audit.lowComparison')}</span></>} message={lowAttendance.status === 'error' ? lowAttendance.message : undefined} tone="alert" />
           <Scorecard
-            period={`${yearPeriod} · F${TO_QUARTER}`} reference="1.8" label={t('overview.above20')}
+            period={`F${TO_QUARTER}`} reference="1.8" label={t('overview.above20')}
             value={quarter && quarter.above20 !== null && quarter.above20 !== undefined && population > 0 ? formatPercent((quarter.above20 / population) * 100) : null}
             hint={quarter && quarter.above20 !== null && quarter.above20 !== undefined ? t('overview.above20Count', {count: formatCount(quarter.above20), round: TO_QUARTER}) : t('overview.outOf25', {round: TO_QUARTER})}
             state={!configuredQuarters.has(TO_QUARTER) ? 'unavailable' : cardState(report)}
             message={!configuredQuarters.has(TO_QUARTER) ? t('overview.noDefinition') : reportMessage}
           />
-          <Scorecard period={yearPeriod} reference="1.9" label={t('overview.averageScore')} value={learning.status === 'ready' && learning.value.score_mean !== null ? `${learning.value.score_mean.toLocaleString(undefined, {maximumFractionDigits: 1, minimumFractionDigits: 1})} / 25` : null} hint={learning.status === 'ready' ? t('overview.scoreBasis', {count: formatCount(learning.value.score_n)}) : undefined} state={cardState(learning)} message={learning.status === 'error' ? learning.message : undefined} />
+          <Scorecard reference="1.9" label={t('overview.averageScore')} value={learning.status === 'ready' && learning.value.score_mean !== null ? `${learning.value.score_mean.toLocaleString(undefined, {maximumFractionDigits: 1, minimumFractionDigits: 1})} / 25` : null} hint={learning.status === 'ready' ? t('overview.scoreBasis', {count: formatCount(learning.value.score_n)}) : undefined} state={cardState(learning)} message={learning.status === 'error' ? learning.message : undefined} />
         </div>
 
         <div className="grid gap-4 lg:grid-cols-3">

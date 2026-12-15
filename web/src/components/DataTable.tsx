@@ -229,7 +229,7 @@ export function DataTable<T>({columns, data, caption, getRowId, exportName, stat
           {headerActions}
         </div>
       </div>
-      <AsyncState state={state === 'ready' && data.length === 0 ? 'empty' : state} errorMessage={errorMessage} emptyMessage={emptyMessage ?? t('table.noRecords')} onRetry={onRetry}>{body}</AsyncState>
+      <AsyncState state={state === 'ready' && data.length === 0 && !server?.query ? 'empty' : state} errorMessage={errorMessage} emptyMessage={emptyMessage ?? t('table.noRecords')} onRetry={onRetry}>{body}</AsyncState>
     </section>
   );
 }
