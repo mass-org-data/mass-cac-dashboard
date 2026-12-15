@@ -72,3 +72,8 @@ Teacher's no-match search exposed an interface bug: the generic empty-state rend
 Focused table tests passed 22/22; typecheck and build passed. PR CI reran frontend and portable SQL successfully, including the full 277-test React suite and 127 frontend tests; Vercel and Preview Comments checks passed. Python activation tests remain unavailable locally; no additional claim is made for Docker-backed suites.
 
 Tracker row 113 records the approved scope, installed migration and verification; its browser-verified checkbox is true. Existing notes remain; the Vercel thread remains Open. Other deferred rows and owner decisions are unchanged. Main remains `eeefb203e3cf385f04f5d34833addd3bd1553318`, staging remains `e5c3ea56b5c678832874f6eb1af5fafb64625abc`, and no Production access/change, Auth/configuration change or feature-gate change occurred. Offline entry and Morarji redesign stay on hold.
+
+
+## Combined staging release preparation — 15 December 2026
+
+The owner approved combining the student-table work with removal of repeated academic-year text from scorecards, then merging PR #54 into staging. Overview and Annual Donor Summary no longer repeat the selected year on every card; the Overview enrolled-card year-only hint is removed too. Page-level year filters, donor report heading/CSV year, monthly reporting context, F2 context, metric hints and calculations are preserved. No new database migration, permission, gate, Auth or configuration change accompanies this display edit. The all-centre migration is already installed and accepted on Preview; do not replay it. Main, Production, offline entry and Morarji redesign remain untouched. Validation and merge status will be recorded after checks complete.
