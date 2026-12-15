@@ -1,5 +1,11 @@
 # MASS CAC Dashboard agent context
 
+## New Preview comments prepared (15 December 2026)
+
+- PR #54 was owner-approved and merged into staging at `e7ac78fa16d78caebd8726091c9bf0cc5cf3dca0`, combining all-centre student tables with removal of repeated academic-year scorecard text. Staging Vercel is Ready at that merge; the reviewed head passed frontend 127/127, React 277/277 and portable SQL. Earlier open/unmerged PR54 statements below are historical.
+- Two newer staging threads are being handled separately on `codex/preview-comments-dec15`: About as a practical guide (`0xuYQnAiDsLy`, tracker 117) and orange Report Issues (`6GNmqJQVBlsf`, tracker 118). Row 116's existing unthreaded note was preserved. Functional commit `2906803be26675cd644ac726695c31b1da959ad6` is Ready on protected branch Preview https://mass-cac-dashboard-5dklc68h6-mass-data-dashboard.vercel.app/. Full React 280/280, frontend 127/127, focused 17/17, typecheck/lint/static/build passed. Sign-in Report Issues colour/link check passed; signed-in guide acceptance awaits the owner's MASS sign-in in that tab. Do not claim that check complete.
+- No PR was opened or merge performed for the two-comment branch. Staging/main remain unchanged by that branch; Production, database, Auth/configuration, permissions, gates and Vercel thread statuses are untouched. Separate Auditor Suggestions rows 41–45 are pending and not implemented. Kannada additions remain machine-drafted. Record: `docs/releases/2026-12-15/PREVIEW-COMMENTS-GUIDE.md`.
+
 ## All-centre student tables accepted on Preview (15 December 2026)
 
 - Draft PR #54 targets staging on `codex/all-centre-student-tables`; keep it open and unmerged. With explicit owner approval, Preview `nilzfsahxoxibvrwsqkd` received reviewed migration `20261214105241_all_centre_student_reports.sql`, activation seal and canonical ledger entry in one transaction after a successful rolled-back dry run. Canonical statements and the v2 function body match the reviewed source; authenticated-only execution, fixed search path, source forced RLS, unchanged gates and unchanged legacy API passed postflight.

@@ -22,3 +22,13 @@ English and Kannada guide copy are included. Kannada is machine-drafted and stil
 Focused About/ReportIssueLink/SideMenu tests passed 17/17, including role-correct guide links. Typecheck, lint, static checks, frontend 127/127 and build passed. The existing optional-canvas and build chunk-size warnings remain. Full React-suite results and protected Preview evidence will be appended after completion.
 
 No database migration, hosted programme write, permission, Auth, feature-gate or Vercel configuration change. No staging/main merge or Production change is authorised by this branch release. Offline entry, Morarji redesign and the separate auditor suggestions remain on hold/pending. A new PR requires separate owner approval under the repository's instructions.
+
+## Published branch verification
+
+Functional commit `2906803be26675cd644ac726695c31b1da959ad6` is Ready at https://mass-cac-dashboard-5dklc68h6-mass-data-dashboard.vercel.app/ (`dpl_6ATE2A5oijSYzL71jP4cJ84TK52V`). Vercel metadata matches the branch and commit; GitHub's Vercel deployment status succeeded. No new PR CI run is claimed: this branch has no PR.
+
+Full local React suite passed 280/280 (37 files). Existing frontend suite passed 127/127. The focused About/ReportIssueLink/SideMenu suite passed 17/17, including guide visibility for Leadership, CO and Teacher. Typecheck, lint, static checks and build passed. These are UI-only changes; no new SQL test or hosted migration was needed.
+
+Direct protected-deployment sign-in-page inspection confirmed the orange Report Issues label and original form URL/new-tab accessible label. Vercel authentication works in the MASS Chrome profile. The new origin requires a fresh MASS sign-in; signed-in About/expanded and collapsed sidebar checks are pending the owner's sign-in. Tracker browser-verification boxes remain false until that acceptance is finished. No form response or programme record was submitted.
+
+Read-only reconciliation inspected 80 staging threads and all 110 project threads across two pages, including recent replies. Only the two listed threads are new since the prior tracker round. No thread was resolved, reopened or replied to.
