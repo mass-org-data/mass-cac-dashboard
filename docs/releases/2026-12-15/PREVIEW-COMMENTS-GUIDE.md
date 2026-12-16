@@ -55,3 +55,19 @@ Tracker F/G cells for rows 117–118 were updated with this scoped acceptance; e
 ## Submitted for staging review — 16 December 2026
 
 The owner explicitly approved opening a PR for all three UI changes and checking CI while leaving it open. Draft PR [#55](https://github.com/mass-org-data/mass-cac-dashboard/pull/55) targets `staging` from `codex/preview-comments-dec15`. The latest accepted functional source is `b3e2c9b`; later commits only record evidence and PR handover. GitHub PR checks and Vercel deployment status are authoritative for the current review head. Earlier no-PR statements are superseded; no merge, main or Production change is authorised or performed.
+
+## Staging merge and acceptance — 16 December 2026
+
+The owner subsequently approved the merge. PR [#55](https://github.com/mass-org-data/mass-cac-dashboard/pull/55) merged into `staging` at `10fe4970ba526206fdad1fcae096da06f1fa9d21` at 05:50:45 UTC (11:20:45 IST). Its tree matches reviewed head `601f7e76dadc27575481628f2a3b55a2fafcb080`, whose frontend and portable-sql checks passed in Actions run `49729271987`; Vercel deployment and Preview Comments checks also passed. Earlier draft/open/unmerged statements above are superseded. No separate staging-push frontend/SQL run is claimed.
+
+The merged deployment is Ready at https://mass-cac-dashboard-ju2ll3dhx-mass-data-dashboard.vercel.app/. On https://preview-mass-cac-dashboard.vercel.app/, direct browser inspection of `/release.json` confirmed the exact merge commit, Preview environment, React-only interface and Preview Supabase `nilzfsahxoxibvrwsqkd`. The existing build-time `vercel.json` dirty flag remains in release metadata.
+
+Fresh signed-in Leadership checks on the staging alias passed:
+
+- About displays Purpose, Find the right page, Before you save and Read the figures correctly in order. The reporting-rules disclosure retains the classroom attendance formula, historical Leave handling, exclusions, April–March academic year, F1–F4 rounds, maximum score and unknown-value interpretation.
+- Report Issues appears orange below About in expanded navigation and retains its orange flag, accessible new-tab label and approved Google Form destination when collapsed. Expanded navigation was restored. No form was submitted.
+- Morarji 6.8 omits Training students only and shows 1–10 of 150 authorised Grade 5 rows, including Not recorded and known outcomes. Export CSV, Add CAC student and row Edit actions remain visible. No roster additions, outcome corrections or other programme saves/deletions were performed.
+
+The browser was left on staging About in English with expanded navigation and no editing dialog. This staging pass covers Leadership desktop display and navigation only: it does not repeat branch Add/Edit dialog checks, signed-out link checks, CO/Teacher, mobile or Kannada acceptance, and does not claim console-log inspection. Earlier branch and component evidence retains its stated scope; fluent Kannada approval remains outstanding.
+
+Only documentation is changed by this handover. Main remains `eeefb203e3cf385f04f5d34833addd3bd1553318`. Production, hosted database/data, Auth/configuration, permissions and feature gates remain untouched. Vercel thread statuses are owner-managed; separate auditor suggestions, offline entry and Morarji redesign remain deferred. No tracker changes are included in this documentation update.

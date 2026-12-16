@@ -1,5 +1,12 @@
 # MASS CAC Dashboard agent context
 
+## PR #55 staging merge and acceptance (16 December 2026)
+
+- With owner approval, PR [#55](https://github.com/mass-org-data/mass-cac-dashboard/pull/55) merged into `staging` at `10fe4970ba526206fdad1fcae096da06f1fa9d21` on 16 December at 05:50:45 UTC (11:20:45 IST). The merge tree matches reviewed head `601f7e76dadc27575481628f2a3b55a2fafcb080`. Its frontend, portable-sql and Vercel checks passed (Actions run `49729271987`). Earlier draft/open/unmerged statements below are historical and superseded here.
+- Protected staging Preview is Ready at https://mass-cac-dashboard-ju2ll3dhx-mass-data-dashboard.vercel.app/. The staging alias https://preview-mass-cac-dashboard.vercel.app/ served `/release.json` identifying the exact merge, React-only Preview and Supabase `nilzfsahxoxibvrwsqkd`; metadata retains the known build-time `vercel.json` dirty flag.
+- Signed-in Leadership acceptance on the staging alias passed: About shows the four guide sections and retained reporting rules; Report Issues is orange below About in expanded and collapsed navigation, preserving the approved form destination and accessible new-tab label; Morarji 6.8 has no Training students only checkbox, shows 150 authorised rows including Not recorded outcomes, and retains Export CSV, Add CAC student and Edit actions. No programme changes or form submissions were made. Fresh staging CO/Teacher, mobile, Kannada and signed-out checks are not claimed; prior branch/component evidence remains scoped in the release record.
+- This documentation update is authorised for staging only. Main remains `eeefb203e3cf385f04f5d34833addd3bd1553318`; Production, database, Auth/configuration, permissions and feature gates are untouched. Vercel threads remain owner-managed. Deferred auditor suggestions and Morarji redesign remain on hold. Record: `docs/releases/2026-12-15/PREVIEW-COMMENTS-GUIDE.md`.
+
 ## Draft PR #55 opened (16 December 2026)
 
 With owner approval, `codex/preview-comments-dec15` is submitted as draft PR #55 against `staging`: https://github.com/mass-org-data/mass-cac-dashboard/pull/55. It combines the About guide, orange Report Issues link and removal of the Morarji training-only checkbox, with the scoped acceptance below. Leave it open and unmerged for owner review. Current CI/deployment results are attached to the PR; opening this PR does not authorise any merge, Production or database change. Earlier no-PR statements below are historical snapshots superseded here.
