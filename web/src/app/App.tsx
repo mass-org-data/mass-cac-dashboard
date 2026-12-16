@@ -1,5 +1,6 @@
 import {Fragment, useCallback, useEffect, useMemo, useState} from 'react';
 import {Menu} from 'lucide-react';
+import {Analytics} from '@vercel/analytics/react';
 import {SessionProvider, useSession} from '../session/SessionProvider';
 import {createSessionController} from '../session/controller';
 import {createLiveBackend, type LiveBackend, type RuntimeConfig} from '../session/backend';
@@ -118,5 +119,6 @@ export function App({config, inviteToken}: {config: RuntimeConfig; inviteToken?:
     {inviteOpen && inviteToken !== undefined
       ? <InviteAcceptance config={config} token={inviteToken} onExit={saved => { setInviteSaved(saved); setInviteOpen(false); }} />
       : <SessionProvider controller={controller}><Shell backend={backend} inviteSaved={inviteSaved} /></SessionProvider>}
+    <Analytics />
   </I18nProvider>;
 }
