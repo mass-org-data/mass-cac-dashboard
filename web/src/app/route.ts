@@ -1,4 +1,4 @@
-import {useEffect, useState} from 'react';
+import {useCallback, useEffect, useState} from 'react';
 import type {MessageKey} from '../i18n/en';
 
 export type Route = 'overview' | 'attendance' | 'profiles' | 'assessments' | 'visits' | 'morarji' | 'donors' | 'about' | 'admin';
@@ -24,5 +24,6 @@ export function useRoute(): [Route, (route: Route) => void] {
     window.addEventListener('hashchange', onChange);
     return () => window.removeEventListener('hashchange', onChange);
   }, []);
-  return [route, next => { window.location.hash = `#/${next}`; }];
+  const go = useCallback((next: Route) => { window.location.hash = `#/${next}`; }, []);
+  return [route, go];
 }

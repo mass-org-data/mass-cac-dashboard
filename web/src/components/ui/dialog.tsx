@@ -20,7 +20,7 @@ export const DialogContent = React.forwardRef<
     <DialogPrimitive.Overlay className={cn('fixed inset-0 z-40 bg-ink/50', overlayClassName)} />
     <DialogPrimitive.Content
       ref={ref}
-      className={cn('fixed left-1/2 top-1/2 z-50 flex max-h-[92vh] w-[calc(100vw-1.5rem)] max-w-3xl -translate-x-1/2 -translate-y-1/2 flex-col gap-4 overflow-y-auto rounded-lg bg-white p-5 shadow-xl', className)}
+      className={cn('fixed left-1/2 top-1/2 z-50 flex min-w-0 max-h-[92dvh] w-[calc(100vw-1.5rem)] max-w-3xl -translate-x-1/2 -translate-y-1/2 flex-col gap-4 overflow-y-auto rounded-lg bg-white p-5 shadow-xl', className)}
       {...props}
     >
       {children}

@@ -1,20 +1,21 @@
 import {describe, expect, it} from 'vitest';
 import {boardValue, buildNewStudent, emptyStudent, validateEdit, validateNewStudent} from './editor';
 
-const ok = {...emptyStudent('c1'), name: ' Asha ', shift: 'Evening', start: '2026-11-01', gender: 'Girl'};
+const ok = {...emptyStudent('c1'), name: ' Asha ', start: '2026-11-01', gender: 'Girl'};
 describe('new student rules', () => {
-  it('requires the verified name first, then a permitted centre, then an observed start date and shift', () => {
+  it('requires the verified name, a permitted centre, a supported grade and an observed start date', () => {
     expect(validateNewStudent({...ok, name: '  '}, '2026-11-14', ['c1'])).toBe('Enter the verified name.');
     expect(validateNewStudent({...ok, centre: 'c9'}, '2026-11-14', ['c1'])).toBe('Choose one of your centres.');
-    expect(validateNewStudent({...ok, start: ''}, '2026-11-14', ['c1'])).toBe('An observed start date and shift are required.');
-    expect(validateNewStudent({...ok, shift: ''}, '2026-11-14', ['c1'])).toBe('An observed start date and shift are required.');
+    expect(validateNewStudent({...ok, start: ''}, '2026-11-14', ['c1'])).toBe('An observed start date is required.');
+    expect(validateNewStudent({...ok, grade: '11'}, '2026-11-14', ['c1'])).toBe('Select a grade from 1 to 10.');
   });
   it('refuses a start date in the future and accepts today', () => {
-    expect(validateNewStudent({...ok, start: '2026-11-15'}, '2026-11-14', ['c1'])).toBe('An observed start date and shift are required.');
+    expect(validateNewStudent({...ok, start: '2026-11-15'}, '2026-11-14', ['c1'])).toBe('An observed start date is required.');
     expect(validateNewStudent({...ok, start: '2026-11-14'}, '2026-11-14', ['c1'])).toBeNull();
   });
   it('sends a trimmed-name request with the one-time request id and unknown gender as null', () => {
-    expect(buildNewStudent({...ok, gender: ''}, 'req-1')).toEqual({request: 'req-1', centre: 'c1', grade: '1', shift: 'Evening', start: '2026-11-01', name: ' Asha ', gender: null});
+    expect(buildNewStudent({...ok, grade: '4', gender: ''}, 'req-1')).toEqual({request: 'req-1', centre: 'c1', grade: '4', shift: 'Morning', start: '2026-11-01', name: ' Asha ', gender: null});
+    expect(buildNewStudent({...ok, grade: '5'}, 'req-1').shift).toBe('Evening');
   });
 });
 describe('edit rules', () => {

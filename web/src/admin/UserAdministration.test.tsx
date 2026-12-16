@@ -21,6 +21,8 @@ it('hides self changes and gives another Leadership account a confirmed deactiva
   await user.click(within(own).getByRole('button', {name: 'Manage account'}));
   expect(screen.queryByRole('button', {name:'Deactivate account'})).not.toBeInTheDocument();
   expect(screen.queryByRole('button', {name:'Change role'})).not.toBeInTheDocument();
+  await user.keyboard('{Escape}');
+  expect(screen.queryByRole('dialog',{name:'Manage account'})).not.toBeInTheDocument();
   await user.click(within(screen.getByRole('row', {name: /second@example/})).getByRole('button', {name: 'Manage account'}));
   await user.click(screen.getByRole('button', {name:'Deactivate account'}));
   const dialog = screen.getByRole('dialog');
@@ -61,4 +63,15 @@ it('creates a direct account and clears the one-time credential receipt when dis
   await user.click(within(receipt).getByRole('button', {name:'Done'}));
   expect(screen.queryByText('one-time-test-only')).not.toBeInTheDocument();
   expect(screen.queryByLabelText('New password')).not.toBeInTheDocument();
+});
+
+it('shows distinct active centre names in alphabetical order alongside their count', async () => {
+  const assignments = [{id:'a',centre:'c2',status:'Active',version:1},{id:'b',centre:'c1',status:'Active',version:1},{id:'c',centre:'c2',status:'Active',version:1},{id:'d',centre:'retired',status:'Active',version:1}];
+  const data = {...directory,users:[{...directory.users[1],assignments}]};
+  const call = vi.fn(async () => data);
+  render(<UserAdministration call={call as unknown as AdministrationCall} actor="one" centres={[{id:'c2',label:'Zulu'},{id:'c1',label:'Alpha'}]} />);
+  const row = await screen.findByRole('row', {name:/second@example/});
+  expect(within(row).getAllByRole('listitem').map(item=>item.textContent)).toEqual(['Alpha','Zulu']);
+  expect(within(row).getByRole('cell',{name:'2'})).toBeVisible();
+  expect(row).not.toHaveTextContent('retired');
 });

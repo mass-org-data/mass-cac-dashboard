@@ -64,8 +64,8 @@ describe('Annual donor summary', () => {
     expect(within(table).getByRole('columnheader', {name: /Overall Attendance/})).toBeInTheDocument();
     expect(within(table).getByRole('columnheader', {name: /Activity engagement/})).toBeInTheDocument();
     expect(within(table).getByRole('columnheader', {name: /Average Exam Score/})).toBeInTheDocument();
-    expect(within(row).getByText('75.0%')).toBeInTheDocument();
-    expect(within(row).getByText('18.3 / 25')).toBeInTheDocument();
+    expect(await within(row).findByText('75.0%')).toBeInTheDocument();
+    expect(await within(row).findByText('18.3 / 25')).toBeInTheDocument();
   });
   it('loads one report per elapsed month of the selected year and no future month', async () => {
     const {report} = setup();

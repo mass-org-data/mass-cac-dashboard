@@ -1,3 +1,4 @@
+import {CentreNames} from './CentreNames';
 import {useRef, useState, type FormEvent} from 'react';
 import {DataTable, type Column} from '../components/DataTable';
 import {Button} from '../components/ui/button';
@@ -36,9 +37,7 @@ export function CatalogManagement({tab, call, catalog, onSaved}: {tab: Tab; call
   const centreById = new Map(catalog.centres.map(item => [item.id, item]));
   const isActive = (item: {status: string}) => item.status === 'Active';
   const statusLabel = (item: {status: string}) => t(isActive(item) ? 'admin.active' : 'admin.inactive');
-  const donorNames = (item: CatalogDonor) => assignments.filter(assignment => assignment.donor === item.id)
-    .map(assignment => centreById.get(assignment.centre)).filter(item => item !== undefined)
-    .map(item => isActive(item) ? item.label : `${item.label} (${statusLabel(item)})`).join(', ');
+  const donorCentres = (item: CatalogDonor) => [...new Set(assignments.filter(a => a.donor === item.id && centreById.get(a.centre)?.status === 'Active').map(a => a.centre))].map(id => centreById.get(id)!).sort((a, b) => a.label.localeCompare(b.label, 'en', {numeric: true}));
 
   function open(mode: Edit['mode'], row?: Edit['row']) {
     setError(undefined);
@@ -50,26 +49,31 @@ export function CatalogManagement({tab, call, catalog, onSaved}: {tab: Tab; call
     setEdit({mode, row, id: crypto.randomUUID()});
   }
 
-  const rowActions = (item: CatalogCentre | CatalogDonor) => <div className="flex flex-wrap gap-1">
-    <Button variant="outline" onClick={() => open('name', item)}>{t('attendance.edit')}</Button>
-    <Button variant="outline" onClick={() => open('status', item)}>{t(isActive(item) ? 'admin.deactivateEntity' : 'admin.reactivateEntity')}</Button>
-    {'staff' in item && isActive(item) && year && <Button variant="outline" onClick={() => open('donorAssignment', item)}>{t('admin.assignDonor')}</Button>}
+  const rowActions = (item: CatalogCentre | CatalogDonor) => <div className="flex items-start gap-2">
+    <Button size="sm" variant="outline" onClick={() => open('name', item)}>{t('attendance.edit')}</Button>
+    <details className="min-w-36"><summary className="min-h-11 cursor-pointer py-2 text-sm font-semibold text-brand-dark">{t('audit.moreActions')}</summary>
+      <div className="flex flex-col gap-2 py-2">
+        {'staff' in item && isActive(item) && year && <Button size="sm" variant="outline" onClick={() => open('donorAssignment', item)}>{t('admin.assignDonor')}</Button>}
+        <div className="border-t border-line pt-2"><Button size="sm" className={isActive(item) ? 'border-bad text-bad' : ''} variant="outline" onClick={() => open('status', item)}>{t(isActive(item) ? 'admin.deactivateEntity' : 'admin.reactivateEntity')}</Button></div>
+      </div>
+    </details>
   </div>;
   const centreColumns: Column<CatalogCentre>[] = [
-    {id: 'name', header: t('common.centre'), value: item => item.label},
+    {id: 'name', header: t('common.centre'), value: item => item.label, cell: item => <span className="block min-w-40 max-w-64 whitespace-normal break-words">{item.label}</span>},
     {id: 'status', header: t('admin.status'), value: statusLabel},
     {id: 'donor', header: t('overview.donor'), value: item => {
       const donorId = assignmentByCentre.get(item.id)?.donor;
       const assigned = donorId ? donorById.get(donorId) : undefined;
       return assigned ? isActive(assigned) ? assigned.label : `${assigned.label} (${statusLabel(assigned)})` : t('admin.noDonor');
     }},
-    {id: 'staff', header: t('admin.assignedStaff'), value: item => item.staff.join(', ')},
+    {id: 'staff', header: t('admin.assignedStaff'), value: item => item.staff.join(', '), cell: item => <div className="min-w-48 max-w-72 whitespace-normal break-words">{item.staff.join(', ')}</div>},
     {id: 'actions', header: t('common.action'), value: () => null, sortable: false, cell: rowActions},
   ];
   const donorColumns: Column<CatalogDonor>[] = [
-    {id: 'name', header: t('overview.donor'), value: item => item.label},
+    {id: 'name', header: t('overview.donor'), value: item => item.label, cell: item => <span className="block min-w-40 max-w-64 whitespace-normal break-words">{item.label}</span>},
     {id: 'status', header: t('admin.status'), value: statusLabel},
-    {id: 'centres', header: t('admin.assignments'), value: donorNames},
+    {id: 'centres', header: t('admin.activeCentres'), value: item => donorCentres(item).length, numeric: true},
+    {id: 'centreNames', header: t('admin.centreNames'), value: item => donorCentres(item).map(c => c.label).join('\n'), cell: item => <CentreNames centres={donorCentres(item)} />},
     {id: 'actions', header: t('common.action'), value: () => null, sortable: false, cell: rowActions},
   ];
   const yearColumns: Column<CatalogYear>[] = [

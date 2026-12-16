@@ -97,7 +97,9 @@ describe('Student profiles page', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Enter the verified name.');
     const dialog = within(screen.getByRole('dialog'));
     await user.type(dialog.getByLabelText('Full name'), 'Meera');
-    await user.selectOptions(dialog.getByLabelText('Shift'), 'Evening');
+    expect(dialog.getByLabelText('Shift')).toHaveValue('Morning');
+    await user.selectOptions(dialog.getByLabelText('Grade'), '5');
+    expect(dialog.getByLabelText('Shift')).toHaveValue('Evening');
     await user.type(dialog.getByLabelText('Start date'), '2026-11-01');
     await user.click(screen.getByRole('button', {name: 'Save student'}));
     await waitFor(() => expect(live.service.register).toHaveBeenCalledWith(expect.objectContaining({centre: 'c1', name: 'Meera', shift: 'Evening', start: '2026-11-01', gender: null, request: expect.any(String)})));

@@ -8,7 +8,8 @@ import {fileURLToPath} from 'node:url';
 import {execFileSync} from 'node:child_process';
 import {runSqlScript} from '../sql-statements.mjs';
 const root=fileURLToPath(new URL('../../',import.meta.url));
-const read=name=>fs.readFileSync(path.join(root,name),'utf8');
+// Match canonical Git SQL on Windows checkouts too; guard bodies contain literal LF markers.
+const read=name=>fs.readFileSync(path.join(root,name),'utf8').replace(/\r\n/g,'\n');
 const db=new PGlite();await db.waitReady;
 const out=fs.mkdtempSync(path.join(os.tmpdir(),'mass-portable-sql-'));
 const phase7='20261121120000_leadership_user_administration.sql';
@@ -23,10 +24,14 @@ const morarjiHistory='20261201100253_morarji_historical_membership_reporting.sql
 const morarjiHistoryRoster='20261201101335_morarji_historical_roster_visibility.sql';
 const weekdayCalendar='20261202152253_confirmed_weekday_low_attendance.sql';
 const dailyCoverage='20261203120000_daily_coverage_hash_join.sql';
+const studentReports='20261207170408_student_reports_and_combined_events.sql';
+const importantDay='20261209084207_important_day_attendance.sql';
+const allCentreReports='20261214105241_all_centre_student_reports.sql';
+const registrationShift='20261208063235_enforce_registration_grade_shift.sql';
 const visitConductedBy='20261122180000_visit_conducted_by.sql';
 try {
  await db.exec(read('tests/core/bootstrap.sql'));
- for(const name of fs.readdirSync(path.join(root,'supabase/migrations')).filter(n=>n.endsWith('.sql')&&![phase7,phase8,phase8Compatibility,phase8ContextRetirement,visitConductedBy,morarjiRoster,historicalReporting,morarjiHistory,morarjiHistoryRoster,weekdayCalendar,dailyCoverage,...adminMigrations].includes(n)).sort())await db.exec(read('supabase/migrations/'+name));
+ for(const name of fs.readdirSync(path.join(root,'supabase/migrations')).filter(n=>n.endsWith('.sql')&&![phase7,phase8,phase8Compatibility,phase8ContextRetirement,visitConductedBy,morarjiRoster,historicalReporting,morarjiHistory,morarjiHistoryRoster,weekdayCalendar,dailyCoverage,studentReports,registrationShift,importantDay,allCentreReports,...adminMigrations].includes(n)).sort())await db.exec(read('supabase/migrations/'+name));
  await db.exec(read('supabase/proposals/202611030024_reviewed_chart_metrics.sql'));
  // The efficiency migration upgrades the installed function only, so a fresh database applies it again after the reviewed proposal.
  await db.exec(read('supabase/migrations/20261114130000_reviewed_chart_metrics_efficiency.sql'));
@@ -195,4 +200,29 @@ try {
  assert.deepEqual((await db.query("SELECT md5(pg_get_functiondef('mass_api.reviewed_chart_metrics(uuid[],date,date,date,uuid,text,text,text,integer,integer)'::regprocedure)) hash")).rows,coverageBefore);
  await db.exec(read('supabase/migrations/'+dailyCoverage));
  console.log('PASS daily coverage hash-join patch keeps the weekday-calendar results and rolls back exactly');
+ await db.exec(read('supabase/migrations/'+studentReports));
+ await db.exec('BEGIN;'+read('supabase/activation/seal.sql')+'COMMIT;');
+ await runSqlScript(db,read('tests/release/student-reports-and-events.sql'));
+ console.log('PASS student reports, combined roster event grouping, atomic saves and authorization');
+ await db.exec(read('supabase/migrations/'+registrationShift));
+ await runSqlScript(db,read('tests/release/registration-grade-shift.sql'));
+ console.log('PASS grade-to-shift validation on both student registration APIs');
+ const gatesBeforeImportant=(await db.query('SELECT feature,enabled FROM mass_activation.features ORDER BY feature')).rows;
+ try {await db.exec(read('supabase/migrations/'+importantDay).replace('COMMIT;','SELECT 1/0;COMMIT;'));throw new Error('expected injected installation failure');} catch(error) {if(error.code!=='22012')throw error;await db.exec('ROLLBACK;');}
+ assert.equal((await db.query("SELECT to_regclass('mass_core.important_day_actions') missing")).rows[0].missing,null);
+ await db.exec(read('supabase/migrations/'+importantDay));
+ assert.deepEqual((await db.query('SELECT feature,enabled FROM mass_activation.features ORDER BY feature')).rows,gatesBeforeImportant);
+ await db.exec('BEGIN;'+read('supabase/activation/seal.sql')+'COMMIT;');
+ await runSqlScript(db,read('tests/release/important-day.sql'));
+ console.log('PASS Important Day partial marks, atomic saves, retry, scope and reporting exclusion');
+ const reportCapabilitiesBefore=(await db.query("SELECT pg_get_functiondef('mass_api.get_attendance_register_capabilities()'::regprocedure) definition")).rows;
+ await db.exec(read('supabase/migrations/'+allCentreReports).replace(/COMMIT;\s*$/,'ROLLBACK;'));
+ assert.equal((await db.query("SELECT to_regprocedure('mass_api.student_learning_page_v2(text,uuid[],uuid,date,integer,text,text,text,text,text,boolean,integer,integer)') missing")).rows[0].missing,null);
+ await db.exec(read('supabase/migrations/'+allCentreReports));
+ await db.exec('BEGIN;'+read('supabase/activation/seal.sql')+'COMMIT;');
+ await runSqlScript(db,read('tests/release/all-centre-student-reports.sql'));
+ assert.deepEqual((await db.query('SELECT feature,enabled FROM mass_activation.features ORDER BY feature')).rows,gatesBeforeImportant);
+ await db.exec(read('supabase/rollbacks/'+allCentreReports));
+ assert.deepEqual((await db.query("SELECT pg_get_functiondef('mass_api.get_attendance_register_capabilities()'::regprocedure) definition")).rows,reportCapabilitiesBefore);
+ console.log('PASS all-centre student reports: scope, paging, filters, compatibility and rollback');
 } finally {await db.close();fs.rmSync(out,{recursive:true,force:true});}

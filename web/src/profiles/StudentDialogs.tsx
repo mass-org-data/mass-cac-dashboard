@@ -4,7 +4,7 @@ import {Dialog, DialogContent, DialogDescription, DialogTitle} from '../componen
 import {isInRecordYear, lastYearDay, type RecordYear} from '../lib/dates';
 import {Input} from '../components/ui/input';
 import {AsyncState} from '../components/AsyncState';
-import {boardValue, buildNewStudent, emptyStudent, newRequest, STATUSES, validateEdit, validateNewStudent, type EditForm, type NewStudentForm} from './editor';
+import {boardValue, buildNewStudent, emptyStudent, newRequest, registrationShift, STATUSES, validateEdit, validateNewStudent, type EditForm, type NewStudentForm} from './editor';
 import type {AcademicYear, ProfilesService, StudentDeletionPreview, StudentRow} from './service';
 import {useI18n} from '../i18n/I18n';
 import {english} from '../components/FilterPanel';
@@ -48,18 +48,16 @@ export function AddStudentDialog({service, centres, initialCentre, today, record
         </div>
         {enabled ? null : <p role="status" className="rounded-md bg-warn-soft p-3 text-sm text-warn">{t('profile.reviewOnly')}</p>}
         <div className="grid gap-3 sm:grid-cols-2">
-          <label className={labelClass}>{t('profile.fullName')}<Input value={form.name} disabled={busy} onChange={event => set('name', event.target.value)} /></label>
-          <CentreCombobox label={t('profile.centreVillage')} value={form.centre} options={centres} disabled={busy || centres.length === 1} onChange={value => set('centre', value)} />
-          <label className={labelClass}>{t('common.grade')}
-            <select value={form.grade} disabled={busy} onChange={event => set('grade', event.target.value)} className={selectClass}>{Array.from({length: 10}, (_, i) => String(i + 1)).map(g => <option key={g}>{g}</option>)}</select>
+          <label className={labelClass}>{t('profile.fullName')} ({t('audit.required')})<Input aria-label={t('profile.fullName')} required value={form.name} disabled={busy} onChange={event => set('name', event.target.value)} /></label>
+          <CentreCombobox label={t('profile.centreVillage') + ' (' + t('audit.required') + ')'} value={form.centre} options={centres} disabled={busy || centres.length === 1} onChange={value => set('centre', value)} />
+          <label className={labelClass}>{t('common.grade')} ({t('audit.required')})
+            <select aria-label={t('common.grade')} required value={form.grade} disabled={busy} onChange={event => set('grade', event.target.value)} className={selectClass}>{Array.from({length: 10}, (_, i) => String(i + 1)).map(g => <option key={g}>{g}</option>)}</select>
           </label>
-          <label className={labelClass}>{t('common.shift')}
-            <select value={form.shift} disabled={busy} onChange={event => set('shift', event.target.value)} className={selectClass}><option value="">{t('profile.selectShift')}</option><option value="Morning">{english('common.morning')}</option><option value="Evening">{english('common.evening')}</option></select>
-          </label>
-          <label className={labelClass}>{t('common.gender')}
+          <label className={labelClass}>{t('common.shift')}<Input readOnly value={t(registrationShift(form.grade) === 'Morning' ? 'common.morning' : 'common.evening')} /></label>
+          <label className={labelClass}>{t('common.gender')} ({t('audit.optional')})
             <select value={form.gender} disabled={busy} onChange={event => set('gender', event.target.value)} className={selectClass}><option value="">{english('common.unknown')}</option><option value="Girl">{english('common.girls')}</option><option value="Boy">{english('common.boys')}</option></select>
           </label>
-          <label className={labelClass}>{t('profile.startDate')}<Input type="date" value={form.start} min={recordYear?.starts_on} max={recordYear ? [today, lastYearDay(recordYear)].sort()[0] : today} disabled={busy} onChange={event => set('start', event.target.value)} /></label>
+          <label className={labelClass}>{t('profile.startDate')} ({t('audit.required')})<Input aria-label={t('profile.startDate')} required type="date" value={form.start} min={recordYear?.starts_on} max={recordYear ? [today, lastYearDay(recordYear)].sort()[0] : today} disabled={busy} onChange={event => set('start', event.target.value)} /></label>
         </div>
         <p role="alert" aria-live="polite" className="min-h-5 text-sm text-bad">{error}</p>
         <div className="flex flex-wrap justify-end gap-2">
@@ -74,6 +72,7 @@ export function AddStudentDialog({service, centres, initialCentre, today, record
 
 export function EditStudentDialog({service, student, centreLabel, today, enabled, enrolEnabled, recordYear, onSaved, onClose, onDelete}: CommonProps & {student: StudentRow; centreLabel: string; today: string; /** Shows Add enrollment when the server's enrolments switch is on. */ enrolEnabled?: boolean; recordYear?: RecordYear; /** When given, a Delete button appears inside this dialog (never in the table row). */ onDelete?: () => void}) {
   const {t} = useI18n();
+  const heading = useRef<HTMLHeadingElement>(null);
   const [load, setLoad] = useState<'loading' | 'ready' | 'error'>('loading');
   const [loadError, setLoadError] = useState('');
   const [attempt, setAttempt] = useState(0);
@@ -118,28 +117,28 @@ export function EditStudentDialog({service, student, centreLabel, today, enabled
   const busy = status !== 'ready' || load !== 'ready';
   return (
     <Dialog open onOpenChange={open => { if (!open && status !== 'saving') onClose(); }}>
-      <DialogContent aria-describedby="edit-student-help" onInteractOutside={event => event.preventDefault()}>
+      <DialogContent onOpenAutoFocus={event => { event.preventDefault(); heading.current?.focus(); }} aria-describedby="edit-student-help" onInteractOutside={event => event.preventDefault()}>
         <div>
-          <DialogTitle>{t('profile.editTitle')}</DialogTitle>
+          <DialogTitle ref={heading} tabIndex={-1}>{t('profile.editTitle')}</DialogTitle>
           <DialogDescription id="edit-student-help">{t('profile.editHelp')}</DialogDescription>
         </div>
         {enabled ? null : <p role="status" className="rounded-md bg-warn-soft p-3 text-sm text-warn">{t('profile.reviewOnly')}</p>}
         <AsyncState state={load} loadingLabel={t('profile.loadingStudent')} errorMessage={loadError} onRetry={() => setAttempt(n => n + 1)} rows={3}>
           <div className="grid gap-3 sm:grid-cols-2">
-            <label className={labelClass}>{t('profile.fullName')}<Input value={form.name} disabled={busy} onChange={event => set('name', event.target.value)} /></label>
+            <label className={labelClass}>{t('profile.fullName')} ({t('audit.required')})<Input aria-label={t('profile.fullName')} required value={form.name} disabled={busy} onChange={event => set('name', event.target.value)} /></label>
             <label className={labelClass}>{t('profile.studentId')}<Input value={student.studentId} readOnly /></label>
             <label className={labelClass}>{t('common.centre')}<Input value={centreLabel} readOnly /></label>
-            <label className={labelClass}>{t('profile.currentGrade')}<select value={form.grade} disabled={busy} onChange={event => set('grade', event.target.value)} className={selectClass}>{Array.from({length: 10}, (_, i) => String(i + 1)).map(grade => <option key={grade}>{grade}</option>)}</select></label>
+            <label className={labelClass}>{t('profile.currentGrade')} ({t('audit.required')})<select aria-label={t('common.grade')} required value={form.grade} disabled={busy} onChange={event => set('grade', event.target.value)} className={selectClass}>{Array.from({length: 10}, (_, i) => String(i + 1)).map(grade => <option key={grade}>{grade}</option>)}</select></label>
             <label className={labelClass}>{t('common.shift')}<Input value={student.shift} readOnly /></label>
-            <label className={labelClass}>{t('common.gender')}
+            <label className={labelClass}>{t('common.gender')} ({t('audit.optional')})
               <select value={form.gender} disabled={busy} onChange={event => set('gender', event.target.value)} className={selectClass}><option value="">{english('common.unknown')}</option><option value="Girl">{english('common.girls')}</option><option value="Boy">{english('common.boys')}</option></select>
             </label>
-            <label className={labelClass}>{t('profile.boardPassed')}
+            <label className={labelClass}>{t('profile.boardPassed')} ({t('audit.optional')})
               <select value={form.board} disabled={busy} onChange={event => set('board', event.target.value)} className={selectClass}><option value="">{english('common.unknown')}</option><option value="true">{english('common.yes')}</option><option value="false">{english('common.no')}</option></select>
             </label>
             {current ? (
-              <label className={labelClass}>{t('profile.currentYearStatus', {year: current.label})}
-                <select value={form.status} disabled={busy} onChange={event => set('status', event.target.value)} className={selectClass}><option value="">{t('profile.selectStatus')}</option>{STATUSES.map(s => <option key={s}>{s}</option>)}</select>
+              <label className={labelClass}>{t('profile.currentYearStatus', {year: current.label})} ({t('audit.required')})
+                <select required value={form.status} disabled={busy} onChange={event => set('status', event.target.value)} className={selectClass}><option value="">{t('profile.selectStatus')}</option>{STATUSES.map(s => <option key={s}>{s}</option>)}</select>
               </label>
             ) : null}
           </div>

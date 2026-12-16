@@ -30,12 +30,17 @@ const writeCollapsed = (value: boolean) => { try { window.localStorage.setItem(M
 function Shell({backend, inviteSaved}: {backend: LiveBackend; inviteSaved: boolean}) {
   const {state, controller} = useSession();
   const {setLanguage, t} = useI18n();
-  const [route, go] = useRoute();
+  const [requestedRoute, go] = useRoute();
   const [collapsed, setCollapsed] = useState(readCollapsed);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [sampleScopeUser, setSampleScopeUser] = useState<string | null>(null);
   useEffect(() => { if (state.status !== 'ready') setSampleScopeUser(null); }, [state.status]);
   const context = state.status === 'ready' ? state.context : null;
+  // Select an allowed page before mounting it: a retained hash can belong to the previous user's role.
+  // Server authorization and session-failure handling remain authoritative and unchanged.
+  const route = context && !itemsFor(context.role, context.capabilities).some(item => item.id === requestedRoute)
+    ? 'overview' : requestedRoute;
+  useEffect(() => { if (route !== requestedRoute) go(route); }, [route, requestedRoute, go]);
   const hasSampleCentres = context?.role === 'Leadership' && context.centres.some(isSampleCentre);
   const showSamples = hasSampleCentres && sampleScopeUser === context.user_id;
   const selectedContext = useMemo(() => context ? selectCentreScope(context, showSamples) : null, [context, showSamples]);
@@ -46,17 +51,17 @@ function Shell({backend, inviteSaved}: {backend: LiveBackend; inviteSaved: boole
   if (state.status === 'loading') return <main className="mx-auto max-w-3xl p-6"><AsyncState state="loading" loadingLabel={t('session.checking')} /></main>;
   if (state.status === 'error') return <main className="mx-auto max-w-3xl p-6"><AsyncState state="error" errorMessage={t(state.messageKey)} onRetry={() => void controller.start()} /></main>;
   if (state.status === 'signed-out') return <SignIn message={state.messageKey ? t(state.messageKey) : state.message ?? (inviteSaved ? t('invite.saved') : undefined)} onSignIn={(email, password) => controller.signIn(email, password)} />;
-  const currentRoute = itemsFor(state.role, state.context.capabilities).find(r => r.id === route) ?? ROUTES.find(r => r.id === route)!;
+  const currentRoute = itemsFor(state.role, state.context.capabilities).find(r => r.id === route)!;
   const pageContext = selectedContext ?? state.context;
   return (
     <div className="relative flex h-dvh flex-col overflow-hidden">
       <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-line bg-white px-4 py-2">
-        <div className="flex items-center gap-3">
+        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
           <button type="button" aria-label={t('menu.open')} aria-expanded={mobileOpen} aria-controls="side-menu" onClick={() => setMobileOpen(true)} className="inline-flex size-11 items-center justify-center rounded-md border border-line md:hidden"><Menu aria-hidden="true" className="size-5" /></button>
-          <img src="./mass-logo.jpg" alt="MASS" className="h-14 w-auto sm:h-[4.5rem]" />
-          <strong className="text-brand-dark">{t('app.centres')}</strong>
+          <img src="./mass-logo.jpg" alt="MASS" className="h-10 w-auto shrink-0 sm:h-[4.5rem]" />
+          <strong className="min-w-0 text-sm text-brand-dark sm:text-base">{t('app.centres')}</strong>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
           <span className="text-sm font-semibold">{state.role}</span>
           {hasSampleCentres ? <label className="flex items-center gap-2 text-sm">
             <span>{t('scope.centres')}</span>

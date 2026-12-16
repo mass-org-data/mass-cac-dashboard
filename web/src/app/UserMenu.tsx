@@ -34,7 +34,7 @@ export function UserMenu({email, defaultLanguage, onSaveLanguage, onSignOut, adm
       <button type="button" aria-label={t('account.menu')} aria-expanded={open} aria-haspopup="menu" onClick={() => setOpen(value => !value)} className="inline-flex min-h-11 max-w-56 items-center gap-2 rounded-md border border-line bg-white px-3 text-sm font-semibold text-ink hover:bg-brand-soft">
         <UserRound aria-hidden="true" className="size-5 shrink-0" /><span className="truncate">{email}</span><ChevronDown aria-hidden="true" className="size-4 shrink-0" />
       </button>
-      {open ? <div role="menu" className="absolute right-0 z-50 mt-2 w-72 space-y-4 rounded-lg border border-line bg-white p-4 shadow-xl">
+      {open ? <div role="menu" className="absolute right-0 z-50 mt-2 w-72 max-w-[calc(100vw-2rem)] space-y-4 rounded-lg border border-line bg-white p-4 shadow-xl">
         <div><p className="text-xs font-semibold text-muted">{t('account.signedInAs')}</p><p className="break-all text-sm font-semibold">{email}</p></div>
         <label className="block text-sm font-semibold">{t('language.default')}
           <select value={defaultLanguage} disabled={saving} onChange={event => void save(event.target.value as Language)} className="mt-1 min-h-11 w-full rounded-md border border-line bg-white px-3 font-normal">

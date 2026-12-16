@@ -158,6 +158,7 @@ export function AnnualDonor({backend, context, role, overview: injected, tables:
     return <AsyncState state={error ? 'error' : 'loading'} errorMessage={error} onRetry={() => setRefreshKey(k => k + 1)} />;
   }
   const donorLabel = filters.donor || t(datedAssignments ? 'donor.allAssignedYear' : 'donor.allCurrent');
+  const yearLabel = year ? year.starts_on.slice(0, 4) + '–' + year.ends_before.slice(0, 4) : null;
 
   return (
     <div className="space-y-6">
@@ -168,12 +169,13 @@ export function AnnualDonor({backend, context, role, overview: injected, tables:
 
       <section aria-label={t('donor.reportCover')} className="rounded-lg border border-line bg-white p-4 shadow-sm">
         <h2 className="text-xl font-bold">{donorLabel}</h2>
+        {yearLabel && <p className="mt-1 text-sm text-muted">{t('donor.reportingYear', {year: yearLabel})}</p>}
       </section>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         <Scorecard reference="7.1" label={t('donor.selectionCentres')} value={formatCount(selected.length)} />
         <Scorecard reference="7.2" label={t('donor.studentsEnrolled')} value={reportingReport ? formatCount(reportingReport.children) : null} state={data.status === 'ready' && !reportingReport ? 'unavailable' : cardState(data)} message={msg} />
-        <Scorecard reference="7.3" label={t('donor.averageAcrossCentres')} value={centreMean.value === null ? null : formatPercent(centreMean.value)} hint={centreMean.count > 0 ? t('donor.averageAcrossCentresHint', {count: centreMean.count}) : undefined} state={centreMean.state} message={centreMean.state === 'error' ? centreMean.message : t('donor.noAttendance')} />
+        <Scorecard reference="7.3" label={t('donor.averageAcrossCentres')} value={centreMean.value === null ? null : formatPercent(centreMean.value)} hint={centreMean.count > 0 ? t('audit.centreCount', {count: centreMean.count}) : undefined} state={centreMean.state} message={centreMean.state === 'error' ? centreMean.message : t('donor.noAttendance')} />
         <Scorecard reference="7.4" label={t('overview.engagementRate')} value={learning.status === 'ready' ? formatPercent(learning.value.engagement_rate) : null} hint={learning.status === 'ready' ? learning.value.engagement_expected > 0 ? `${t('overview.engagementBasis', {present: formatCount(learning.value.engagement_present), expected: formatCount(learning.value.engagement_expected)})} ${t('overview.engagementHistory', {count: formatCount(learning.value.historical_expected ?? 0), missing: formatCount(learning.value.historical_missing ?? 0)})}` : t('overview.engagementMissing') : undefined} state={cardState(learning)} message={learning.status === 'error' ? learning.message : undefined} />
         <Scorecard reference="7.5" label={t('overview.averageScore')} value={learning.status === 'ready' && learning.value.score_mean !== null ? `${Number(learning.value.score_mean).toLocaleString(undefined, {maximumFractionDigits: 1, minimumFractionDigits: 1})} / 25` : null} hint={learning.status === 'ready' ? t('overview.scoreBasis', {count: formatCount(learning.value.score_n)}) : undefined} state={cardState(learning)} message={learning.status === 'error' ? learning.message : undefined} />
       </div>
@@ -183,9 +185,10 @@ export function AnnualDonor({backend, context, role, overview: injected, tables:
         <LineChart points={points} description={t('donor.attendanceDescription')} />
       </ChartCard>
 
-      <DataTable<Line> reference="7.7" searchLabel={t('donor.searchCentre')} caption={t('donor.centreComparison')} columns={columns} data={centreTable.rows} getRowId={r => r.id} exportName={context.capabilities?.export === true ? `MASS-annual-donor-summary-${year?.starts_on.slice(0, 4) ?? 'year'}` : undefined}
+      <DataTable<Line> reference="7.7" searchLabel={t('donor.searchCentre')} caption={t('donor.centreComparison')} columns={columns} data={centreTable.rows} getRowId={r => r.id} exportName={context.capabilities?.export === true && yearLabel ? 'MASS-annual-donor-summary-' + yearLabel.replace('–', '-') : undefined}
         state={centreTable.result.status} errorMessage={centreTable.error} emptyMessage={t('assessment.noCentres')} onRetry={centreTable.retry} server={centreTable.server} />
       {context.capabilities?.export === true ? <p className="rounded-md bg-brand-soft p-3 text-sm"><strong>{t('donor.exportLead')}</strong> {t('donor.exportBody')}</p> : null}
+      <details className="rounded-md border border-line p-3 text-sm"><summary className="min-h-11 cursor-pointer py-2 font-semibold text-brand-dark">{t('audit.methods')}</summary><p>{t('donor.averageAcrossCentresHint', {count: centreMean.count})}</p><p>{t('overview.scoreBasis', {count: formatCount(learning.status === 'ready' ? learning.value.score_n : null)})}</p><p>{t('overview.engagementHistory', {count: formatCount(learning.status === 'ready' ? learning.value.historical_expected ?? 0 : null), missing: formatCount(learning.status === 'ready' ? learning.value.historical_missing ?? 0 : null)})}</p></details>
       <p className="text-xs text-muted">{t(datedAssignments ? 'donor.yearFootnote' : 'donor.footnote')}</p>
     </div>
   );

@@ -20,7 +20,12 @@ describe('Assessment entry dialog', () => {
       saved: vi.fn(async () => new Map()),
       save: vi.fn(async () => undefined),
     } as unknown as AssessmentsService;
-    render(<EntryDialog service={service} refs={refs} year={year} centres={[{id: 'c1', label: 'Centre 01'}]} initialCentre="c1" today="2026-11-14" enabled onSaved={vi.fn()} onClose={vi.fn()} />);
+    render(<EntryDialog service={service} refs={refs} year={year} centres={[{id: 'c1', label: 'Centre 01'}]} teacher today="2026-11-14" enabled onSaved={vi.fn()} onClose={vi.fn()} />);
+    expect(screen.getByText('Centre 01')).toBeVisible();
+    expect(screen.queryByRole('combobox', {name: 'Centre / village'})).not.toBeInTheDocument();
+    expect(screen.getByRole('button', {name: 'Continue'})).toBeDisabled();
+    await user.selectOptions(screen.getByLabelText('Shift'), 'Morning');
+    await user.type(screen.getByLabelText('Assessment date'), '2026-11-14');
     await user.click(screen.getByRole('button', {name: 'Continue'}));
     const marks = await screen.findByLabelText('Marks for Asha');
     await user.type(marks, '26');
@@ -31,4 +36,17 @@ describe('Assessment entry dialog', () => {
     expect(marks.closest('tr')).toHaveClass('bg-bad-soft');
     expect(service.save).not.toHaveBeenCalled();
   });
+});
+
+it('shows immediate invalid-mark feedback only for Leadership and clears it when corrected', async () => {
+  const user = userEvent.setup();
+  const service = {roster: vi.fn(async () => [{enrolment: 'e1', child: 'c1', studentId: 'S1', name: 'Asha', grade: '4', shift: 'Morning', gender: 'Girl'}]), saved: vi.fn(async () => new Map()), save: vi.fn()} as unknown as AssessmentsService;
+  render(<EntryDialog service={service} refs={refs} year={year} centres={[{id:'c1',label:'Centre 01'}]} leadership today="2026-11-14" enabled edit={{centre:'c1',shift:'Morning',quarter:3,date:'2026-11-14'}} onSaved={vi.fn()} onClose={vi.fn()} />);
+  const marks = await screen.findByLabelText('Marks for Asha');
+  await user.type(marks, '26');
+  expect(screen.getByText('Enter a number between 0 and 25.')).toBeVisible();
+  expect(service.save).not.toHaveBeenCalled();
+  await user.clear(marks);
+  await user.type(marks, '25');
+  expect(screen.queryByText('Enter a number between 0 and 25.')).not.toBeInTheDocument();
 });
