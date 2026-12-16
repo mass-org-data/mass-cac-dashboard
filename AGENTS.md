@@ -1,5 +1,9 @@
 # MASS CAC Dashboard agent context
 
+## Morarji filter removal requested (16 December 2026)
+
+On the existing `codex/preview-comments-dec15` branch, the owner requested removing Training students only while the Morarji redesign remains on hold. The checkbox/filter state is removed and roster reads explicitly use the existing unfiltered option, retaining the authorised CAC Grade 5/year/centre scope. Existing Add CAC student and outcome-edit workflows, saved data, calculations, permissions and gates are preserved. Focused Morarji UI/service 10/10, typecheck and build passed. Publication/hosted verification follow; do not claim a staging merge or completed hosted acceptance. Record: `docs/releases/2026-12-15/PREVIEW-COMMENTS-GUIDE.md`.
+
 ## New Preview comments prepared (15 December 2026)
 
 - PR #54 was owner-approved and merged into staging at `e7ac78fa16d78caebd8726091c9bf0cc5cf3dca0`, combining all-centre student tables with removal of repeated academic-year scorecard text. Staging Vercel is Ready at that merge; the reviewed head passed frontend 127/127, React 277/277 and portable SQL. Earlier open/unmerged PR54 statements below are historical.

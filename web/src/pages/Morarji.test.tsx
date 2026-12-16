@@ -46,16 +46,15 @@ function setup(role = 'Teacher', failure?: {code: string}, writes = true, data: 
 const table = () => screen.findByRole('table',{name:'Grade 5 Morarji roster'});
 const stage = (scope: HTMLElement,name: string) => within(scope).getByRole('button',{name});
 
-it('defaults to Applied-only, searches on the server and uses the selected year UUID', async () => {
+it('shows all authorised Grade 5 students without a training filter and preserves server search and year selection', async () => {
   const user = userEvent.setup();
   const {page} = setup();
   const loaded = await table();
   expect(within(loaded).getByText('Anu')).toBeVisible();
-  expect(within(loaded).queryByText('Bina')).not.toBeInTheDocument();
+  expect(within(loaded).getByText('Bina')).toBeVisible();
   expect(within(loaded).queryByRole('columnheader',{name:/centre|school/i})).not.toBeInTheDocument();
-  expect(screen.getByRole('checkbox',{name:'Training students only'})).toBeChecked();
-  await user.click(screen.getByRole('checkbox',{name:'Training students only'}));
-  expect(await screen.findByText('Bina')).toBeVisible();
+  expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+  expect(page).toHaveBeenCalledWith('current',['one'],false,expect.objectContaining({limit:10}));
   expect(screen.getByText('Chinmay')).toBeVisible();
   await user.type(screen.getByLabelText('Search student name or ID'),'ST_2');
   await waitFor(() => expect(page).toHaveBeenLastCalledWith('current',['one'],false,expect.objectContaining({query:'ST_2',limit:10})));

@@ -22,8 +22,8 @@ const normalized = (value: Outcome): Outcome => ({
 type Draft = {row: RosterRow; value: Outcome; request: string; adding: boolean};
 const displayName = (row: RosterRow) => row.name ?? row.student_id;
 
-export function MorarjiRoster({year, yearLabel, centres, trainingOnly, onTrainingChange, service, writable, enabled, exportAllowed, refreshKey, onSaved}: {
-  year: string; yearLabel: string; centres: string[]; trainingOnly: boolean; onTrainingChange: (value: boolean) => void;
+export function MorarjiRoster({year, yearLabel, centres, service, writable, enabled, exportAllowed, refreshKey, onSaved}: {
+  year: string; yearLabel: string; centres: string[];
   service: MorarjiService; writable: ReadonlySet<string>; enabled: boolean; exportAllowed: boolean;
   refreshKey: number; onSaved: () => void;
 }) {
@@ -34,7 +34,7 @@ export function MorarjiRoster({year, yearLabel, centres, trainingOnly, onTrainin
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<'conflict' | 'save'>();
   const inFlight = useRef(false);
-  const load = useCallback((request: TableRequest) => service.page(year, centres, trainingOnly, request), [service, year, centres, trainingOnly]);
+  const load = useCallback((request: TableRequest) => service.page(year, centres, false, request), [service, year, centres]);
   const table = useServerTable({key: year, load, initialSort: 'student', refreshKey});
   const {server, busy, rows} = table;
   useEffect(() => {
@@ -97,13 +97,9 @@ export function MorarjiRoster({year, yearLabel, centres, trainingOnly, onTrainin
   return <div className="space-y-2">
     {error && !draft && <p role="alert">{t(error === 'conflict' ? 'morarji.versionConflict' : 'morarji.saveFailed')}</p>}
     <DataTable reference="6.8" caption={t('morarji.roster')} columns={columns} data={rows} getRowId={row => row.id}
-      state={table.result.status} errorMessage={table.error} emptyMessage={t(trainingOnly ? 'morarji.noTraining' : 'morarji.noRecords')}
+      state={table.result.status} errorMessage={table.error} emptyMessage={t('morarji.noRecords')}
       onRetry={table.retry} server={server} searchLabel={t('morarji.searchRoster')} exportName={exportAllowed ? 'MASS-morarji-' + yearLabel : undefined}
       headerActions={<div className="flex flex-wrap items-center gap-3">
-        <label className="inline-flex min-h-11 items-center gap-2 text-sm font-medium">
-          <input className="size-5 accent-brand" type="checkbox" checked={trainingOnly} onChange={event => onTrainingChange(event.currentTarget.checked)} />
-          {t('morarji.trainingOnly')}
-        </label>
         {enabled && centres.some(centre => writable.has(centre)) && <Button size="sm" onClick={() => setFinding(true)}>{t('morarji.addStudent')}</Button>}
       </div>} />
     <Dialog open={finding} onOpenChange={setFinding}>
