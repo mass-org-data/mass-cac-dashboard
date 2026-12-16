@@ -51,3 +51,7 @@ The owner signed in as Preview Leadership in the dedicated tab. Direct protected
 - Kannada: new guide headings/body rendered after switching language; English was restored. This is technical rendering evidence, not fluent language approval.
 
 Tracker F/G cells for rows 117–118 were updated with this scoped acceptance; existing notes and Open thread statuses were preserved. No Vercel thread action, database/Auth/configuration/gate change or hosted programme write occurred. About was left open in English with expanded navigation and no editing dialog. Staging remains `e7ac78fa16d78caebd8726091c9bf0cc5cf3dca0`, main remains `eeefb203e3cf385f04f5d34833addd3bd1553318`; no merge or Production change.
+
+## Submitted for staging review — 16 December 2026
+
+The owner explicitly approved opening a PR for all three UI changes and checking CI while leaving it open. Draft PR [#55](https://github.com/mass-org-data/mass-cac-dashboard/pull/55) targets `staging` from `codex/preview-comments-dec15`. The latest accepted functional source is `b3e2c9b`; later commits only record evidence and PR handover. GitHub PR checks and Vercel deployment status are authoritative for the current review head. Earlier no-PR statements are superseded; no merge, main or Production change is authorised or performed.
