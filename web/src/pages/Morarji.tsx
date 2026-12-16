@@ -27,7 +27,7 @@ const years = (range: {starts_on: string; ends_before: string}) => `${range.star
 
 interface CentreLine {id: string; name: string; members: number; applied: number; attended: number; passed: number}
 
-const INITIAL_FILTERS = {year: '', centre: '', trainingOnly: true};
+const INITIAL_FILTERS = {year: '', centre: ''};
 
 export function Morarji({backend, context, service: injectedService, overview: injectedOverview, tables: injectedTables}: {backend: LiveBackend; context: ProgrammeContext; service?: MorarjiService; overview?: OverviewService; tables?: TableService}) {
   const {t} = useI18n();
@@ -137,8 +137,7 @@ export function Morarji({backend, context, service: injectedService, overview: i
       {operational ? (
         <>
           <DataTable<CentreLine> reference="6.7" caption={t('morarji.byCentre')} columns={centreColumns} data={centreTable.rows} getRowId={r => r.id} exportName={context.capabilities?.export === true ? `MASS-morarji-by-centre-${yearLabel}` : undefined} state={centreTable.result.status} errorMessage={centreTable.error} emptyMessage={t('morarji.noRecords')} onRetry={centreTable.retry} server={centreTable.server} />
-          {yearId && <MorarjiRoster key={`${yearId}:${key}:${filters.trainingOnly}`} year={yearId} yearLabel={yearLabel} centres={centreIds}
-            trainingOnly={filters.trainingOnly} onTrainingChange={value => setFilters(current => ({...current, trainingOnly: value}))}
+          {yearId && <MorarjiRoster key={`${yearId}:${key}`} year={yearId} yearLabel={yearLabel} centres={centreIds}
             service={service} writable={writable} enabled={morarjiEnabled} exportAllowed={context.capabilities?.export === true}
             refreshKey={refreshKey} onSaved={afterSave} />}
         </>
