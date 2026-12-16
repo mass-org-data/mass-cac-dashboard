@@ -71,3 +71,50 @@ Fresh signed-in Leadership checks on the staging alias passed:
 The browser was left on staging About in English with expanded navigation and no editing dialog. This staging pass covers Leadership desktop display and navigation only: it does not repeat branch Add/Edit dialog checks, signed-out link checks, CO/Teacher, mobile or Kannada acceptance, and does not claim console-log inspection. Earlier branch and component evidence retains its stated scope; fluent Kannada approval remains outstanding.
 
 Only documentation is changed by this handover. Main remains `eeefb203e3cf385f04f5d34833addd3bd1553318`. Production, hosted database/data, Auth/configuration, permissions and feature gates remain untouched. Vercel thread statuses are owner-managed; separate auditor suggestions, offline entry and Morarji redesign remain deferred. No tracker changes are included in this documentation update.
+
+## PR #58 Production deployment and Leadership acceptance — 16 December 2026
+
+### Release identity and checks
+
+The owner approved bringing staging into main. PR [#58](https://github.com/mass-org-data/mass-cac-dashboard/pull/58) merged staging head `7fc02ebe54013c7e03160f5ea6fcf39e332ca030` into main at `67f4f868af63092ed45fdd1cf0130cc29705f125` at 11:16:25 UTC (16:46:25 IST). It includes the reviewed interface, attendance, reporting, auditor and guide/link changes from staging and preserves the Vercel Analytics integration already on main. Earlier no-main/no-Production statements in this record are historical snapshots superseded by this explicitly approved release.
+
+Fresh frontend and portable-sql checks passed on the combined PR merge result (Actions `49783649781`) and on main (`49783874843`). The Vercel Preview build passed. Preview Comments remained red solely for seventeen unresolved owner-managed feedback threads; no Vercel thread was resolved or reopened.
+
+The public Production domain initially still served an earlier Analytics branch build. Automatic approval review rejected a separate manual Production deployment until the owner explicitly approved deploying exactly `67f4f86` while leaving the database and held assessments untouched. The subsequent authorised deployment is Ready:
+
+- Deployment: `dpl_6dbqQu8KsAyxdgaEEuZyDULfqtJ5`.
+- Immutable URL: https://mass-cac-dashboard-jq4xjgj2z-mass-data-dashboard.vercel.app/.
+- Production alias: https://mass-cac-dashboard.vercel.app/.
+- Served `/release.json`: commit `67f4f868af63092ed45fdd1cf0130cc29705f125`, environment `production`, React UI and Supabase `pbkwpfdpdtelmvbkzgvx`.
+- The known build-time `vercel.json` dirty flag remains in release metadata.
+
+### Public and signed-in acceptance
+
+Public checks passed: the sign-in page loads, Report Issues is orange and points to the approved Google Form with `_blank` and `noopener noreferrer`, and the pictorial MASS favicon returns HTTP 200 as SVG. No form was submitted.
+
+The owner supplied a signed-in Production Leadership session. Direct checks on the public Production alias passed:
+
+- Overview: scorecards and grade/gender/shift/attendance charts loaded without service-unavailable messages. Missing scheduled-day coverage remains an explained unknown rather than an invented low-attendance value. Repeated academic-year scorecard labels are absent.
+- About: Purpose, Find the right page, Before you save and Read the figures correctly appear in order, with reporting-rule disclosures present. Report Issues retains its orange flag in collapsed navigation and its accessible new-tab label and approved destination. Expanded navigation was restored.
+- Morarji 6.8: Training students only is absent; the authorised Grade 5 roster shows 1–10 of 408, including Not recorded outcomes. Export CSV and Add CAC student remain present. No membership or outcome was saved.
+- Visits: academic-year, centre and shift filters remain, with no month filter. Annual totals and monthly/shift charts loaded; sections are 5.5 monthly chart, 5.6 shift chart, 5.7 officer table, 5.8 coverage table and 5.9 visit log after historical disclosure.
+- Administration: User and Donor Management loaded Centre names alongside Active centres; donors use the selected 2026–2027 academic year. Manage Account opened with assignment/history details, including an account with no centre assignments, and closed without changes.
+- Assessments: Start assessment entry opens with blank centre, shift and date. Continue is disabled until required selections are supplied. The form was cancelled without opening a roster or saving.
+- Attendance: the existing Classroom form loaded a roster with sixteen students and zero marks selected. Session options remain Classroom, Holiday, Monthly Meeting and Activity Day; Important Day is correctly unavailable without backend support. Save remained disabled and the form was cancelled without saving.
+
+The browser was left signed in on Production About in English, with expanded navigation and no editing dialog. These are Leadership display/navigation and no-save form checks only. They do not establish fresh Production CO/Teacher, mobile, Kannada, CSV-download, correction/deletion or console-log acceptance. Earlier Preview lifecycle evidence retains its own scope.
+
+### Pending backend support and unchanged data
+
+Read-only ledger inspection confirmed four reviewed migrations remain absent from Production:
+
+1. `20261207170408_student_reports_and_combined_events.sql`.
+2. `20261208063235_enforce_registration_grade_shift.sql`.
+3. `20261209084207_important_day_attendance.sql`.
+4. `20261214105241_all_centre_student_reports.sql`.
+
+The files are now in main, but neither merging nor deploying frontend assets installs them. Capability checks hide unsupported student-report, combined-session and Important Day functionality. Full Preview feature parity requires separate approval for Production migration deployment with activation seal, canonical ledger entries and postflight verification. No backend grade/shift-enforcement parity is claimed from this frontend release.
+
+Production's CSP still permits Preview toolbar hosts including `vercel.live`. This pre-existing configuration is unchanged between pre-release main `b5db8c8` and `67f4f86`; the strict-policy check did not pass. No security-header fix is claimed or included in this release.
+
+No database migration, programme save/correction/deletion, Auth configuration, permission grant or feature-gate change was performed during this deployment or acceptance. The separately reviewed assessment-import work is independent: the 5,245 held rows remain untouched pending clarification. Vercel thread statuses and deferred offline entry, Google OAuth and non-CAC/Morarji redesign remain unchanged. This handover records the completed release through a staging-only documentation commit; it does not authorise further main, Production or database changes.
