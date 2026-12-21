@@ -91,6 +91,10 @@ def render(plan):
         blocks.append(f'''DO $batch$ DECLARE r jsonb; oldrow jsonb; BEGIN
  FOR r IN SELECT * FROM jsonb_array_elements({data}::jsonb) LOOP
   SELECT to_jsonb(t)-ARRAY['imported_at','imported_by'] INTO oldrow FROM mass_import.{table} t WHERE id=(r->>'id')::uuid;
+  -- A NULL optional observation fingerprint keeps the legacy payload contract.
+  IF oldrow->>'visit_source_sha256' IS NULL AND NOT (r ? 'visit_source_sha256') THEN
+   oldrow:=oldrow-'visit_source_sha256';
+  END IF;
   IF FOUND THEN IF oldrow IS DISTINCT FROM r THEN RAISE EXCEPTION 'Historical visit exact retry conflict';END IF;CONTINUE;END IF;
   INSERT INTO mass_import.{table}({cols}) SELECT {cols} FROM jsonb_populate_record(NULL::mass_import.{table},r);
  END LOOP;

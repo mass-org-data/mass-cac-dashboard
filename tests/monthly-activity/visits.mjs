@@ -28,6 +28,10 @@ assert len(plan['visits'])==2 and len(plan['assignments'])==1 and len(plan['held
 assert plan['assignments'][0]['confirmed_centre_name']=='Confirmed Centre'
 assert plan['visits'][0]['remarks'] is None
 (p/'plan.sql').write_text(render(plan));(p/'plan.json').write_text(json.dumps(plan))
+s.append([datetime.date(2026,10,9),'Synthetic Cntr','Morning','New workbook evidence'])
+w.save(p/'source-v2.xlsx')
+next_plan=prepare(p/'source-v2.xlsx',review,database,b'synthetic-key')
+(p/'next.sql').write_text(render(next_plan));(p/'next.json').write_text(json.dumps(next_plan))
 review['values'][1][6]=''
 try:prepare(p/'source.xlsx',review,database,b'synthetic-key');raise AssertionError('blank review accepted')
 except ValueError:pass
@@ -37,6 +41,12 @@ except ValueError:pass
  const count=async t=>Number((await db.query(`SELECT count(*) n FROM mass_import.${t}`)).rows[0].n);
  await db.exec(sql.replace(/COMMIT;\s*$/,'ROLLBACK;'));ok(await count('historical_officer_visits')===0);ok(await count('historical_officer_assignments')===0);
  await db.exec(sql);await db.exec(sql);ok(await count('historical_officer_visits')===2);ok(await count('historical_officer_assignments')===1);
+ const originalVisits=(await db.query("SELECT jsonb_agg(to_jsonb(v) ORDER BY id) evidence FROM mass_import.historical_officer_visits v")).rows[0].evidence;
+ await db.exec(read('supabase/migrations/20261221073601_historical_visit_source_versions.sql'));
+ // Existing source evidence and legacy import retries retain their contract.
+ const migratedVisits=(await db.query("SELECT jsonb_agg(to_jsonb(v)-'visit_source_sha256' ORDER BY id) evidence FROM mass_import.historical_officer_visits v")).rows[0].evidence;
+ assert.deepEqual(migratedVisits,originalVisits);checks++;
+ await db.exec(sql);ok(await count('historical_officer_visits')===2);
  ok((await db.query('SELECT remarks FROM mass_import.historical_officer_visits ORDER BY visit_date')).rows[0].remarks===null);
  ok(Number((await db.query('SELECT count(*) n FROM mass_core.user_scope_grants')).rows[0].n)===0);
  ok(Number((await db.query('SELECT count(*) n FROM auth.users')).rows[0].n)===0);
@@ -82,5 +92,23 @@ except ValueError:pass
  await error('23514',insert({...visit,id:'30000000-0000-4000-8000-000000000001',source_sha256:'a'.repeat(64)}));
  await error('23514',insert({...visit,id:'30000000-0000-4000-8000-000000000002',visit_date:'9999-10-01',reporting_month:'9999-10-01'}));
  ok((await db.query("SELECT bool_and(relrowsecurity AND relforcerowsecurity) ok FROM pg_class WHERE oid IN('mass_import.historical_officer_assignments'::regclass,'mass_import.historical_officer_visits'::regclass)")).rows[0].ok);
+ const nextSql=read(path.join(tmp,'next.sql')),nextPlan=JSON.parse(read(path.join(tmp,'next.json')));
+ await db.exec(nextSql.slice(0,nextSql.indexOf('GRANT mass_data_importer TO'))+'RESET ROLE;COMMIT;');
+ const nextVisit=nextPlan.visits.find(v=>v.visit_date==='2026-10-09');
+ const crossVersion={...nextVisit,source_sha256:plan.files[0].sha256,visit_source_sha256:nextPlan.files[0].sha256};
+ // A newer source row cannot masquerade as the older assignment workbook.
+ await error('23514',insert({...crossVersion,visit_source_sha256:null}));
+ await error('23514',insert({...crossVersion,visit_source_sha256:'f'.repeat(64)}));
+ await error('23514',insert({...crossVersion,visit_source_sha256:'bad'}));
+ await error('23503',insert({...crossVersion,officer_id:'20000000-0000-4000-8000-000000000099'}));
+ await error('23503',insert({...crossVersion,centre_id:outside}));
+ await error('23514',insert({...crossVersion,reporting_month:'2026-11-01'}));
+ await error('23503',insert({...crossVersion,review_sha256:'a'.repeat(64)}));
+ await db.exec('BEGIN;'+insert(crossVersion)+';ROLLBACK;');ok(await count('historical_officer_visits')===2);
+ await db.exec(insert(crossVersion));ok(await count('historical_officer_visits')===3);ok(await count('historical_officer_assignments')===1);
+ await error('23505',insert(crossVersion));
+ await error('55000',"UPDATE mass_import.historical_officer_visits SET visit_source_sha256=NULL WHERE visit_source_sha256 IS NOT NULL");
+ const fingerprints=(await db.query("SELECT source_sha256,visit_source_sha256 FROM mass_import.historical_officer_visits WHERE visit_source_sha256 IS NOT NULL")).rows[0];
+ assert.equal(fingerprints.source_sha256,plan.files[0].sha256);assert.equal(fingerprints.visit_source_sha256,nextPlan.files[0].sha256);checks++;
  console.log(`PASS ${checks} historical visit checks: reviewed aliases, duplicate/date holds, rollback, exact retry, immutable evidence, source validation, no login/scope creation, scoped summaries and direct-access denial.`);
 }finally{await db.close();fs.rmSync(tmp,{recursive:true,force:true});}
