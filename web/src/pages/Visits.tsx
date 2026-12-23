@@ -183,7 +183,7 @@ export function Visits({backend, context, role, service: injected, tables: _inje
       </div>
       <div className="grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">
       <ChartCard reference="5.5" title={t('visit.monthlyChart')} subtitle={yearLabel} state={data.status} errorMessage={msg} onRetry={retry}>
-        <ColumnChart diagonalLabels axis={t('visit.visitsCompleted')} description={t('visit.monthlyChart')} items={months.map(month => {
+        <ColumnChart fillContainer diagonalLabels axis={t('visit.visitsCompleted')} description={t('visit.monthlyChart')} items={months.map(month => {
           const entries = data.status === 'ready' ? data.value.monthly.find(item => item.month === month)?.summary : undefined;
           const known = entries?.some(row => num(row.recorded_count) > 0);
           return {label: monthShort(month).replace(/^Sept$/, 'Sep'), value: known ? entries!.reduce((sum, row) => sum + (filters.shift === 'Morning' ? num(row.morning) : filters.shift === 'Evening' ? num(row.evening) : num(row.morning) + num(row.evening)), 0) : null};

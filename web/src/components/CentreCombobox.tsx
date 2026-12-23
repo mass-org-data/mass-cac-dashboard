@@ -8,12 +8,14 @@ export interface CentreOption {id: string; label: string}
  * Searchable centre lookup used by filters and write dialogs. The selected value
  * is always the centre id; labels are display-only and are never used as keys.
  */
-export function CentreCombobox({label, value, options, onChange, allLabel, disabled = false, active = false, className}: {
+export function CentreCombobox({label, value, options, onChange, allLabel, disabled = false, active = false, className, inlineOptions = false, onQueryChange}: {
   label: string;
   value: string;
   options: CentreOption[];
   onChange: (value: string) => void;
   allLabel?: string;
+  inlineOptions?: boolean;
+  onQueryChange?: () => void;
   disabled?: boolean;
   active?: boolean;
   className?: string;
@@ -44,6 +46,16 @@ export function CentreCombobox({label, value, options, onChange, allLabel, disab
     return allLabel === undefined ? rows : [{id: '', label: allLabel}, ...rows];
   }, [allLabel, options, query, selectedLabel]);
 
+  useEffect(() => {
+    if (!open) return;
+    const list = document.getElementById(listId);
+    const option = document.getElementById(`${listId}-${highlighted}`);
+    if (!list || !option) return;
+    const bounds = list.getBoundingClientRect(), item = option.getBoundingClientRect();
+    if (item.bottom > bounds.bottom) list.scrollTop += item.bottom - bounds.bottom;
+    else if (item.top < bounds.top) list.scrollTop -= bounds.top - item.top;
+  }, [open, highlighted, listId]);
+
   const choose = (id: string) => {
     onChange(id);
     setOpen(false);
@@ -51,9 +63,9 @@ export function CentreCombobox({label, value, options, onChange, allLabel, disab
   };
 
   return (
-    <label htmlFor={inputId} className={cn('relative flex min-w-40 flex-col gap-1 text-xs font-semibold text-muted', className)}>
-      {label}
-      <div ref={root} className="relative">
+    <div ref={root} className={cn('relative flex min-w-40 flex-col gap-1 text-xs font-semibold text-muted', inlineOptions && 'min-w-0', className)}>
+      <label htmlFor={inputId}>{label}</label>
+      <div className="relative">
         <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-3.5 size-4 text-muted" />
         <input
           id={inputId}
@@ -65,19 +77,20 @@ export function CentreCombobox({label, value, options, onChange, allLabel, disab
           autoComplete="off"
           disabled={disabled}
           value={query}
-          onFocus={() => { setOpen(true); setHighlighted(0); if (value === '' && allLabel !== undefined) setQuery(''); }}
-          onChange={event => { setQuery(event.target.value); setOpen(true); setHighlighted(0); }}
+          onFocus={() => { setOpen(true); setHighlighted(0); setQuery(''); }}
+          onBlur={event => { if (!root.current?.contains(event.relatedTarget as Node)) setOpen(false); }}
+          onChange={event => { setQuery(event.target.value); onQueryChange?.(); setOpen(true); setHighlighted(0); }}
           onKeyDown={event => {
-            if (event.key === 'ArrowDown') { event.preventDefault(); setOpen(true); setHighlighted(index => Math.min(matches.length - 1, index + 1)); }
+            if (event.key === 'ArrowDown') { event.preventDefault(); setOpen(true); setHighlighted(index => open ? Math.max(0, Math.min(matches.length - 1, index + 1)) : 0); }
             else if (event.key === 'ArrowUp') { event.preventDefault(); setHighlighted(index => Math.max(0, index - 1)); }
             else if (event.key === 'Enter' && open && matches[highlighted]) { event.preventDefault(); choose(matches[highlighted].id); }
-            else if (event.key === 'Escape') { setOpen(false); setQuery(selectedLabel); }
+            else if (event.key === 'Escape' && open) { event.preventDefault(); event.stopPropagation(); setOpen(false); setQuery(selectedLabel); }
           }}
           className={cn('min-h-11 w-full rounded-md border border-line bg-white py-2 pl-9 pr-9 text-sm font-normal text-ink', active && 'border-brand-dark bg-brand-soft ring-1 ring-brand-dark')}
         />
         <ChevronsUpDown aria-hidden="true" className="pointer-events-none absolute right-3 top-3.5 size-4 text-muted" />
         {open && !disabled ? (
-          <ul id={listId} role="listbox" className="absolute z-50 mt-1 max-h-64 w-full min-w-64 overflow-auto rounded-md border border-line bg-white p-1 text-sm font-normal text-ink shadow-lg">
+          <ul id={listId} role="listbox" className={cn("z-50 mt-1 max-h-64 w-full overflow-auto rounded-md border border-line bg-white p-1 text-sm font-normal text-ink shadow-lg", !inlineOptions && "absolute")}>
             {matches.length ? matches.map((option, index) => (
               <li
                 id={`${listId}-${index}`}
@@ -95,6 +108,6 @@ export function CentreCombobox({label, value, options, onChange, allLabel, disab
           </ul>
         ) : null}
       </div>
-    </label>
+    </div>
   );
 }

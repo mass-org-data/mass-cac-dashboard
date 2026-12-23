@@ -17,7 +17,7 @@ const selectClass = 'min-h-11 rounded-md border border-line bg-white px-3';
 const formatYear = (year: CatalogYear) => year.startsOn.slice(0, 4) + '–' + year.endsBefore.slice(0, 4);
 const lastDate = (endsBefore: string) => new Date(Date.parse(endsBefore) - 86400000).toISOString().slice(0, 10);
 
-export function CatalogManagement({tab, call, catalog, onSaved}: {tab: Tab; call: AdministrationCall; catalog: AdministrationCatalog; onSaved: () => void}) {
+export function CatalogManagement({tab, call, catalog, onSaved, refreshing = false}: {tab: Tab; call: AdministrationCall; catalog: AdministrationCatalog; refreshing?: boolean; onSaved: () => void}) {
   const {t} = useI18n();
   const [selectedYear, setSelectedYear] = useState('');
   const [edit, setEdit] = useState<Edit>();
@@ -86,13 +86,17 @@ export function CatalogManagement({tab, call, catalog, onSaved}: {tab: Tab; call
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (!edit || inFlight.current) return;
+    if (!edit || inFlight.current || refreshing) return;
     const row = edit.row;
     let input: Record<string, string | number>;
     if (edit.mode === 'year') input = {kind: 'year', version: 0, startsOn};
     else if (edit.mode === 'activateYear' && row && activeYear) {
       input = {kind: 'activateYear', version: row.version, target: row.id, activeYear: activeYear.id, activeVersion: activeYear.version};
     } else if (edit.mode === 'donorAssignment' && year && centre) {
+      if (!catalog.centres.some(item => item.id === centre && isActive(item)) || (donor && !catalog.donors.some(item => item.id === donor && isActive(item)))) {
+        setError('invalid');
+        return;
+      }
       input = {kind: 'donorAssignment', version: assignmentByCentre.get(centre)?.version ?? 0, target: centre, year: year.id, ...(donor ? {donor} : {})};
     } else if (edit.mode === 'name' || edit.mode === 'status') {
       const changingStatus = edit.mode === 'status';
@@ -116,7 +120,7 @@ export function CatalogManagement({tab, call, catalog, onSaved}: {tab: Tab; call
   const title = t(tab === 'centres' ? 'admin.centres' : tab === 'donors' ? 'admin.donors' : 'admin.years');
   const action = t(tab === 'centres' ? 'admin.addCentre' : tab === 'donors' ? 'admin.addDonor' : 'admin.addYear');
   const add = <Button onClick={() => open(tab === 'years' ? 'year' : 'name')}>{action}</Button>;
-  return <div className="space-y-4">
+  return <fieldset disabled={refreshing} aria-busy={refreshing} className="min-w-0 space-y-4">
     {tab !== 'years' && <label className="grid max-w-xs gap-1 text-sm">{t('donor.academicYear')}
       <select className={selectClass} value={year?.id ?? ''} onChange={event => setSelectedYear(event.currentTarget.value)}>
         {catalog.years.map(item => <option key={item.id} value={item.id}>{formatYear(item)} · {statusLabel(item)}</option>)}
@@ -153,7 +157,7 @@ export function CatalogManagement({tab, call, catalog, onSaved}: {tab: Tab; call
               </select>
             </label>
             <label className="grid gap-1 text-sm">{t('overview.donor')}
-              <select className={selectClass} value={donor} disabled={busy} onChange={event => setDonor(event.currentTarget.value)}>
+              <select className={selectClass} value={donor} disabled={busy || !centre} onChange={event => setDonor(event.currentTarget.value)}>
                 <option value="">{t('admin.noDonor')}</option>
                 {catalog.donors.filter(item => item.id === donor || isActive(item)).map(item => <option key={item.id} value={item.id} disabled={!isActive(item)}>{item.label} · {statusLabel(item)}</option>)}
               </select>
@@ -169,5 +173,5 @@ export function CatalogManagement({tab, call, catalog, onSaved}: {tab: Tab; call
         </form>
       </DialogContent>}
     </Dialog>
-  </div>;
+  </fieldset>;
 }

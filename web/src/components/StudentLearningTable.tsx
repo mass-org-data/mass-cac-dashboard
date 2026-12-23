@@ -1,3 +1,4 @@
+import {metricRowClassName} from './MetricBands';
 import {useCallback} from 'react';
 import type {Rpc} from '../session/backend';
 import {useI18n} from '../i18n/I18n';
@@ -69,7 +70,7 @@ export function StudentLearningTable({rpc, kind, centre, centres, allCentresSupp
   );
 
   return <div aria-busy={table.busy}>
-    <DataTable reference={reference} caption={caption} columns={columns} data={available ? table.rows : []} getRowId={row => row.id}
+    <DataTable reference={reference} caption={caption} columns={columns} data={available ? table.rows : []} getRowId={row => row.id} rowClassName={row => metricRowClassName(assessment ? row.max_score === 25 ? row.score : null : row.present, assessment ? 'score' : 'days')}
       state={available ? table.result.status : 'empty'} server={available ? table.server : undefined} errorMessage={table.error}
       emptyMessage={t(available ? 'studentReport.empty' : 'studentReport.selectCentre')} onRetry={table.retry} />
   </div>;

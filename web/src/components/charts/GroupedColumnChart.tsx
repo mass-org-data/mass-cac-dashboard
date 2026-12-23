@@ -1,3 +1,4 @@
+import {usePlotWidth} from './usePlotWidth';
 import {niceTicks} from './ColumnChart';
 
 export interface GroupedItem {label: string; values: Array<number | null>}
@@ -7,10 +8,13 @@ const COLOURS = ['var(--color-muted)', 'var(--color-brand)', 'var(--color-accent
  *  Unknown values draw no bar and read "not recorded". A legend names each series by colour. */
 export function GroupedColumnChart({items, series, axis, description, compact = false}: {items: GroupedItem[]; series: string[]; axis: string; description: string; compact?: boolean}) {
   const {top, ticks} = niceTicks(Math.max(0, ...items.flatMap(item => item.values.map(v => v ?? 0))));
-  const groupWidth = compact ? 112 : 96, left = 44, right = 12, plot = compact ? 85 : 170;
+  const container = usePlotWidth();
+  const left = 44, right = 12, plot = compact ? 85 : 170;
   const baseline = plot + 44, height = baseline + (compact ? 35 : 62);
-  const width = Math.max(380, left + right + groupWidth * Math.max(1, items.length));
-  const barWidth = Math.min(18, (groupWidth - 16) / Math.max(1, series.length));
+  const valueWidth = Math.max(24, ...items.flatMap(item => item.values.map(value => String(value ?? "—").length * 8 + 4)));
+  const width = Math.max(container.width, left + right + (valueWidth * series.length + 16) * Math.max(1, items.length));
+  const groupWidth = (width - left - right) / Math.max(1, items.length);
+  const barWidth = Math.min(36, (groupWidth - 16) / Math.max(1, series.length));
   const summary = items.map(item => `${item.label}: ${series.map((name, i) => `${name} ${item.values[i] ?? 'not recorded'}`).join(', ')}`).join('; ');
   return (
     <figure className="m-0">
@@ -18,8 +22,8 @@ export function GroupedColumnChart({items, series, axis, description, compact = 
       <ul aria-hidden="true" className="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
         {series.map((name, i) => <li key={name} className="flex items-center gap-1"><span className="inline-block size-3 rounded-sm" style={{background: COLOURS[i % COLOURS.length]}} />{name}</li>)}
       </ul>
-      <div className="overflow-x-auto">
-        <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`${description}. ${axis}. ${summary}`} style={{minWidth: Math.min(width, 380)}} className="h-auto w-full">
+      <div ref={container.ref} className="max-w-full overflow-x-auto">
+        <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`${description}. ${axis}. ${summary}`} style={{minWidth: width}} className="h-auto w-full">
           {ticks.map(tick => {
             const y = baseline - (tick / top) * plot;
             return <g key={tick}><line x1={left} y1={y} x2={width - right} y2={y} stroke="var(--color-line)" /><text x={left - 8} y={y + 4} textAnchor="end" fontSize="13" fill="var(--color-muted)">{tick}</text></g>;

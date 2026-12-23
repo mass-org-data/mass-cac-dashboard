@@ -14,17 +14,19 @@ export function AdminPage({call, actor, centres}: {call?: AdministrationCall; ac
   const [tab, setTab] = useState<AdminTab>('users');
   const [catalog, setCatalog] = useState<AdministrationCatalog>();
   const [loadFailed, setLoadFailed] = useState(false);
+  const [catalogLoading, setCatalogLoading] = useState(true);
   const [revision, setRevision] = useState(0);
   const id = useId();
   const tabNodes = useRef<Array<HTMLButtonElement | null>>([]);
-  const reload = () => setRevision(value => value + 1);
+  const reload = () => { setCatalogLoading(true); setRevision(value => value + 1); };
   useEffect(() => {
     if (!call) return;
     let current = true;
     setLoadFailed(false);
+    setCatalogLoading(true);
     void call<AdministrationCatalog>({action: 'catalog'}).then(result => {
       if (current) setCatalog(result);
-    }).catch(() => { if (current) setLoadFailed(true); });
+    }).catch(() => { if (current) setLoadFailed(true); }).finally(() => { if (current) setCatalogLoading(false); });
     return () => { current = false; };
   }, [call, revision]);
   function navigate(event: KeyboardEvent, index: number) {
@@ -49,7 +51,7 @@ export function AdminPage({call, actor, centres}: {call?: AdministrationCall; ac
       {tab === item && (item === 'users'
         ? <UserAdministration call={call} actor={actor} onChanged={reload} centres={(catalog?.centres ?? centres).filter(centre => centre.status !== 'Inactive')} />
         : call && catalog && !loadFailed
-          ? <CatalogManagement key={item} tab={item} call={call} catalog={catalog} onSaved={reload} />
+          ? <CatalogManagement key={item} tab={item} call={call} catalog={catalog} refreshing={catalogLoading} onSaved={reload} />
           : <AsyncState state={loadFailed || !call ? 'error' : 'loading'} errorMessage={t('admin.unavailable')} onRetry={reload} />)}
     </div>)}
   </div>;
