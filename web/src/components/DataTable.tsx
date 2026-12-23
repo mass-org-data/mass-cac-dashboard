@@ -44,6 +44,8 @@ export interface DataTableProps<T> {
   /** Accessible table name, also the title shown above the table. */
   caption: string;
   getRowId: (row: T) => string;
+  /** Optional data-driven styling for the entire body row; missing values keep striping. */
+  rowClassName?: (row: T) => string | undefined;
   /** Base name of the exported file, without extension. */
   exportName?: string;
   state?: LoadState;
@@ -87,7 +89,7 @@ const sortValues: SortingFn<unknown> = (a, b, columnId) => {
 
 const asCsv = (value: string | number | null | undefined): CsvValue => (value === undefined ? null : value);
 
-export function DataTable<T>({columns, data, caption, getRowId, exportName, state = 'ready', errorMessage, emptyMessage, onRetry, reference, headerActions, searchLabel, server}: DataTableProps<T>) {
+export function DataTable<T>({columns, data, caption, getRowId, exportName, state = 'ready', errorMessage, emptyMessage, onRetry, reference, headerActions, searchLabel, server, rowClassName}: DataTableProps<T>) {
   const {t} = useI18n();
   const searchId = useId();
   const captionId = useId();
@@ -195,10 +197,10 @@ export function DataTable<T>({columns, data, caption, getRowId, exportName, stat
           </thead>
           <tbody>
             {table.getRowModel().rows.map(row => (
-              <tr key={row.id} className="odd:bg-white even:bg-paper">
+              <tr key={row.id} className={cn('odd:bg-white even:bg-paper', rowClassName?.(row.original))}>
                 {row.getVisibleCells().map(cell => {
                   const numeric = Boolean((cell.column.columnDef.meta as {numeric?: boolean} | undefined)?.numeric);
-                  return <td key={cell.id} className={cn('border-b border-line px-3 py-2', numeric && 'text-right tabular-nums')}>{flexRender(cell.column.columnDef.cell, cell.getContext())}</td>;
+                  return <td key={cell.id} className={cn('border-b border-line px-3 py-2 text-inherit', numeric && 'text-right tabular-nums')}>{flexRender(cell.column.columnDef.cell, cell.getContext())}</td>;
                 })}
               </tr>
             ))}

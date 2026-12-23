@@ -1,3 +1,4 @@
+import {metricRowClassName} from '../components/MetricBands';
 import {useEffect, useMemo, useRef, useState} from 'react';
 import {Button} from '../components/ui/button';
 import {Dialog, DialogContent, DialogDescription, DialogTitle} from '../components/ui/dialog';
@@ -95,7 +96,7 @@ export function EntryDialog({service, refs, year, centres, teacher = false, lead
           <>
             <div className="grid gap-3 sm:grid-cols-3">
               {teacher ? <div className="text-sm"><span className="block font-semibold">{t('assessment.centreVillage')}</span>{assigned?.label ?? <p role="status">{t('assessment.assignedCentreRequired')}</p>}</div>
-                : <CentreCombobox label={t('assessment.centreVillage')} value={centre} options={centres} onChange={setCentre} />}
+                : <CentreCombobox inlineOptions onQueryChange={() => setCentre('')} label={t('assessment.centreVillage')} value={centre} options={centres} onChange={setCentre} />}
               <label className="flex flex-col gap-1 text-xs font-semibold text-muted">{t('common.shift')}
                 <select value={shift} onChange={event => setShift(event.target.value)} className="min-h-11 rounded-md border border-line bg-white px-2 text-sm font-normal text-ink"><option value="">{t('assessment.selectShift')}</option><option value="Morning">{english('common.morning')}</option><option value="Evening">{english('common.evening')}</option></select>
               </label>
@@ -119,7 +120,7 @@ export function EntryDialog({service, refs, year, centres, teacher = false, lead
                     </tr></thead>
                     <tbody>
                       {shown.map(s => (
-                        <tr key={s.enrolment} className={invalidEnrolment === s.enrolment ? 'bg-bad-soft' : 'odd:bg-white even:bg-paper'}>
+                        <tr key={s.enrolment} className={invalidEnrolment === s.enrolment ? 'bg-bad-soft' : `odd:bg-white even:bg-paper ${metricRowClassName(entered[s.enrolment]?.trim() ? Number(entered[s.enrolment]) : null) ?? ''}`}>
                           <td className="border-b border-line px-3 py-1">{s.grade}</td>
                           <td className="border-b border-line px-3 py-1">{s.name || t('common.nameMissing')}</td>
                           <td className="border-b border-line px-3 py-1">{s.gender ?? t('common.unknown')}</td>

@@ -12,6 +12,31 @@ const refs: References = {
   assessment_definitions: [{id: 'd3', period_id: 'p3', max_score: 25}],
 };
 
+it.each(['Leadership', 'Cluster Officer'])('requires an explicit valid centre after a new search for %s', async role => {
+  const user = userEvent.setup();
+  const service = {roster: vi.fn(async () => []), saved: vi.fn(async () => new Map())} as unknown as AssessmentsService;
+  render(<EntryDialog service={service} refs={refs} year={year} centres={[{id: 'c1', label: 'Centre One'}, {id: 'c2', label: 'Centre Two'}]} leadership={role === 'Leadership'} today="2026-11-14" enabled onSaved={vi.fn()} onClose={vi.fn()} />);
+  const lookup = screen.getByRole('combobox', {name: 'Centre / village'});
+  await user.click(lookup);
+  await user.type(lookup, 'one');
+  await user.click(screen.getByRole('option', {name: 'Centre One'}));
+  await user.selectOptions(screen.getByLabelText('Shift'), 'Morning');
+  await user.type(screen.getByLabelText('Assessment date'), '2026-11-14');
+  expect(screen.getByRole('button', {name: 'Continue'})).toBeEnabled();
+  await user.click(lookup);
+  await user.type(lookup, 'missing');
+  expect(screen.getByText('No matching centres')).toBeVisible();
+  expect(screen.getByRole('button', {name: 'Continue'})).toBeDisabled();
+  expect(service.roster).not.toHaveBeenCalled();
+  await user.clear(lookup);
+  await user.type(lookup, 'two');
+  await user.keyboard('{Enter}');
+  expect(lookup).toHaveValue('Centre Two');
+  await user.click(screen.getByRole('button', {name: 'Continue'}));
+  expect(service.roster).toHaveBeenCalledWith('c2', '2026-11-14');
+  expect(service.roster).not.toHaveBeenCalledWith('c1', expect.anything());
+});
+
 describe('Assessment entry dialog', () => {
   it('highlights the student row containing an invalid mark', async () => {
     const user = userEvent.setup();
@@ -49,4 +74,9 @@ it('shows immediate invalid-mark feedback only for Leadership and clears it when
   await user.clear(marks);
   await user.type(marks, '25');
   expect(screen.queryByText('Enter a number between 0 and 25.')).not.toBeInTheDocument();
+  expect(marks.closest('tr')).toHaveClass('text-green-950');
+  await user.clear(marks);
+  expect(marks.closest('tr')).toHaveClass('odd:bg-white');
+  await user.type(marks, '0');
+  expect(marks.closest('tr')).toHaveClass('text-red-700');
 });

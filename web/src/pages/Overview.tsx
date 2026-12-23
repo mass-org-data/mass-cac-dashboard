@@ -1,3 +1,4 @@
+import {metricRowClassName} from '../components/MetricBands';
 import {HistoricalReports} from '../components/HistoricalReports';
 import {useCallback, useEffect, useMemo, useState} from 'react';
 import {AsyncState, type LoadState} from '../components/AsyncState';
@@ -204,7 +205,7 @@ export function Overview({backend, context, role, service: injected, tables: inj
         </ChartCard>
 
         <DataTable<CentreRow>
-          reference="1.14" caption={t('overview.centreComparison')} columns={columns} data={centreTable.rows} getRowId={row => row.centre_id}
+          reference="1.14" caption={t('overview.centreComparison')} columns={columns} data={centreTable.rows} getRowId={row => row.centre_id} rowClassName={row => metricRowClassName(row.annual_score_mean == null ? null : Number(row.annual_score_mean))}
           exportName={context.capabilities?.export === true ? `MASS-centre-comparison-${month}` : undefined} state={centreTable.result.status} server={centreTable.server}
           errorMessage={centreTable.error} emptyMessage={t('overview.noCentres')} onRetry={centreTable.retry}
         />
