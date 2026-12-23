@@ -1,3 +1,4 @@
+import {MetricValue} from '../components/MetricValue';
 import {useCallback, useEffect, useMemo, useState} from 'react';
 import {AsyncState, type LoadState} from '../components/AsyncState';
 import {ChartCard} from '../components/ChartCard';
@@ -125,7 +126,7 @@ export function AnnualDonor({backend, context, role, overview: injected, tables:
     {id: 'days', header: t('donor.recordedDaysColumn'), value: r => r.recorded_days ?? null, numeric: true},
     {id: 'percentage', header: t('donor.overallAttendance'), value: r => (r.percentage === null ? null : Number(r.percentage.toFixed(1))), numeric: true, cell: r => (r.percentage === null ? t('common.unknown') : formatPercent(r.percentage))},
     {id: 'engagement', header: t('overview.engagementRate'), value: r => r.engagement_rate ?? null, numeric: true, sortable: false, cell: r => r.engagement_rate === null || r.engagement_rate === undefined ? t('common.unknown') : formatPercent(r.engagement_rate)},
-    {id: 'score', header: t('overview.averageScore'), value: r => r.score_mean ?? null, numeric: true, sortable: false, cell: r => r.score_mean === null || r.score_mean === undefined ? t('common.unknown') : `${Number(r.score_mean).toLocaleString(undefined, {maximumFractionDigits: 1, minimumFractionDigits: 1})} / 25`},
+    {id: 'score', header: t('overview.averageScore'), value: r => r.score_mean ?? null, numeric: true, sortable: false, cell: r => <MetricValue value={r.score_mean == null ? null : Number(r.score_mean)}>{r.score_mean === null || r.score_mean === undefined ? t('common.unknown') : `${Number(r.score_mean).toLocaleString(undefined, {maximumFractionDigits: 1, minimumFractionDigits: 1})} / 25`}</MetricValue>},
   ], [t]);
   const tableContext = useMemo(() => ({year: year?.id ?? '', today}), [year?.id, today]);
   const loadCentres = useCallback(async (request: TableRequest) => {

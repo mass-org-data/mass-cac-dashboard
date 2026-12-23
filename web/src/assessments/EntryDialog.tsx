@@ -95,7 +95,7 @@ export function EntryDialog({service, refs, year, centres, teacher = false, lead
           <>
             <div className="grid gap-3 sm:grid-cols-3">
               {teacher ? <div className="text-sm"><span className="block font-semibold">{t('assessment.centreVillage')}</span>{assigned?.label ?? <p role="status">{t('assessment.assignedCentreRequired')}</p>}</div>
-                : <CentreCombobox label={t('assessment.centreVillage')} value={centre} options={centres} onChange={setCentre} />}
+                : <CentreCombobox inlineOptions onQueryChange={() => setCentre('')} label={t('assessment.centreVillage')} value={centre} options={centres} onChange={setCentre} />}
               <label className="flex flex-col gap-1 text-xs font-semibold text-muted">{t('common.shift')}
                 <select value={shift} onChange={event => setShift(event.target.value)} className="min-h-11 rounded-md border border-line bg-white px-2 text-sm font-normal text-ink"><option value="">{t('assessment.selectShift')}</option><option value="Morning">{english('common.morning')}</option><option value="Evening">{english('common.evening')}</option></select>
               </label>

@@ -140,9 +140,9 @@ export function RegisterDialog({teacher = false, service, capabilities, centres,
 
         <p className="shrink-0 rounded-md bg-brand-soft p-2 text-sm font-semibold">{[centres.find(c => c.id === state.centre)?.label, t(state.sessionType === 'Classroom' ? 'register.classroom' : state.sessionType === 'Holiday' ? 'register.holiday' : state.sessionType === 'Monthly Meeting' ? 'register.monthlyMeeting' : state.sessionType === 'Important Day' ? 'register.importantDay' : 'register.activityDay'), state.shift === 'Both shifts' ? t('common.bothShifts') : state.shift, state.date].join(' · ')}</p>
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pr-1">
-        <div className="grid gap-3 sm:grid-cols-2">
-          <label className="flex flex-col gap-1 text-xs font-semibold text-muted">{t('register.sessionType')}
-            <select value={state.sessionType} disabled={busy || sessionLocked} onChange={event => changeSession(event.target.value as SessionType)} className="min-h-11 rounded-md border border-line bg-white px-2 text-sm font-normal text-ink">
+        <div className="grid grid-cols-2 items-start gap-3">
+          <label className="col-span-2 flex min-w-0 flex-col gap-1 text-xs font-semibold text-muted sm:col-span-1">{t('register.sessionType')}
+            <select value={state.sessionType} disabled={busy || sessionLocked} onChange={event => changeSession(event.target.value as SessionType)} className="min-h-11 min-w-0 w-full rounded-md border border-line bg-white px-2 text-sm font-normal text-ink">
               <option value="Classroom">{t('register.classroom')}</option>
               <option value="Holiday" disabled={!capabilities.session_entry || state.recorded > 0}>{t('register.holiday')}</option>
               <option value="Monthly Meeting" disabled={!capabilities.student_sessions}>{t('register.monthlyMeeting')}</option>
@@ -150,21 +150,21 @@ export function RegisterDialog({teacher = false, service, capabilities, centres,
               <option value="Activity Day" disabled={!capabilities.student_sessions}>{t('register.activityDay')}</option>
             </select>
           </label>
-          {important ? <label className="flex flex-col gap-1 text-xs font-semibold text-muted">{t('register.celebrationName')}<Input maxLength={120} required value={state.celebrationName} disabled={busy} onChange={event => setState(s => ({...s, celebrationName: event.target.value}))} /></label> : null}
-          {state.sessionType === 'Activity Day' ? <label className="flex flex-col gap-1 text-xs font-semibold text-muted">{t('register.activityType')}
-            <select value={state.activitySubtype} disabled={busy || sessionLocked} onChange={event => changeSession('Activity Day', event.target.value as ActivitySubtype)} className="min-h-11 rounded-md border border-line bg-white px-2 text-sm font-normal text-ink">
+          {important ? <label className="col-span-2 flex min-w-0 flex-col gap-1 text-xs font-semibold text-muted sm:col-span-1">{t('register.celebrationName')}<Input maxLength={120} required value={state.celebrationName} disabled={busy} onChange={event => setState(s => ({...s, celebrationName: event.target.value}))} /></label> : null}
+          {state.sessionType === 'Activity Day' ? <label className="col-span-2 flex min-w-0 flex-col gap-1 text-xs font-semibold text-muted sm:col-span-1">{t('register.activityType')}
+            <select value={state.activitySubtype} disabled={busy || sessionLocked} onChange={event => changeSession('Activity Day', event.target.value as ActivitySubtype)} className="min-h-11 min-w-0 w-full rounded-md border border-line bg-white px-2 text-sm font-normal text-ink">
               {ACTIVITY_SUBTYPES.map(value => <option key={value} value={value}>{value}</option>)}
             </select>
           </label> : null}
-          {teacher ? <div className="text-sm"><span className="block text-xs font-semibold text-muted">{t('common.centre')}</span><p className="py-3 font-semibold">{centres.find(c => c.id === state.centre)?.label}</p></div> : <CentreCombobox label={t('common.centre')} value={state.centre} options={centres} disabled={busy || single} onChange={value => changeContext('centre', value)} />}
-          <label className="flex flex-col gap-1 text-xs font-semibold text-muted">{t('common.shift')}
-            <select value={state.shift} disabled={busy || important} onChange={event => changeContext('shift', event.target.value)} className="min-h-11 rounded-md border border-line bg-white px-2 text-sm font-normal text-ink">
+          {teacher ? <div className="col-span-2 min-w-0 text-sm sm:col-span-1"><span className="block text-xs font-semibold text-muted">{t('common.centre')}</span><p className="py-3 font-semibold">{centres.find(c => c.id === state.centre)?.label}</p></div> : <CentreCombobox inlineOptions className="col-span-2 sm:col-span-1" label={t('common.centre')} value={state.centre} options={centres} disabled={busy || single} onChange={value => changeContext('centre', value)} />}
+          <label className="flex min-w-0 flex-col gap-1 text-xs font-semibold text-muted">{t('common.shift')}
+            <select value={state.shift} disabled={busy || important} onChange={event => changeContext('shift', event.target.value)} className="min-h-11 min-w-0 w-full rounded-md border border-line bg-white px-2 text-sm font-normal text-ink">
               {studentSession && (capabilities.combined_student_sessions || important) && !sessionChanged(state) ? <option value="Both shifts">{t('common.bothShifts')}</option> : null}
               <option value="Morning">{english('common.morning')}</option><option value="Evening">{english('common.evening')}</option>
             </select>
           </label>
-          <label className="flex flex-col gap-1 text-xs font-semibold text-muted">{t('common.date')}
-            <Input type="date" value={state.date} min={recordYear && !state.recorded ? recordYear.starts_on : undefined} max={recordYear && !state.recorded ? [today, lastYearDay(recordYear)].sort()[0] : today} disabled={busy} required onChange={event => event.target.value && changeContext('date', event.target.value)} />
+          <label className="flex min-w-0 flex-col gap-1 text-xs font-semibold text-muted">{t('common.date')}
+            <Input className="min-w-0 max-w-full px-1 sm:px-3" type="date" value={state.date} min={recordYear && !state.recorded ? recordYear.starts_on : undefined} max={recordYear && !state.recorded ? [today, lastYearDay(recordYear)].sort()[0] : today} disabled={busy} required onChange={event => event.target.value && changeContext('date', event.target.value)} />
           </label>
         </div>
 
@@ -186,15 +186,15 @@ export function RegisterDialog({teacher = false, service, capabilities, centres,
                 </div>
                 <div className="max-h-[40vh] overflow-auto rounded-md border border-line">
                   <table aria-label={t('register.studentsToMark')} className="w-full border-collapse text-sm">
-                    <thead><tr><th scope="col" className="sticky top-0 bg-brand-soft px-3 py-2 text-left">{t('common.student')}</th><th scope="col" className="sticky top-0 bg-brand-soft px-3 py-2 text-left">{t('common.grade')}</th>{combined ? <th scope="col" className="sticky top-0 bg-brand-soft px-3 py-2 text-left">{t('common.shift')}</th> : null}<th scope="col" className="sticky top-0 bg-brand-soft px-3 py-2 text-left">{t('register.attendance')}</th></tr></thead>
+                    <thead><tr><th scope="col" className="sticky top-0 bg-brand-soft px-2 py-2 text-left sm:px-3">{t('common.student')}</th><th scope="col" className="sticky top-0 bg-brand-soft px-2 py-2 text-left sm:px-3">{t('common.grade')}</th>{combined ? <th scope="col" className="sticky top-0 bg-brand-soft px-2 py-2 text-left sm:px-3">{t('common.shift')}</th> : null}<th scope="col" className="sticky top-0 bg-brand-soft px-2 py-2 text-left sm:px-3">{t('register.attendance')}</th></tr></thead>
                     <tbody>
                       {state.roster.map(student => (
                         <tr key={student.id} className="odd:bg-white even:bg-paper">
-                          <td className="border-b border-line px-3 py-1">{student.name || t('common.nameMissing')}</td>
-                          <td className="border-b border-line px-3 py-1">{student.grade}</td>
-                          {combined ? <td className="border-b border-line px-3 py-1">{t(student.shift === 'Morning' ? 'common.morning' : 'common.evening')}</td> : null}
-                          <td className="border-b border-line px-3 py-1">
-                            <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t('register.attendanceFor', {student: student.name || t('common.student')})}>
+                          <td className="border-b border-line px-2 py-1 sm:px-3">{student.name || t('common.nameMissing')}</td>
+                          <td className="border-b border-line px-2 py-1 sm:px-3">{student.grade}</td>
+                          {combined ? <td className="border-b border-line px-2 py-1 sm:px-3">{t(student.shift === 'Morning' ? 'common.morning' : 'common.evening')}</td> : null}
+                          <td className="border-b border-line px-2 py-1 sm:px-3">
+                            <div className="flex min-w-24 flex-wrap items-center gap-2" role="group" aria-label={t('register.attendanceFor', {student: student.name || t('common.student')})}>
                               {(['P', 'A'] as Code[]).map(code => (
                                 <button key={code} type="button" disabled={busy || (existingOnly && !Object.hasOwn(state.saved, student.id))} aria-pressed={state.draft[student.id] === code} aria-label={`${t(code === 'P' ? 'register.present' : 'register.absent')}: ${student.name || t('common.student')}`} onClick={() => mark(student.id, code)}
                                   className={cn('min-h-11 min-w-11 rounded-md border px-3 font-semibold', code === 'P' ? 'border-ok bg-ok-soft text-ok' : 'border-bad bg-bad-soft text-bad', state.draft[student.id] === code && (code === 'P' ? 'bg-ok text-white' : 'bg-bad text-white'))}>{code}</button>
@@ -212,12 +212,12 @@ export function RegisterDialog({teacher = false, service, capabilities, centres,
           </AsyncState>
         )}
 
-        {important ? <p role="note" className="text-sm text-muted">{t('register.importantHelp')}</p> : <label className="flex flex-col gap-1 text-xs font-semibold text-muted">{t('common.notes')}
+        {important ? <p role="note" className="text-sm text-muted">{t('register.importantHelp')}</p> : <label className="flex min-w-0 flex-col gap-1 text-xs font-semibold text-muted">{t('common.notes')}
           <textarea value={state.notes} disabled={busy} onChange={event => setState(s => ({...s, notes: event.target.value}))} rows={2} className="rounded-md border border-line bg-white px-3 py-2 text-sm font-normal text-ink" />
         </label>}
 
         {state.recorded > 0 && !holiday ? (
-          <label className="flex flex-col gap-1 text-xs font-semibold text-muted">{t('register.reasonCorrection')}
+          <label className="flex min-w-0 flex-col gap-1 text-xs font-semibold text-muted">{t('register.reasonCorrection')}
             <Input value={state.reason} disabled={busy} onChange={event => setState(s => ({...s, reason: event.target.value}))} placeholder={sessionChanged(state) ? t('register.reasonSessionChangePlaceholder') : t('register.reasonCorrectionPlaceholder')} />
           </label>
         ) : null}
@@ -240,7 +240,7 @@ export function RegisterDialog({teacher = false, service, capabilities, centres,
             <DialogTitle>{t('register.deleteTitle')}</DialogTitle>
             <DialogDescription id="delete-register-description">{t('register.deleteHelp', {count: state.recorded})}</DialogDescription>
           </div>
-          <label className="flex flex-col gap-1 text-xs font-semibold text-muted">{t('register.reasonDeletion')}
+          <label className="flex min-w-0 flex-col gap-1 text-xs font-semibold text-muted">{t('register.reasonDeletion')}
             <Input value={state.reason} disabled={busy} onChange={event => setState(s => ({...s, reason: event.target.value}))} placeholder={t('register.reasonDeletionPlaceholder')} />
           </label>
           <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1 size-5 shrink-0" checked={state.confirmDelete} disabled={busy} onChange={event => setState(s => ({...s, confirmDelete: event.target.checked}))} />{t('register.confirmDelete')}</label>

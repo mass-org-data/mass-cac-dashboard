@@ -2,6 +2,7 @@ import {render, screen, waitFor, within} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {expect, it, vi} from 'vitest';
 import {AdminPage} from './AdminPage';
+import {CatalogManagement} from './CatalogManagement';
 import type {AdministrationCall, AdministrationCatalog} from './contracts';
 import {I18nProvider} from '../i18n/I18n';
 import {violations} from '../test/axe';
@@ -24,6 +25,74 @@ const setup = (language: 'en' | 'kn' = 'en') => {
   </I18nProvider>);
   return {...view, call};
 };
+
+it('rejects a donor that becomes inactive while the assignment dialog is open', async () => {
+  const user = userEvent.setup();
+  const call = vi.fn(async () => ({state:'complete'}));
+  const current = structuredClone(catalog);
+  current.donors.push({id:'d3',label:'New Sponsor',version:1,status:'Active'});
+  const props = {tab:'donors' as const, call:call as AdministrationCall, onSaved:vi.fn()};
+  const view = render(<CatalogManagement {...props} catalog={current} />);
+  await user.click(screen.getByRole('button',{name:'Manage donor assignment'}));
+  const dialog = screen.getByRole('dialog');
+  await user.selectOptions(within(dialog).getByLabelText('Centre'),'c1');
+  await user.selectOptions(within(dialog).getByLabelText('Donor'),'d3');
+  const updated = structuredClone(current);
+  updated.donors.find(d => d.id === 'd3')!.status = 'Inactive';
+  view.rerender(<CatalogManagement {...props} catalog={updated} />);
+  await user.click(within(dialog).getByRole('button',{name:'Confirm change'}));
+  expect(within(dialog).getByRole('alert')).toHaveTextContent('Check the account, role, and assignment details');
+  expect(call).not.toHaveBeenCalled();
+});
+
+it('saves, reloads, reopens and clears one year-specific donor assignment without duplicating it', async () => {
+  const user = userEvent.setup();
+  const stored = structuredClone(catalog);
+  stored.donors.push({id: 'd3', label: 'New Sponsor', version: 1, status: 'Active'});
+  const writes: Record<string, string | number>[] = [];
+  let releaseReload: (() => void) | undefined;
+  const call = vi.fn(async (input: Record<string, string | number>) => {
+    if (input.action === 'catalog') {
+      if (writes.length === 1) await new Promise<void>(resolve => { releaseReload = resolve; });
+      return structuredClone(stored);
+    }
+    if (input.action === 'directory') return {users: [], more: false};
+    writes.push(input);
+    const assignment = stored.assignments.find(a => a.centre === input.target && a.year === input.year)!;
+    expect(input.version).toBe(assignment.version);
+    assignment.donor = input.donor as string ?? null;
+    assignment.version++;
+    return {state: 'complete'};
+  });
+  render(<AdminPage call={call as AdministrationCall} actor="lead" centres={[]} />);
+  await user.click(screen.getByRole('tab', {name: 'Donor Management'}));
+  const manage = await screen.findByRole('button', {name: 'Manage donor assignment'});
+  await user.click(manage);
+  let dialog = screen.getByRole('dialog');
+  expect(within(dialog).getByLabelText('Donor')).toBeDisabled();
+  expect(within(dialog).getByRole('button', {name: 'Confirm change'})).toBeDisabled();
+  await user.selectOptions(within(dialog).getByLabelText('Centre'), 'c1');
+  expect(within(dialog).getByLabelText('Donor')).toHaveValue('d1');
+  expect(within(dialog).queryByRole('option', {name: /Historical Sponsor/})).toBeNull();
+  await user.selectOptions(within(dialog).getByLabelText('Donor'), 'd3');
+  await user.dblClick(within(dialog).getByRole('button', {name: 'Confirm change'}));
+  await waitFor(() => expect(writes).toHaveLength(1));
+  expect(manage).toBeDisabled(); // do not reopen using the stale catalog version
+  await waitFor(() => expect(releaseReload).toBeDefined());
+  releaseReload!();
+  await waitFor(() => expect(manage).toBeEnabled());
+  await user.click(manage);
+  dialog = screen.getByRole('dialog');
+  await user.selectOptions(within(dialog).getByLabelText('Centre'), 'c1');
+  expect(within(dialog).getByLabelText('Donor')).toHaveValue('d3');
+  expect(within(dialog).getByRole('button', {name: 'Confirm change'})).toBeDisabled();
+  await user.selectOptions(within(dialog).getByLabelText('Donor'), '');
+  await user.click(within(dialog).getByRole('button', {name: 'Confirm change'}));
+  await waitFor(() => expect(writes).toHaveLength(2));
+  expect(writes[1]).not.toHaveProperty('donor');
+  expect(stored.assignments.filter(a => a.centre === 'c1' && a.year === 'y2')).toEqual([{centre:'c1', year:'y2', donor:null, version:3}]);
+  expect(stored.assignments.find(a => a.year === 'y1')?.donor).toBe('d2');
+});
 
 it('supports keyboard navigation, historical donor assignments, and audited centre deactivation', async () => {
   const user = userEvent.setup();

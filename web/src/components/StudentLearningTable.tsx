@@ -1,3 +1,4 @@
+import {MetricValue} from './MetricValue';
 import {useCallback} from 'react';
 import type {Rpc} from '../session/backend';
 import {useI18n} from '../i18n/I18n';
@@ -60,10 +61,10 @@ export function StudentLearningTable({rpc, kind, centre, centres, allCentresSupp
   ];
   if (assessment) columns.push(
     {id: 'round', header: t('assessment.round'), sortable: false, value: row => `F${row.quarter}`},
-    {id: 'score', header: t('assessment.marks'), numeric: true, value: row => row.score, cell: row => row.score === null ? t('common.notRecorded') : `${row.score} / ${row.max_score}`},
+    {id: 'score', header: t('assessment.marks'), numeric: true, value: row => row.score, cell: row => <MetricValue value={row.max_score === 25 ? row.score : null}>{row.score === null ? t('common.notRecorded') : `${row.score} / ${row.max_score}`}</MetricValue>},
   );
   else columns.push(
-    {id: 'present', header: t('attendance.presentDays'), value: row => row.present, numeric: true, cell: row => row.present ?? t('common.notRecorded')},
+    {id: 'present', header: t('attendance.presentDays'), value: row => row.present, numeric: true, cell: row => <MetricValue kind="days" value={row.present}>{row.present ?? t('common.notRecorded')}</MetricValue>},
     {id: 'absent', header: t('attendance.absentDays'), value: row => row.absent, numeric: true, cell: row => row.absent ?? t('common.notRecorded')},
     {id: 'leave', header: t('attendance.leaveDays'), value: row => row.leave, numeric: true, cell: row => row.leave ?? t('common.notRecorded')},
   );

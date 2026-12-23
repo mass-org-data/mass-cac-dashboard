@@ -1,3 +1,4 @@
+import {MetricValue} from '../components/MetricValue';
 import {HistoricalReports} from '../components/HistoricalReports';
 import {useCallback, useEffect, useMemo, useState} from 'react';
 import {AsyncState, type LoadState} from '../components/AsyncState';
@@ -140,7 +141,7 @@ export function Overview({backend, context, role, service: injected, tables: inj
     {id: 'students', header: t('common.students'), value: row => Number(row.children), numeric: true},
     {id: 'attendance', header: t('overview.attendanceRate'), value: row => row.percentage === null ? null : Number(Number(row.percentage).toFixed(1)), numeric: true, cell: row => row.percentage === null ? t('common.unknown') : formatPercent(Number(row.percentage))},
     {id: 'engagement', header: t('overview.engagementRate'), value: row => row.engagement_rate, numeric: true, sortable: false, cell: row => row.engagement_rate === null || row.engagement_rate === undefined ? t('common.unknown') : formatPercent(row.engagement_rate)},
-    {id: 'score', header: t('overview.averageScore'), value: row => row.annual_score_mean, numeric: true, sortable: false, cell: row => row.annual_score_mean === null || row.annual_score_mean === undefined ? t('common.unknown') : `${Number(row.annual_score_mean).toLocaleString(undefined, {maximumFractionDigits: 1, minimumFractionDigits: 1})} / 25`},
+    {id: 'score', header: t('overview.averageScore'), value: row => row.annual_score_mean, numeric: true, sortable: false, cell: row => <MetricValue value={row.annual_score_mean == null ? null : Number(row.annual_score_mean)}>{row.annual_score_mean === null || row.annual_score_mean === undefined ? t('common.unknown') : `${Number(row.annual_score_mean).toLocaleString(undefined, {maximumFractionDigits: 1, minimumFractionDigits: 1})} / 25`}</MetricValue>},
   ], [t]);
 
   const trend = series.status === 'ready' ? months.map(m => ({label: monthShort(m), value: series.value[m] ?? null})) : [];
