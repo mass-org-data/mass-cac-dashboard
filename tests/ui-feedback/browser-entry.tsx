@@ -8,6 +8,8 @@ import {RegisterDialog} from '../../web/src/attendance/RegisterDialog';
 import {EntryDialog} from '../../web/src/assessments/EntryDialog';
 import {ReportIssueLink} from '../../web/src/components/ReportIssueLink';
 import {AdminPage} from '../../web/src/admin/AdminPage';
+import {DataTable} from '../../web/src/components/DataTable';
+import {metricRowClassName} from '../../web/src/components/MetricBands';
 
 const params = new URLSearchParams(location.search);
 const teacher = params.get('role') === 'Teacher';
@@ -46,6 +48,13 @@ function Fixture() {
   const [open, setOpen] = useState(true);
   const [count, setCount] = useState(17);
   const view = params.get('view');
+  if (view === 'bands') return <main className="space-y-4 p-3">
+    {(['score','days'] as const).map(kind => <DataTable key={kind} caption={kind} columns={[
+      {id:'name',header:'Student',value:row => row.name},
+      {id:'value',header:'Value',value:row => row.value},
+      {id:'detail',header:'Details',value:() => 'Recorded',cell:() => <span className="text-muted">Recorded</span>},
+    ]} data={[0,15,20,25,null].map((value,i) => ({id:String(i),name:`Student ${i}`,value}))} getRowId={row => row.id} rowClassName={row => metricRowClassName(row.value,kind)} />)}
+  </main>;
   return <main className="mx-auto max-w-7xl space-y-4 p-3">
     {view === 'charts' ? <>
       <button className="min-h-11 rounded border p-2" onClick={() => setCount(31)}>Change filter</button>

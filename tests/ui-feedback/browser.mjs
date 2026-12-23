@@ -92,6 +92,26 @@ try {
   await dialog.getByRole('combobox',{name:/^Centre/}).selectOption('c0');
   assert.equal(await dialog.getByRole('combobox',{name:/^Donor/}).inputValue(),'d1');
   assert.equal((await page.evaluate(() => window.uiFeedbackRequests)).length,1);
+  for (const width of [320,1360]) {
+    await page.setViewportSize({width,height:900});
+    await page.goto(`${url}?view=bands`);
+    for (const caption of ['score','days']) {
+      const table = page.getByRole('table',{name:caption,exact:true});
+      const strong = table.getByRole('row').filter({hasText:'Student 3'});
+      await strong.waitFor();
+      const colours = await strong.evaluate(row => ({background:getComputedStyle(row).backgroundColor,text:getComputedStyle(row).color,cells:[...row.cells].map(cell => getComputedStyle(cell).color),detail:getComputedStyle(row.querySelector('span')).color}));
+      assert.notEqual(colours.background,'rgba(0, 0, 0, 0)');
+      assert.ok((await strong.getAttribute('class')).includes('bg-green-800'));
+      assert.equal(colours.text,'rgb(255, 255, 255)');
+      assert.ok(colours.cells.every(colour => colour === colours.text));
+      assert.equal(colours.detail,colours.text);
+      assert.ok(!(await strong.getAttribute('class')).includes('odd:bg-white'));
+      const missing = table.getByRole('row').filter({hasText:'Student 4'});
+      assert.ok((await missing.getAttribute('class')).includes('odd:bg-white'));
+    }
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  }
+  console.log('PASS whole-row score/day bands, white text on dark green, neutral missing rows and contained tables');
   assert.deepEqual(errors,[]);
   console.log('PASS donor save/reopen with one versioned request; no browser errors');
 } finally {

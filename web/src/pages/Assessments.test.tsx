@@ -34,6 +34,15 @@ function setup(options: {role?: string; writes?: Record<string, boolean>; report
 }
 
 describe('Assessments page', () => {
+  it('colours complete centre and saved-register rows using their own scores', async () => {
+    setup({role:'Leadership'});
+    const centres = await screen.findByRole('table', {name:'Average score by centre'});
+    expect(within(centres).getByText('Centre 01').closest('tr')).toHaveClass('bg-green-100');
+    expect(within(centres).getByText('Centre 02').closest('tr')).toHaveClass('bg-orange-100');
+    const register = screen.getByRole('table', {name:'Assessment register'});
+    expect(within(register).getByText('Centre 01').closest('tr')).toHaveClass('bg-green-100');
+    expect(within(register).getByText('Centre 02').closest('tr')).toHaveClass('odd:bg-white');
+  });
   it('shows the F2 scorecards and bands from the reviewed report', async () => {
     setup();
     expect(await screen.findByText('32 of 40 enrolled students have a score')).toBeInTheDocument();

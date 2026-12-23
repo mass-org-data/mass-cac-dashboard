@@ -1,4 +1,4 @@
-import {MetricValue} from '../components/MetricValue';
+import {metricRowClassName} from '../components/MetricBands';
 import {useCallback, useEffect, useMemo, useState} from 'react';
 import {AsyncState, type LoadState} from '../components/AsyncState';
 import {ChartCard} from '../components/ChartCard';
@@ -124,7 +124,7 @@ export function Assessments({backend, context, service: injected, overview: inje
   const centreColumns = useMemo<Column<CentreRow>[]>(() => [
     {id: 'centre', header: t('common.centre'), value: r => r.centre_label},
     {id: 'students', header: t('assessment.studentsScores'), value: r => Number(r.score_n ?? 0), numeric: true},
-    {id: 'score', header: t('assessment.averageOutOf25'), value: r => r.score_mean === null ? null : one(Number(r.score_mean)), numeric: true, cell: r => <MetricValue value={r.score_mean === null ? null : Number(r.score_mean)}>{r.score_mean === null ? t('common.unknown') : Number(r.score_mean).toFixed(1)}</MetricValue>},
+    {id: 'score', header: t('assessment.averageOutOf25'), value: r => r.score_mean === null ? null : one(Number(r.score_mean)), numeric: true, cell: r => r.score_mean === null ? t('common.unknown') : Number(r.score_mean).toFixed(1)},
   ], [t]);
   const registerColumns = useMemo<Column<RegisterRow>[]>(() => [
     {id: 'centre', header: t('common.centre'), value: r => nameOf.get(r.centre_id) ?? r.centre_id},
@@ -132,7 +132,7 @@ export function Assessments({backend, context, service: injected, overview: inje
     {id: 'date', header: t('assessment.date'), value: r => r.assessment_date ?? t('common.unknown'), cell: r => r.assessment_date ?? <span title={t('assessment.historicalDate')}>{t('common.unknown')}</span>},
     {id: 'round', header: t('assessment.round'), value: r => `F${r.quarter}`},
     {id: 'students', header: t('assessment.studentsScores'), value: r => Number(r.students), numeric: true},
-    {id: 'average', header: t('assessment.averageScore'), value: r => (r.average_score === null ? null : Number(Number(r.average_score).toFixed(1))), numeric: true, cell: r => <MetricValue value={r.average_score === null ? null : Number(r.average_score)}>{r.average_score === null ? t('common.unknown') : Number(r.average_score).toFixed(1)}</MetricValue>},
+    {id: 'average', header: t('assessment.averageScore'), value: r => (r.average_score === null ? null : Number(Number(r.average_score).toFixed(1))), numeric: true, cell: r => r.average_score === null ? t('common.unknown') : Number(r.average_score).toFixed(1)},
     {id: 'action', exportable: false, header: t('common.action'), sortable: false, value: () => t('attendance.edit'), cell: r => writable.some(c => c.id === r.centre_id) ? <Button variant="ghost" size="sm" onClick={() => { setNotice(''); setEditing({centre: r.centre_id, shift: r.shift_code, quarter: r.quarter, date: r.assessment_date}); }}>{t('attendance.edit')}</Button> : null},
   ], [nameOf, writable, t]);
 
@@ -173,10 +173,10 @@ export function Assessments({backend, context, service: injected, overview: inje
         </ChartCard>
       </div>
 
-      <DataTable<CentreRow> reference="4.6" caption={t('assessment.byCentre')} columns={centreColumns} data={centreTable.rows} getRowId={r => r.centre_id} exportName={context.capabilities?.export === true ? `MASS-assessment-by-centre-${round_label}` : undefined}
+      <DataTable<CentreRow> reference="4.6" caption={t('assessment.byCentre')} columns={centreColumns} data={centreTable.rows} getRowId={r => r.centre_id} rowClassName={r => metricRowClassName(r.score_mean == null ? null : Number(r.score_mean))} exportName={context.capabilities?.export === true ? `MASS-assessment-by-centre-${round_label}` : undefined}
         state={centreTable.result.status} server={centreTable.server} errorMessage={centreTable.error} emptyMessage={t('assessment.noCentres')} onRetry={centreTable.retry} />
 
-      <DataTable<RegisterRow> reference="4.7" caption={t('assessment.register')} columns={registerColumns} data={registerTable.rows}
+      <DataTable<RegisterRow> reference="4.7" caption={t('assessment.register')} columns={registerColumns} data={registerTable.rows} rowClassName={r => metricRowClassName(r.average_score == null ? null : Number(r.average_score))}
         getRowId={r => `${r.centre_id}|${r.shift_code}|${r.quarter}`} exportName={context.capabilities?.export === true ? 'MASS-assessment-register' : undefined} state={registerTable.result.status} server={registerTable.server} errorMessage={registerTable.error} onRetry={registerTable.retry} emptyMessage={t('assessment.noSaved')}
  />
       {studentReports && year && context.capabilities?.read_profiles !== false ? <StudentLearningTable

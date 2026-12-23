@@ -1,4 +1,4 @@
-import {MetricValue} from './MetricValue';
+import {metricRowClassName} from './MetricBands';
 import {useCallback} from 'react';
 import type {Rpc} from '../session/backend';
 import {useI18n} from '../i18n/I18n';
@@ -61,16 +61,16 @@ export function StudentLearningTable({rpc, kind, centre, centres, allCentresSupp
   ];
   if (assessment) columns.push(
     {id: 'round', header: t('assessment.round'), sortable: false, value: row => `F${row.quarter}`},
-    {id: 'score', header: t('assessment.marks'), numeric: true, value: row => row.score, cell: row => <MetricValue value={row.max_score === 25 ? row.score : null}>{row.score === null ? t('common.notRecorded') : `${row.score} / ${row.max_score}`}</MetricValue>},
+    {id: 'score', header: t('assessment.marks'), numeric: true, value: row => row.score, cell: row => row.score === null ? t('common.notRecorded') : `${row.score} / ${row.max_score}`},
   );
   else columns.push(
-    {id: 'present', header: t('attendance.presentDays'), value: row => row.present, numeric: true, cell: row => <MetricValue kind="days" value={row.present}>{row.present ?? t('common.notRecorded')}</MetricValue>},
+    {id: 'present', header: t('attendance.presentDays'), value: row => row.present, numeric: true, cell: row => row.present ?? t('common.notRecorded')},
     {id: 'absent', header: t('attendance.absentDays'), value: row => row.absent, numeric: true, cell: row => row.absent ?? t('common.notRecorded')},
     {id: 'leave', header: t('attendance.leaveDays'), value: row => row.leave, numeric: true, cell: row => row.leave ?? t('common.notRecorded')},
   );
 
   return <div aria-busy={table.busy}>
-    <DataTable reference={reference} caption={caption} columns={columns} data={available ? table.rows : []} getRowId={row => row.id}
+    <DataTable reference={reference} caption={caption} columns={columns} data={available ? table.rows : []} getRowId={row => row.id} rowClassName={row => metricRowClassName(assessment ? row.max_score === 25 ? row.score : null : row.present, assessment ? 'score' : 'days')}
       state={available ? table.result.status : 'empty'} server={available ? table.server : undefined} errorMessage={table.error}
       emptyMessage={t(available ? 'studentReport.empty' : 'studentReport.selectCentre')} onRetry={table.retry} />
   </div>;

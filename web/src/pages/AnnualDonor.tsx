@@ -1,4 +1,4 @@
-import {MetricValue} from '../components/MetricValue';
+import {metricRowClassName} from '../components/MetricBands';
 import {useCallback, useEffect, useMemo, useState} from 'react';
 import {AsyncState, type LoadState} from '../components/AsyncState';
 import {ChartCard} from '../components/ChartCard';
@@ -126,7 +126,7 @@ export function AnnualDonor({backend, context, role, overview: injected, tables:
     {id: 'days', header: t('donor.recordedDaysColumn'), value: r => r.recorded_days ?? null, numeric: true},
     {id: 'percentage', header: t('donor.overallAttendance'), value: r => (r.percentage === null ? null : Number(r.percentage.toFixed(1))), numeric: true, cell: r => (r.percentage === null ? t('common.unknown') : formatPercent(r.percentage))},
     {id: 'engagement', header: t('overview.engagementRate'), value: r => r.engagement_rate ?? null, numeric: true, sortable: false, cell: r => r.engagement_rate === null || r.engagement_rate === undefined ? t('common.unknown') : formatPercent(r.engagement_rate)},
-    {id: 'score', header: t('overview.averageScore'), value: r => r.score_mean ?? null, numeric: true, sortable: false, cell: r => <MetricValue value={r.score_mean == null ? null : Number(r.score_mean)}>{r.score_mean === null || r.score_mean === undefined ? t('common.unknown') : `${Number(r.score_mean).toLocaleString(undefined, {maximumFractionDigits: 1, minimumFractionDigits: 1})} / 25`}</MetricValue>},
+    {id: 'score', header: t('overview.averageScore'), value: r => r.score_mean ?? null, numeric: true, sortable: false, cell: r => r.score_mean === null || r.score_mean === undefined ? t('common.unknown') : `${Number(r.score_mean).toLocaleString(undefined, {maximumFractionDigits: 1, minimumFractionDigits: 1})} / 25`},
   ], [t]);
   const tableContext = useMemo(() => ({year: year?.id ?? '', today}), [year?.id, today]);
   const loadCentres = useCallback(async (request: TableRequest) => {
@@ -186,7 +186,7 @@ export function AnnualDonor({backend, context, role, overview: injected, tables:
         <LineChart points={points} description={t('donor.attendanceDescription')} />
       </ChartCard>
 
-      <DataTable<Line> reference="7.7" searchLabel={t('donor.searchCentre')} caption={t('donor.centreComparison')} columns={columns} data={centreTable.rows} getRowId={r => r.id} exportName={context.capabilities?.export === true && yearLabel ? 'MASS-annual-donor-summary-' + yearLabel.replace('–', '-') : undefined}
+      <DataTable<Line> reference="7.7" searchLabel={t('donor.searchCentre')} caption={t('donor.centreComparison')} columns={columns} data={centreTable.rows} getRowId={r => r.id} rowClassName={r => metricRowClassName(r.score_mean == null ? null : Number(r.score_mean))} exportName={context.capabilities?.export === true && yearLabel ? 'MASS-annual-donor-summary-' + yearLabel.replace('–', '-') : undefined}
         state={centreTable.result.status} errorMessage={centreTable.error} emptyMessage={t('assessment.noCentres')} onRetry={centreTable.retry} server={centreTable.server} />
       {context.capabilities?.export === true ? <p className="rounded-md bg-brand-soft p-3 text-sm"><strong>{t('donor.exportLead')}</strong> {t('donor.exportBody')}</p> : null}
       <details className="rounded-md border border-line p-3 text-sm"><summary className="min-h-11 cursor-pointer py-2 font-semibold text-brand-dark">{t('audit.methods')}</summary><p>{t('donor.averageAcrossCentresHint', {count: centreMean.count})}</p><p>{t('overview.scoreBasis', {count: formatCount(learning.status === 'ready' ? learning.value.score_n : null)})}</p><p>{t('overview.engagementHistory', {count: formatCount(learning.status === 'ready' ? learning.value.historical_expected ?? 0 : null), missing: formatCount(learning.status === 'ready' ? learning.value.historical_missing ?? 0 : null)})}</p></details>

@@ -16,9 +16,9 @@ it('requires one centre, distinguishes a recorded zero, and delegates search and
   expect(rpc).not.toHaveBeenCalled();
   rerender(<StudentLearningTable {...props} centre="centre" />);
   expect(await screen.findByText('0 / 25')).toBeVisible();
-  expect(screen.getByText('0 / 25')).toHaveClass('bg-red-100');
+  expect(screen.getByText('0 / 25').closest('tr')).toHaveClass('bg-red-100');
   expect(screen.getByText('Not recorded')).toBeVisible();
-  expect(screen.getByText('Not recorded')).not.toHaveClass('bg-red-100');
+  expect(screen.getByText('Not recorded').closest('tr')).not.toHaveClass('bg-red-100');
   fireEvent.change(screen.getByRole('searchbox'), {target: {value: 'Asha'}});
   await waitFor(() => expect(rpc).toHaveBeenLastCalledWith('student_learning_page', expect.objectContaining({p_centre: 'centre', p_query: 'Asha', p_round: 2})));
   await user.click(screen.getByRole('button', {name: /Marks/}));
@@ -30,7 +30,7 @@ it('keeps attendance names visible without displaying permanent IDs', async () =
   render(<StudentLearningTable rpc={rpc as Rpc} kind="attendance" centre="centre" year="year" month="2026-11" shift={null} grade={null} gender={null} refreshKey={0} />);
   expect(await screen.findByText('Asha')).toBeVisible();
   expect(screen.queryByText('ST_PRIVATE')).not.toBeInTheDocument();
-  expect(screen.getByText('2', {exact:true})).toHaveClass('bg-red-100');
+  expect(screen.getByText('2', {exact:true}).closest('tr')).toHaveClass('bg-red-100');
   expect(screen.getByText('1', {exact:true})).not.toHaveClass('bg-red-100'); // absent days are not present days
 });
 

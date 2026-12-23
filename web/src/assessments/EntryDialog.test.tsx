@@ -74,4 +74,9 @@ it('shows immediate invalid-mark feedback only for Leadership and clears it when
   await user.clear(marks);
   await user.type(marks, '25');
   expect(screen.queryByText('Enter a number between 0 and 25.')).not.toBeInTheDocument();
+  expect(marks.closest('tr')).toHaveClass('bg-green-800');
+  await user.clear(marks);
+  expect(marks.closest('tr')).toHaveClass('odd:bg-white');
+  await user.type(marks, '0');
+  expect(marks.closest('tr')).toHaveClass('bg-red-100');
 });
