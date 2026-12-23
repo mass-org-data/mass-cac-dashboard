@@ -39,3 +39,9 @@ The owner clarified that bands must cover the complete row across the applicatio
 The owner explicitly confirmed that Attendance centre summaries and session-register tables remain neutral because their totals count marks/students rather than days per student. No thresholds were invented for those different units. Missing/invalid values remain neutral. Dark-green rows preserve readable inherited text, metadata and edit buttons; white marks inputs retain their own readable foreground.
 
 Follow-up verification: full React suite 315/315; web typecheck and build passed. The Chrome fixture suite passed all existing responsive/role checks plus whole-row backgrounds, white text including metadata on dark green, neutral missing values and contained tables at 320px and 1360px. No hosted data/schema, permissions, gates, main or Production change. Published to the same feature branch; protected signed-in hosted acceptance is still separate from these synthetic checks.
+
+## Text-colour clarification — supersedes row backgrounds
+
+The owner's latest direction changes the letters rather than the row fill. Conditional formatting now applies red, orange, readable lighter green and dark green to text across each applicable row, retaining the standard white/paper zebra backgrounds. Metadata, edit buttons and marks inputs inherit the row's text colour. Existing validation-error highlighting remains separate. Band thresholds, table coverage, unknown-value treatment and the agreement to keep Attendance centre/session summaries neutral are unchanged.
+
+Full React suite passed 315/315, web typecheck and build passed. Chrome fixtures passed responsive/role checks and confirmed unchanged background striping, inherited text colours, neutral missing records and at least 4.5:1 foreground/background contrast for all four bands at mobile and desktop widths. No data, schema, permissions, feature gates, main, Production or Vercel-thread status changes.

@@ -7,14 +7,10 @@ export function metricBand(value: number | null | undefined, kind: 'score' | 'da
 }
 
 
-/** Unknown values return no colour so DataTable keeps its usual striping. */
+/** Text-only bands; keep the normal row backgrounds and unknown-value styling. */
 export function metricRowClassName(value: number | null | undefined, kind: 'score' | 'days' = 'score'): string | undefined {
   const band = metricBand(value, kind);
   if (band === null) return undefined;
-  return [
-    'bg-red-100 text-red-900',
-    'bg-orange-100 text-orange-900',
-    'bg-green-100 text-green-900',
-    'bg-green-800 text-white [&_td_span]:text-inherit [&_td_button]:bg-transparent [&_td_button]:text-inherit [&_td_button:hover]:bg-green-900',
-  ][band];
+  const tone = ['text-red-700', 'text-orange-800', 'text-green-700', 'text-green-950'][band];
+  return `${tone} [&_td_span]:text-inherit [&_td_button]:text-inherit [&_td_input]:text-inherit`;
 }

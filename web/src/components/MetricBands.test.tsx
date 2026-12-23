@@ -22,12 +22,12 @@ describe('display-only metric bands', () => {
     const columns = [{id:'name',header:'Name',value:(r: {id:string;score:number|null}) => r.id}, {id:'score',header:'Score',value:(r: {id:string;score:number|null}) => r.score}];
     const table = (score:number|null) => <DataTable caption="Performance" columns={columns} data={[{id:'Learner',score}]} getRowId={r => r.id} rowClassName={r => metricRowClassName(r.score)} />;
     const view = render(table(0));
-    expect(screen.getByText('Learner').closest('tr')).toHaveClass('bg-red-100', 'text-red-900');
-    expect(screen.getByText('Learner').closest('tr')).not.toHaveClass('odd:bg-white');
+    expect(screen.getByText('Learner').closest('tr')).toHaveClass('text-red-700');
+    expect(screen.getByText('Learner').closest('tr')).toHaveClass('odd:bg-white', 'even:bg-paper');
     view.rerender(table(25));
-    expect(screen.getByText('Learner').closest('tr')).toHaveClass('bg-green-800', 'text-white');
+    expect(screen.getByText('Learner').closest('tr')).toHaveClass('text-green-950');
     view.rerender(table(null));
     expect(screen.getByText('Learner').closest('tr')).toHaveClass('odd:bg-white', 'even:bg-paper');
-    expect(screen.getByText('Learner').closest('tr')).not.toHaveClass('bg-red-100', 'bg-green-800');
+    expect(screen.getByText('Learner').closest('tr')).not.toHaveClass('text-red-700', 'text-green-950');
   });
 });

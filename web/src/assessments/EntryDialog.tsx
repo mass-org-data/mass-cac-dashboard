@@ -120,7 +120,7 @@ export function EntryDialog({service, refs, year, centres, teacher = false, lead
                     </tr></thead>
                     <tbody>
                       {shown.map(s => (
-                        <tr key={s.enrolment} className={invalidEnrolment === s.enrolment ? 'bg-bad-soft' : metricRowClassName(entered[s.enrolment]?.trim() ? Number(entered[s.enrolment]) : null) ?? 'odd:bg-white even:bg-paper'}>
+                        <tr key={s.enrolment} className={invalidEnrolment === s.enrolment ? 'bg-bad-soft' : `odd:bg-white even:bg-paper ${metricRowClassName(entered[s.enrolment]?.trim() ? Number(entered[s.enrolment]) : null) ?? ''}`}>
                           <td className="border-b border-line px-3 py-1">{s.grade}</td>
                           <td className="border-b border-line px-3 py-1">{s.name || t('common.nameMissing')}</td>
                           <td className="border-b border-line px-3 py-1">{s.gender ?? t('common.unknown')}</td>

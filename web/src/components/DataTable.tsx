@@ -197,7 +197,7 @@ export function DataTable<T>({columns, data, caption, getRowId, exportName, stat
           </thead>
           <tbody>
             {table.getRowModel().rows.map(row => (
-              <tr key={row.id} className={rowClassName?.(row.original) || "odd:bg-white even:bg-paper"}>
+              <tr key={row.id} className={cn('odd:bg-white even:bg-paper', rowClassName?.(row.original))}>
                 {row.getVisibleCells().map(cell => {
                   const numeric = Boolean((cell.column.columnDef.meta as {numeric?: boolean} | undefined)?.numeric);
                   return <td key={cell.id} className={cn('border-b border-line px-3 py-2 text-inherit', numeric && 'text-right tabular-nums')}>{flexRender(cell.column.columnDef.cell, cell.getContext())}</td>;

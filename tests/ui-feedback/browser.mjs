@@ -101,17 +101,32 @@ try {
       await strong.waitFor();
       const colours = await strong.evaluate(row => ({background:getComputedStyle(row).backgroundColor,text:getComputedStyle(row).color,cells:[...row.cells].map(cell => getComputedStyle(cell).color),detail:getComputedStyle(row.querySelector('span')).color}));
       assert.notEqual(colours.background,'rgba(0, 0, 0, 0)');
-      assert.ok((await strong.getAttribute('class')).includes('bg-green-800'));
-      assert.equal(colours.text,'rgb(255, 255, 255)');
+      assert.ok((await strong.getAttribute('class')).includes('text-green-950'));
+      assert.ok(!(await strong.getAttribute('class')).includes('bg-green-'));
+      assert.notEqual(colours.text,'rgb(255, 255, 255)');
       assert.ok(colours.cells.every(colour => colour === colours.text));
       assert.equal(colours.detail,colours.text);
-      assert.ok(!(await strong.getAttribute('class')).includes('odd:bg-white'));
+      assert.ok((await strong.getAttribute('class')).includes('odd:bg-white'));
       const missing = table.getByRole('row').filter({hasText:'Student 4'});
       assert.ok((await missing.getAttribute('class')).includes('odd:bg-white'));
+      const zero = table.getByRole('row').filter({hasText:'Student 0'});
+      assert.equal(await zero.evaluate(row => getComputedStyle(row).backgroundColor), await missing.evaluate(row => getComputedStyle(row).backgroundColor));
+      assert.notEqual(await zero.evaluate(row => getComputedStyle(row).color), await missing.evaluate(row => getComputedStyle(row).color));
+      const contrasts = await table.locator('tbody tr').evaluateAll(rows => {
+        const canvas = document.createElement('canvas'); canvas.width = canvas.height = 1;
+        const ctx = canvas.getContext('2d');
+        const luminance = colour => {
+          ctx.fillStyle = colour; ctx.fillRect(0,0,1,1);
+          const linear = [...ctx.getImageData(0,0,1,1).data].slice(0,3).map(v => {const c=v/255;return c<=0.04045?c/12.92:((c+0.055)/1.055)**2.4;});
+          return linear[0]*0.2126+linear[1]*0.7152+linear[2]*0.0722;
+        };
+        return rows.map(row => {const style=getComputedStyle(row),a=luminance(style.color),b=luminance(style.backgroundColor);return(Math.max(a,b)+0.05)/(Math.min(a,b)+0.05);});
+      });
+      assert.ok(contrasts.every(ratio => ratio >= 4.5), `readable text contrast: ${contrasts.join(', ')}`);
     }
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   }
-  console.log('PASS whole-row score/day bands, white text on dark green, neutral missing rows and contained tables');
+  console.log('PASS score/day text colours across rows, unchanged zebra backgrounds, neutral missing rows and contained tables');
   assert.deepEqual(errors,[]);
   console.log('PASS donor save/reopen with one versioned request; no browser errors');
 } finally {
