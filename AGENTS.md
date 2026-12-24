@@ -1,5 +1,12 @@
 # MASS CAC Dashboard agent context
 
+## IDS activity ledger accepted on feature Preview (24 December 2026)
+
+- Owner-approved migration 20261224113000 is installed on Preview nilzfsahxoxibvrwsqkd with the activation seal and canonical ledger entry, following a rolled-back dry run. Ledger count is 32, the two private tables enforce forced RLS, the viewer allowlist is empty, and captured programme/staff/gate hashes are unchanged. Do not replay the migration.
+- Functional feature commit 2fa39ea is Ready on protected https://mass-cac-dashboard-6zuyvxazv-mass-data-dashboard.vercel.app/. Three PostHog/usage variables are scoped only to codex/user-activity-ledger Preview. US PostHog project 842027 acknowledged events. Leadership, CO, Teacher and a second Leadership browser context passed, counting three daily accounts across four contexts. No physical-device or PostHog dashboard-query reconciliation is claimed. Default bot filtering was overridden inside automated test sessions only; the deployed app keeps it.
+- Sharing remains disabled: no approved viewers and no ledger link. Retention/access decisions remain deferred. No programme writes were made during acceptance. Main/staging remain 4c4c2ef / 761f5ed and Production's PR60 deployment is unchanged. This feature is not merged and has no PR. Exact scoped evidence: docs/releases/2026-12-24/IDS-ACTIVITY-LEDGER.md. Earlier pending installation/deployment notes below are superseded.
+
+
 ## IDS ledger approved Preview rollout (24 December 2026)
 
 - The owner approved the ledger migration, branch-only PostHog configuration and protected feature Preview deployment. Sharing must stay disabled; Production/main remain untouched. Preview nilzfsahxoxibvrwsqkd now has canonical migration 20261224113000 and activation seal in the same transaction, following a successful rolled-back dry run. Ledger count is 32; source/seal hashes match and six captured programme/staff/gate fingerprints are unchanged. No viewer was granted access. The two new tables enforce forced RLS and have no direct browser privileges.
