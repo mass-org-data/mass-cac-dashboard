@@ -1,8 +1,8 @@
 # IDS interface fixes — 23 December 2026
 
-## Current staging status
+## Current release status
 
-PR [#59](https://github.com/mass-org-data/mass-cac-dashboard/pull/59) is merged into staging and the signed-in three-role Preview checks below are complete. The final presentation is **text colouring across applicable rows with normal zebra backgrounds**. Earlier branch-only, open-PR, coloured-background and pending hosted-acceptance statements are retained as dated implementation history; this status and the staging acceptance section supersede them. Main and Production were not changed.
+PR [#59](https://github.com/mass-org-data/mass-cac-dashboard/pull/59) merged the fixes into staging; PR [#60](https://github.com/mass-org-data/mass-cac-dashboard/pull/60) subsequently released staging to main and Production at `4c4c2ef606601391398cb5f7f501abbdc20b682b`. The three-role Preview checks and the scoped Production Leadership All centres/Teacher checks below are complete. The final presentation is **text colouring across applicable rows with normal zebra backgrounds**. Earlier branch-only, open-PR, coloured-background, pending-acceptance and main/Production-untouched statements remain historical snapshots, superseded where stated by the later acceptance sections. The current documentation-only follow-up targets staging and changes no Production data or held assessment rows.
 
 Branch: `codex/ids-ui-fixes-dec23`, created from remote staging `1fa0d42`. The separate historical-visit provenance branch and unrelated edits in the primary checkout are excluded.
 
@@ -79,3 +79,38 @@ No page errors or failed application responses occurred during the complete thre
 No programme record, held assessment row, database schema, Auth configuration, permission, feature gate or Vercel thread status changed. Main remained `67f4f868af63092ed45fdd1cf0130cc29705f125`; Production was untouched. No additional migration was required for these interface fixes. Offline entry, Google sign-in and non-CAC/Morarji redesign remain deferred.
 
 The owner subsequently authorised updating this record and `AGENTS.md`, then committing and pushing those two documentation files directly to staging. The accepted functional Preview is the merge deployment above; the ensuing documentation-only commit does not constitute another signed-in acceptance run.
+
+## PR #60 Production release and acceptance — 23 December 2026
+
+### Merge, CI and deployed identity
+
+The owner explicitly approved merging staging into main and required checking the previous Overview Unavailable incident before release. PR [#60](https://github.com/mass-org-data/mass-cac-dashboard/pull/60) merged staging `19d6e8bd954837b348ab9013c5ececc78da855a9` into main at `4c4c2ef606601391398cb5f7f501abbdc20b682b` on 23 December at 11:48:53 UTC.
+
+Release PR [CI run 51324173255](https://github.com/mass-org-data/mass-cac-dashboard/actions/runs/51324173255) and main [CI run 51324818335](https://github.com/mass-org-data/mass-cac-dashboard/actions/runs/51324818335) passed both `frontend` and `portable-sql`. Vercel's deployment check passed. The separate Preview Comments check remained red with 17 unresolved owner-managed threads; no thread was resolved/reopened and no check override was used. Do not describe every review/status indicator as green.
+
+Production deployment `dpl_3o26jfH8h7cvC6bfQ8KR8V1K7gTk` is Ready at https://mass-cac-dashboard-ae99ryr5z-mass-data-dashboard.vercel.app/. The public alias https://mass-cac-dashboard.vercel.app/ returned HTTP 200 release metadata identifying the exact main merge, environment `production`, mode `live` and Production Supabase `pbkwpfdpdtelmvbkzgvx`. Staging remained at `19d6e8b` during the release.
+
+### Database compatibility and previous timeout
+
+The staging-to-main diff contained no SQL migration, Edge Function, API contract, runtime configuration, Auth, feature-gate or Vercel configuration change. Read-only Production catalogue/ledger checks confirmed the Overview hash-join fix `20261203120000_daily_coverage_hash_join.sql` and the already-installed migrations `20261207170408`, `20261208063235`, `20261209084207` and `20261214105241`. The required reporting, student-table and Administration functions were present. No migration was applied or replayed for this release.
+
+The prior incident cancelled all-centre Overview reads at the `authenticated` role's 8-second statement timeout. Before merging, the optimized daily-coverage step was run against Production data in a read-only transaction with the same transaction-local 8-second limit: 2,680 current enrolments, 1,379.5ms compute time. This benchmark covers the formerly expensive step, **not the complete authenticated Overview API call**. The installed `reviewed_chart_metrics` definition still contained the materialized scope/classroom-mark join; its fingerprint remained `2f5a1c060056ef74488c181cab5919d4` after deployment. The role timeout was not raised. Reviewed reads stayed enabled and student deletion stayed disabled.
+
+### Production browser checks
+
+| Scope | Observed result |
+| --- | --- |
+| Leadership All centres | After the owner signed in, verified Leadership, Programme centres, All donors, All centres and academic year 2026–2027. Loaded 92 centres, 2,654 students, 1,560 girls, 1,094 boys, 30.5% scoring above 20 in F2 and a 20.4/25 average exam score. The grade/gender/shift/monthly charts and centre comparison populated. |
+| Fresh all-centre reload | Refreshed the page to repeat the previously failing scope. Once loaded there were zero Unavailable cards, zero busy sections, four chart SVGs and ten visible centre-comparison rows. No captured console errors. The earlier all-centre timeout did not recur in this check. |
+| Missing coverage | The low-attendance card's dash retained its explicit December scheduled-day coverage explanation. It is an unknown-data state, not an Unavailable/service error. No attendance was inferred or created to fill it. |
+| Teacher Overview | The existing Teacher session was refreshed after deployment. The assigned scope showed 19 students with populated cards/charts, zero Unavailable cards and no captured error logs. The centre comparison used coloured text on its normal white background. |
+| Teacher Attendance | Read-only inspection showed 6 saved-register rows and 1 centre-summary row without conditional bands. The visible ten-row student page had 6 recorded values text-banded. Restricted centre/navigation scope remained intact. |
+| Teacher Assessments | The centre table had 1 text-banded row and the saved register had 6 text-banded rows. The inspected ten-row student-score pages contained Not recorded values and remained neutral. Do not claim a populated student-score palette check from these Production pages; separate local/Preview evidence covers recorded-score boundaries. |
+
+These checks used real signed-in Production sessions and UI reads only. No programme save, correction, deletion, import or donor assignment was submitted. They do not constitute a fresh direct foreign-centre RPC denial suite or a new CO Production browser check. The earlier three-role Preview acceptance and Leadership Preview assessment empty-state record retain their own scope; they must not be relabelled as three-role Production acceptance.
+
+### Preserved state and documentation handover
+
+No Production programme data, held assessment rows, database schema, permission, Auth configuration or feature gate was changed. Student deletion remains disabled. Offline entry, Google sign-in and non-CAC/Morarji redesign remain deferred, and Vercel thread statuses remain owner-managed.
+
+The owner authorised this Production handover to be added to `AGENTS.md` and this record, then committed and pushed to staging only. That documentation commit must not update main, promote another Production deployment or alter Production/held data. The accepted Production application commit remains `4c4c2ef606601391398cb5f7f501abbdc20b682b`.
