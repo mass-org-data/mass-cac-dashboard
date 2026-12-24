@@ -39,6 +39,21 @@ function Shell({backend, inviteSaved}: {backend: LiveBackend; inviteSaved: boole
   // Server authorization and session-failure handling remain authoritative and unchanged.
   const route = context && !itemsFor(context.role, context.capabilities).some(item => item.id === requestedRoute)
     ? 'overview' : requestedRoute;
+  useEffect(() => {
+    backend.activity?.identity(context?.user_id ?? null, context?.role);
+    if (!context) return;
+    const use = () => { if (document.visibilityState === 'visible') backend.activity?.section(route); };
+    use();
+    // Returning to an open tab on a new day counts; passive background refresh does not.
+    document.addEventListener('visibilitychange', use);
+    window.addEventListener('pointerdown', use, {passive: true});
+    window.addEventListener('keydown', use);
+    return () => {
+      document.removeEventListener('visibilitychange', use);
+      window.removeEventListener('pointerdown', use);
+      window.removeEventListener('keydown', use);
+    };
+  }, [backend, context?.user_id, context?.role, route]);
   useEffect(() => { if (route !== requestedRoute) go(route); }, [route, requestedRoute, go]);
   const hasSampleCentres = context?.role === 'Leadership' && context.centres.some(isSampleCentre);
   const showSamples = hasSampleCentres && sampleScopeUser === context.user_id;
@@ -84,7 +99,7 @@ function Shell({backend, inviteSaved}: {backend: LiveBackend; inviteSaved: boole
           ? <p role="alert" className="rounded-md bg-warn-soft p-4 text-sm text-warn">{t(unavailableReasonKey(state.role, route, state.context.capabilities)!)}</p>
           : route === 'admin'
           ? state.role === 'Leadership'
-            ? <AdminPage call={backend.administration} actor={state.userId} centres={state.context.centres} />
+            ? <AdminPage call={backend.administration} actor={state.userId} centres={state.context.centres} activityRpc={backend.rpc} />
             : <p role="alert">{t('admin.forbidden')}</p>
           : route === 'attendance'
           ? <Attendance backend={backend} context={pageContext} role={state.role} key={`a-${state.role}`} />

@@ -31,5 +31,14 @@ export function validateConfig(input = {}) {
   const directoryApi=input.directoryApi||'off';
   if(!['off','directory-v1'].includes(directoryApi))throw new Error('Unsupported MASS_DIRECTORY_API.');
   if(directoryApi==='directory-v1'&&readApi!=='frontend-reads-v1')throw new Error('Directory requires frontend-reads-v1.');
-  return Object.freeze({mode, url, publishableKey: key, project, readApi,directoryApi});
+  const extra={};
+  if(input.usageEnabled||input.analytics){
+    if(project!==PREVIEW_PROJECT)throw new Error('IDS usage tracking is currently approved for Preview only.');
+    extra.usageEnabled=input.usageEnabled===true;
+    if(input.analytics){
+      if(!extra.usageEnabled||!/^phc_[A-Za-z0-9]+$/.test(input.analytics.token||'')||!['https://us.i.posthog.com','https://eu.i.posthog.com'].includes(input.analytics.host))throw new Error('Configure an approved PostHog ingestion host and public project token with IDS usage enabled.');
+      extra.analytics={token:input.analytics.token,host:input.analytics.host};
+    }
+  }
+  return Object.freeze({mode, url, publishableKey: key, project, readApi,directoryApi,...extra});
 }

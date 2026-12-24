@@ -56,7 +56,7 @@
       "headers": [
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; base-uri 'self'; connect-src 'self' https://pbkwpfdpdtelmvbkzgvx.supabase.co https://nilzfsahxoxibvrwsqkd.supabase.co; form-action 'self'; frame-ancestors 'none'; img-src 'self' data:; object-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; upgrade-insecure-requests"
+          "value": "default-src 'self'; base-uri 'self'; connect-src 'self' https://us.i.posthog.com https://eu.i.posthog.com https://pbkwpfdpdtelmvbkzgvx.supabase.co https://nilzfsahxoxibvrwsqkd.supabase.co; form-action 'self'; frame-ancestors 'none'; img-src 'self' data:; object-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; upgrade-insecure-requests"
         }
       ]
     },
@@ -71,7 +71,7 @@
       "headers": [
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; base-uri 'self'; connect-src 'self' https://pbkwpfdpdtelmvbkzgvx.supabase.co https://nilzfsahxoxibvrwsqkd.supabase.co https://vercel.live https://vercel.com https://*.pusher.com wss://*.pusher.com; font-src 'self' https://vercel.live https://assets.vercel.com; form-action 'self'; frame-ancestors 'none'; frame-src https://vercel.live; img-src 'self' data: blob: https://vercel.live https://vercel.com https://*.vercel.com https://sockjs-mt1.pusher.com; object-src 'none'; script-src 'self' https://vercel.live; style-src 'self' 'unsafe-inline' https://vercel.live; upgrade-insecure-requests"
+          "value": "default-src 'self'; base-uri 'self'; connect-src 'self' https://us.i.posthog.com https://eu.i.posthog.com https://pbkwpfdpdtelmvbkzgvx.supabase.co https://nilzfsahxoxibvrwsqkd.supabase.co https://vercel.live https://vercel.com https://*.pusher.com wss://*.pusher.com; font-src 'self' https://vercel.live https://assets.vercel.com; form-action 'self'; frame-ancestors 'none'; frame-src https://vercel.live; img-src 'self' data: blob: https://vercel.live https://vercel.com https://*.vercel.com https://sockjs-mt1.pusher.com; object-src 'none'; script-src 'self' https://vercel.live; style-src 'self' 'unsafe-inline' https://vercel.live; upgrade-insecure-requests"
         }
       ]
     }

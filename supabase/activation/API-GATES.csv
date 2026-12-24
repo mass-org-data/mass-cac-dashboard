@@ -32,3 +32,6 @@ delete_assessment_register,assessment_entry,disabled,physical batch delete only 
 delete_visit,visit_entry,disabled,physical delete only through reviewed RPC,Cluster Officer assigned centre or Leadership global scope; current row version; explicit reason; idempotent request
 save_important_day,attendance_entry,disabled,versioned correction only,staff session + writable active centre + atomic both-shift token + immutable receipt
 student_learning_page_v2,reviewed_reads,disabled,not applicable (read-only),staff session; all requested centres readable; scoped profile access; bounded global paging and filters
+record_ids_usage,not applicable,disabled,usage signal only,verified staff; server actor and IST day; fixed section; unique account/day/section
+get_ids_activity_capabilities,not applicable,disabled,read-only,verified staff; capability only
+read_ids_activity,not applicable,disabled,read-only,verified staff plus explicit private viewer allowlist; max 31 days; 50 row page; sharing disabled

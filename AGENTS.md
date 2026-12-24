@@ -1,5 +1,19 @@
 # MASS CAC Dashboard agent context
 
+## IDS ledger approved Preview rollout (24 December 2026)
+
+- The owner approved the ledger migration, branch-only PostHog configuration and protected feature Preview deployment. Sharing must stay disabled; Production/main remain untouched. Preview nilzfsahxoxibvrwsqkd now has canonical migration 20261224113000 and activation seal in the same transaction, following a successful rolled-back dry run. Ledger count is 32; source/seal hashes match and six captured programme/staff/gate fingerprints are unchanged. No viewer was granted access. The two new tables enforce forced RLS and have no direct browser privileges.
+- Continue deployment on codex/user-activity-ledger only. The initial Vercel environment write was rejected because the branch was not yet remote; publish the branch before retrying branch-specific variables. No Production configuration or programme write is authorised. Live event receipt and protected Preview verification are pending. Record: docs/releases/2026-12-24/IDS-ACTIVITY-LEDGER.md.
+
+
+## IDS activity ledger local implementation (24 December 2026)
+
+- The owner requested building a daily usage/data activity ledger with PostHog and an IDS Administration view. Include viewers in daily active accounts; deduplicate stable Auth UUIDs across devices. Sharing/access was explicitly deferred; Leadership-only access is not the final agreed policy. IST is the implementation assumption and the exact downtime cutoff remains unconfirmed.
+- Local branch `codex/user-activity-ledger` starts at staging `761f5ed`. Tracking is off by default and config rejects enabling it against Production. The PostHog adapter uses explicit allowlisted metadata and no external-script loader, automatic capture or session replay. A new private viewer allowlist is deliberately empty, so the Administration ledger stays hidden. No public/shared link is enabled.
+- Pending reviewed-source candidate `20261224113000_ids_activity_ledger.sql` is NOT installed on Preview or Production. It adds private forced-RLS usage/viewer tables and bounded authenticated APIs; audit row totals remain separate from acknowledged Save analytics. Obtain separate Preview migration approval before any hosted installation; preserve the seal/canonical ledger transaction and current gates. The owner has no PostHog project yet. Live PostHog receipt and protected Preview acceptance remain pending.
+- Local verification passed: lint/static checks, typecheck/build, frontend 129/129, React 323/323 (final VM-thread run with two workers), portable SQL with three-role usage/deduplication, viewer denial, audited-change and inactive-account checks. Audit has zero high/critical and three moderate findings. Python/provider and hosted/browser checks are not claimed. No PR, push, hosted configuration or database mutation was made; main, Production and held rows remain untouched. Record: `docs/releases/2026-12-24/IDS-ACTIVITY-LEDGER.md`.
+
+
 ## PR #60 Production release and Leadership/Teacher acceptance (23 December 2026)
 
 - The owner explicitly approved releasing staging to main. PR [#60](https://github.com/mass-org-data/mass-cac-dashboard/pull/60) merged staging `19d6e8bd954837b348ab9013c5ececc78da855a9` into main at `4c4c2ef606601391398cb5f7f501abbdc20b682b` on 23 December at 11:48:53 UTC. Release PR CI `51324173255` and main CI `51324818335` passed `frontend` and `portable-sql`. Vercel passed. The separate Preview Comments check reported 17 owner-managed unresolved threads; no check override or thread-status change was made. Earlier main/Production-untouched statements below are historical snapshots superseded by this authorised release.

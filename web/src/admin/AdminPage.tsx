@@ -5,13 +5,23 @@ import {AsyncState} from '../components/AsyncState';
 import {UserAdministration} from './UserAdministration';
 import {CatalogManagement} from './CatalogManagement';
 import type {AdministrationCall, AdministrationCatalog} from './contracts';
+import type {Rpc} from '../session/backend';
+import {ActivityLedger} from '../activity/ActivityLedger';
 
-const tabs = ['users', 'centres', 'donors', 'years'] as const;
-type AdminTab = typeof tabs[number];
+type AdminTab = 'users' | 'centres' | 'donors' | 'years' | 'activity';
 
-export function AdminPage({call, actor, centres}: {call?: AdministrationCall; actor: string; centres: CentreScope[]}) {
+export function AdminPage({call, actor, centres, activityRpc}: {call?: AdministrationCall; actor: string; centres: CentreScope[]; activityRpc?: Rpc}) {
   const {t} = useI18n();
   const [tab, setTab] = useState<AdminTab>('users');
+  const [canViewActivity, setCanViewActivity] = useState(false);
+  const tabs: AdminTab[] = canViewActivity ? ['users', 'centres', 'donors', 'years', 'activity'] : ['users', 'centres', 'donors', 'years'];
+  useEffect(() => {
+    let current = true;
+    setCanViewActivity(false);
+    if (activityRpc) void activityRpc<{can_view: boolean}>('get_ids_activity_capabilities')
+      .then(value => { if (current) setCanViewActivity(value.can_view === true); }).catch(() => { /* Older database: option stays hidden. */ });
+    return () => { current = false; };
+  }, [activityRpc, actor]);
   const [catalog, setCatalog] = useState<AdministrationCatalog>();
   const [loadFailed, setLoadFailed] = useState(false);
   const [catalogLoading, setCatalogLoading] = useState(true);
@@ -48,7 +58,7 @@ export function AdminPage({call, actor, centres}: {call?: AdministrationCall; ac
       </button>)}
     </div>
     {tabs.map(item => <div key={item} id={id + 'panel-' + item} role="tabpanel" aria-labelledby={id + item} hidden={tab !== item}>
-      {tab === item && (item === 'users'
+      {tab === item && (item === 'activity' ? (activityRpc ? <ActivityLedger rpc={activityRpc} /> : null) : item === 'users'
         ? <UserAdministration call={call} actor={actor} onChanged={reload} centres={(catalog?.centres ?? centres).filter(centre => centre.status !== 'Inactive')} />
         : call && catalog && !loadFailed
           ? <CatalogManagement key={item} tab={item} call={call} catalog={catalog} refreshing={catalogLoading} onSaved={reload} />

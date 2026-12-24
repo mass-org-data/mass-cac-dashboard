@@ -5,6 +5,8 @@ import {validateConfig,PRODUCTION_PROJECT} from '../src/live/config.js';
 
 export function readRuntimeConfig(env=process.env){
   const input={mode:env.MASS_APP_MODE||'live',url:env.MASS_SUPABASE_URL,publishableKey:env.MASS_SUPABASE_PUBLISHABLE_KEY,readApi:env.MASS_READ_API||'frontend-reads-v1',directoryApi:env.MASS_DIRECTORY_API||'off'};
+  if(env.MASS_IDS_USAGE_ENABLED==='1')input.usageEnabled=true;
+  if(env.MASS_POSTHOG_PROJECT_TOKEN||env.MASS_POSTHOG_HOST)input.analytics={token:env.MASS_POSTHOG_PROJECT_TOKEN,host:env.MASS_POSTHOG_HOST};
   // Missing config builds a fail-closed configuration screen. Partial/unsafe config
   // fails the build before any browser bundle is produced.
   const configured=Boolean(input.url||input.publishableKey);

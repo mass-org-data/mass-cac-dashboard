@@ -688,6 +688,22 @@ export const en = {
   'audit.alreadyAdded': 'Already added',
   'audit.readOnly': 'This record is read-only. Ask Leadership to check eligibility or access.',
   'audit.methods': 'How these figures are calculated',
+  "activity.title": "User and data activity",
+  "activity.explanation": "Daily accounts are counted once across devices in IST, including viewing. Added/edited counts are audited database-row changes, not Save clicks or unique students. One registration can create several rows. Historical usage is unavailable; audit coverage varies by module. Imported batches and unattributed changes are excluded. Deletions and staff/donor administration are not included in these row totals. Sharing is not enabled.",
+  "activity.day": "Day (IST)",
+  "activity.refresh": "Refresh",
+  "activity.error": "Activity could not be loaded. Check your access or try Refresh.",
+  "activity.loading": "Loading activity…",
+  "activity.daily": "Daily active accounts",
+  "activity.account": "Staff account ID",
+  "activity.section": "Section",
+  "activity.used": "Used IDS",
+  "activity.added": "Rows added",
+  "activity.edited": "Row edits",
+  "activity.empty": "No recorded activity for this day.",
+  "activity.previous": "Previous",
+  "activity.next": "Next",
+  'admin.activity': 'Activity ledger',
 } as const;
 
 export type MessageKey = keyof typeof en;

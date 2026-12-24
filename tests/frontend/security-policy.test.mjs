@@ -43,9 +43,9 @@ test('Vercel policy blocks script injection and framing on every route',async()=
  assert.equal(common['Content-Security-Policy'],undefined);
 });
 
-test('connect-src of the strict policy allows exactly self plus the approved Supabase project hosts',async()=>{
+test('connect-src of the strict policy allows exactly self plus the approved Supabase and PostHog ingestion hosts',async()=>{
  const {strict}=await rules();
- assert.deepEqual(directive(strict,'connect-src').sort(),["'self'",...APPROVED_PROJECTS.map(ref=>`https://${ref}.supabase.co`)].sort());
+ assert.deepEqual(directive(strict,'connect-src').sort(),["'self'",'https://us.i.posthog.com','https://eu.i.posthog.com',...APPROVED_PROJECTS.map(ref=>`https://${ref}.supabase.co`)].sort());
  assert.equal(strict.includes('*'),false);
  assert.equal(strict.includes('vercel'),false);
 });
