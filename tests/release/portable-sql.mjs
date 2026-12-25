@@ -27,12 +27,14 @@ const dailyCoverage='20261203120000_daily_coverage_hash_join.sql';
 const studentReports='20261207170408_student_reports_and_combined_events.sql';
 const importantDay='20261209084207_important_day_attendance.sql';
 const activityLedger='20261224113000_ids_activity_ledger.sql';
+const auditSync='20261224111059_ids_audit_posthog_sync.sql';
+const auditAck='20261224112020_ids_audit_posthog_acknowledgement.sql';
 const allCentreReports='20261214105241_all_centre_student_reports.sql';
 const registrationShift='20261208063235_enforce_registration_grade_shift.sql';
 const visitConductedBy='20261122180000_visit_conducted_by.sql';
 try {
  await db.exec(read('tests/core/bootstrap.sql'));
- for(const name of fs.readdirSync(path.join(root,'supabase/migrations')).filter(n=>n.endsWith('.sql')&&![phase7,phase8,phase8Compatibility,phase8ContextRetirement,visitConductedBy,morarjiRoster,historicalReporting,morarjiHistory,morarjiHistoryRoster,weekdayCalendar,dailyCoverage,studentReports,registrationShift,importantDay,allCentreReports,activityLedger,...adminMigrations].includes(n)).sort())await db.exec(read('supabase/migrations/'+name));
+ for(const name of fs.readdirSync(path.join(root,'supabase/migrations')).filter(n=>n.endsWith('.sql')&&![phase7,phase8,phase8Compatibility,phase8ContextRetirement,visitConductedBy,morarjiRoster,historicalReporting,morarjiHistory,morarjiHistoryRoster,weekdayCalendar,dailyCoverage,studentReports,registrationShift,importantDay,allCentreReports,activityLedger,auditSync,auditAck,...adminMigrations].includes(n)).sort())await db.exec(read('supabase/migrations/'+name));
  await db.exec(read('supabase/proposals/202611030024_reviewed_chart_metrics.sql'));
  // The efficiency migration upgrades the installed function only, so a fresh database applies it again after the reviewed proposal.
  await db.exec(read('supabase/migrations/20261114130000_reviewed_chart_metrics_efficiency.sql'));
@@ -233,4 +235,12 @@ try {
  await runSqlScript(db,read('tests/release/ids-activity.sql'));
  assert.deepEqual((await db.query('SELECT feature,enabled FROM mass_activation.features ORDER BY feature')).rows,gatesBeforeImportant);
  console.log('PASS IDS activity: transactional migration, three roles, deduplication, viewer denial, audited changes, bounded reads and inactive accounts');
+ await db.exec(read('supabase/migrations/'+auditSync).replace(/COMMIT;\s*$/,'ROLLBACK;'));
+ assert.equal((await db.query("SELECT to_regclass('mass_core.ids_audit_export_outbox') missing")).rows[0].missing,null);
+ await db.exec(read('supabase/migrations/'+auditSync));
+ await db.exec(read('supabase/migrations/'+auditAck));
+ await db.exec('BEGIN;'+read('supabase/activation/seal.sql')+'COMMIT;');
+ await runSqlScript(db,read('tests/release/ids-audit-sync.sql'));
+ assert.deepEqual((await db.query('SELECT feature,enabled FROM mass_activation.features ORDER BY feature')).rows,gatesBeforeImportant);
+ console.log('PASS IDS audit sync: isolated three-role metadata, committed audit rows, acknowledgements, retries, stable keys, private access and unchanged gates');
 } finally {await db.close();fs.rmSync(out,{recursive:true,force:true});}
